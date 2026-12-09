@@ -59,11 +59,24 @@ canvas{touch-action:none}
 #cardOv,#overOv{z-index:3}
 #ownList{touch-action:pan-y;overscroll-behavior:contain}
 #charInfo{font-size:11px}
+
+#audioBtn{position:fixed;z-index:5;left:8px;top:calc(env(safe-area-inset-top,0px) + 37px);padding:5px 8px;min-height:30px}
+#audioPanel{position:fixed;z-index:6;left:8px;top:calc(env(safe-area-inset-top,0px) + 72px);width:min(305px,calc(100vw - 16px));padding:11px;background:#182742;border:1px solid #637ba7;border-radius:10px;box-shadow:0 8px 24px #0008}
+#audioPanel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#audioPanel label{display:grid;grid-template-columns:4em 1fr 3.1em;align-items:center;gap:6px;margin:4px 0;font-size:13px}
+#audioPanel input[type=range]{width:100%;min-width:0;margin:0;padding:0;accent-color:#b4d8ff;touch-action:pan-y}
+#audioPanel output{text-align:right}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud"></div>
+<button id="audioBtn" class="chip" type="button" aria-expanded="false" aria-controls="audioPanel">音量</button>
+<section id="audioPanel" aria-label="音量設定" hidden>
+  <header><strong>音量設定</strong><button id="audioClose" class="chip" type="button">閉じる</button></header>
+  <label>BGM <input id="bgmVolume" type="range" min="0" max="100" step="1" value="55"><output id="bgmValue" for="bgmVolume">55%</output></label>
+  <label>効果音 <input id="seVolume" type="range" min="0" max="100" step="1" value="70"><output id="seValue" for="seVolume">70%</output></label>
+</section>
 <div id="battleControls" hidden><div id="battleUnits" aria-label="操作キャラ切替"></div><button id="skillBtn" class="chip" disabled>スキル 0%</button></div>
 
 <div id="menuOv" class="ov show">
@@ -278,25 +291,196 @@ function pull(){
   const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
   badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${c.name}（${weaponOf(c).name}）`;
   note.textContent=msg+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
-  result.replaceChildren(skinThumb(skinOf(c)),detail);
+  result.replaceChildren(skinThumb(skinOf(c)),detail);AUDIO.fx(c.rar==='SSR'?'skill':'coin');
   save();renderMenu();
 }
 
 // ---- ラン管理 ----
 let run=null;
+// ---- 外部音源不要のオリジナルBGM・効果音 ----
+const BGM_PATTERNS={
+  menu:{
+    beat:.275, lead:[69,0,72,76,74,72,0,67,69,0,72,76,79,76,74,0,65,0,69,72,71,69,0,64,67,0,71,74,76,74,71,0],
+    bass:[45,48,41,43], arp:[[57,64,69],[60,67,72],[53,60,65],[55,62,67]]
+  },
+  battle:{
+    beat:.177, lead:[64,0,67,69,0,71,69,67,64,0,67,71,72,0,71,67,62,0,65,67,0,69,67,65,59,0,62,66,69,67,66,0],
+    bass:[40,48,50,47], arp:[[52,59,64],[48,55,60],[50,57,62],[47,54,59]]
+  }
+};
+const FX_TYPES=new Set(['HG','SMG','AR','SR','enemy','hit','cover','reload','skill','card','over','coin']);
+const AUDIO={
+  ctx:null,music:null,effects:null,out:null,noise:null,step:0,next:0,mode:null,level:{bgm:.55,se:.7},last:new Map(),
+  load(){
+    let old=null;try{old=JSON.parse(localStorage.getItem('dd_audio')||'null');}catch{}
+    for(const k of ['bgm','se'])if(typeof old?.[k]==='number'&&Number.isFinite(old[k]))this.level[k]=clamp(old[k],0,1);
+    for(const k of ['bgm','se']){
+      const input=$(k+'Volume');input.value=String(Math.round(this.level[k]*100));
+      $(k+'Value').textContent=input.value+'%';
+      input.oninput=()=>{
+        this.level[k]=clamp(Number(input.value)/100,0,1);
+        $(k+'Value').textContent=input.value+'%';this.mix();
+        try{localStorage.setItem('dd_audio',JSON.stringify(this.level));}catch{}
+      };
+      input.onchange=()=>{if(k==='se')this.fx('coin');};
+    }
+  },
+  arm(){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    try{
+      if(!this.ctx){
+        const c=new AC();this.ctx=c;this.music=c.createGain();this.effects=c.createGain();
+        this.out=c.createDynamicsCompressor();
+        this.out.threshold.value=-16;this.out.ratio.value=7;
+        this.music.connect(this.out);this.effects.connect(this.out);this.out.connect(c.destination);
+        this.noise=c.createBuffer(1,Math.ceil(c.sampleRate*.24),c.sampleRate);
+        const raw=this.noise.getChannelData(0);
+        // 音専用の乱数。ゲームのルームコードのシードには影響させない。
+        for(let i=0;i<raw.length;i++)raw[i]=Math.random()*2-1;
+        this.mix();
+      }
+      if(this.ctx.state==='suspended'||this.ctx.state==='interrupted')this.ctx.resume().catch(()=>{});
+    }catch{}
+  },
+  mix(){
+    if(!this.music||!this.effects)return;
+    const t=this.ctx.currentTime;
+    this.music.gain.setTargetAtTime(this.level.bgm*.48,t,.025);
+    this.effects.gain.setTargetAtTime(this.level.se*.55,t,.022);
+  },
+  tone(bus,t,from,to,d,gain,type='triangle'){
+    const c=this.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type=type;o.frequency.setValueAtTime(from,t);
+    if(to!==from)o.frequency.exponentialRampToValueAtTime(to,t+d*.82);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+Math.min(.014,d*.25));
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.01);o.onended=()=>{o.disconnect();g.disconnect();};
+  },
+  noiseHit(bus,t,d,frequency,gain){
+    const c=this.ctx,n=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();
+    n.buffer=this.noise;f.type='lowpass';f.frequency.value=frequency;
+    g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    n.connect(f);f.connect(g);g.connect(bus);n.start(t,0,d);n.onended=()=>{n.disconnect();f.disconnect();g.disconnect();};
+  },
+  fx(kind,own=true){
+    if(this.ctx?.state!=='running'||this.level.se<=0||!FX_TYPES.has(kind))return;
+    const t=this.ctx.currentTime+.008, stamp=kind+(own?'1':'0');
+    if(t-(this.last.get(stamp)??-1)<(kind==='hit'||kind==='cover'?.075:own?.039:.105))return;
+    this.last.set(stamp,t);
+    const bus=this.effects,v=own?1:.38;
+    const hit=(d,h,g)=>this.noiseHit(bus,t,d,h,g*v);
+    const note=(from,to,d,g,type='triangle',start=t)=>this.tone(bus,start,from,to,d,g*v,type);
+    switch(kind){
+      case 'HG':hit(.055,2200,.22);note(173,94,.07,.16);break;
+      case 'SMG':hit(.033,3200,.19);note(235,147,.044,.12);break;
+      case 'AR':hit(.074,1770,.23);note(144,76,.084,.17);break;
+      case 'SR':hit(.12,1180,.28);note(125,48,.14,.19);break;
+      case 'enemy':note(185,94,.08,.10);break;
+      case 'hit':note(470,209,.053,.11);break;
+      case 'cover':hit(.09,790,.17);note(223,142,.055,.10);break;
+      case 'reload':hit(.06,3900,.145);note(670,488,.055,.12,'triangle',t+.071);break;
+      case 'skill':for(const [i,f] of [392,523,659,784].entries())note(f,f,.17,.15,'triangle',t+i*.052);break;
+      case 'card':for(const [i,f] of [523,659,784].entries())note(f,f,.2,.12,'sine',t+i*.12);break;
+      case 'over':note(330,186,.31,.14);note(247,116,.44,.13,'triangle',t+.17);break;
+      case 'coin':note(720,960,.085,.11);break;
+    }
+  },
+  tick(mode){
+    if(this.ctx?.state!=='running')return;
+    const c=this.ctx,now=c.currentTime;
+    if(mode!==this.mode||this.next<now-.1){this.mode=mode;this.next=now+.025;this.step=0;}
+    if(this.level.bgm<=0){this.next=now+.03;return;}
+    const p=BGM_PATTERNS[mode],hz=n=>440*2**((n-69)/12);
+    while(this.next<now+.11){
+      const t=this.next,i=this.step++%32,part=Math.floor(i/8),s=i%8,b=this.music;
+      if(p.lead[i]){const f=hz(p.lead[i]);this.tone(b,t,f,f,p.beat*.86,.09,'triangle');}
+      if(s%2===0){const f=hz(p.arp[part][(s/2)%3]);this.tone(b,t+.022,f,f,p.beat*1.04,.042,'sine');}
+      if(s===0||s===4){const n=hz(p.bass[part]);this.tone(b,t,n,n,p.beat*1.9,.09,'triangle');}
+      if(mode==='battle'&&(s===0||s===4))this.tone(b,t,108,42,.105,.12,'sine');
+      if(mode==='battle'&&s%2===1)this.noiseHit(b,t,.033,4000,.045);
+      this.next+=p.beat;
+    }
+  }
+};
+function openSoundPanel(open){
+  $('audioPanel').hidden=!open;$('audioBtn').setAttribute('aria-expanded',String(open));
+  if(open)AUDIO.arm();
+}
+function setupSound(){
+  AUDIO.load();
+  $('audioBtn').onclick=()=>openSoundPanel($('audioPanel').hidden);
+  $('audioClose').onclick=()=>openSoundPanel(false);
+  addEventListener('pointerdown',()=>AUDIO.arm(),{capture:true,passive:true});
+  addEventListener('keydown',()=>AUDIO.arm(),{capture:true});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('audioPanel').hidden)openSoundPanel(false);});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&AUDIO.ctx?.state==='running')AUDIO.ctx.suspend().catch(()=>{});
+    else if(!document.hidden&&AUDIO.ctx)AUDIO.arm();
+  });
+}
+
+// 発生番号付きの効果音。ゲストは同じイベントを2度鳴らさない。
+function soundEvent(R,k,owner=-1){
+  if(!R||!FX_TYPES.has(k))return;
+  if(R.online){R.soundEvents.push([++R.soundSeq,k,owner]);if(R.soundEvents.length>18)R.soundEvents.shift();}
+  AUDIO.fx(k,owner===0||owner<0&&k!=='enemy');
+}
+function takeSounds(sounds){
+  if(!Array.isArray(sounds)||sounds.length>18)return;
+  for(const e of sounds){
+    if(!Array.isArray(e)||!Number.isSafeInteger(e[0])||e[0]<=N.soundSeen||!FX_TYPES.has(e[1]))continue;
+    N.soundSeen=e[0];AUDIO.fx(e[1],e[2]===N.slot||e[2]<0&&e[1]!=='enemy');
+  }
+}
+
+// 画面に重ねる玩具風の武器。元の立ち絵はそのまま使う。
+const GUN_ART={
+ HG:{length:13,body:8,tint:'#83b9dc'},
+ SMG:{length:18,body:12,tint:'#9acfa6'},
+ AR:{length:22,body:15,tint:'#dfac70'},
+ SR:{length:25,body:13,tint:'#bfa1e8'}
+};
+function gunOffset(angle){return {x:Math.cos(angle)*6,y:-15};}
+function drawWeapon(a){
+  const gun=GUN_ART[a.c.wpn],angle=Number.isFinite(a.gunAngle)?a.gunAngle:-1.3;
+  if(!gun)return;
+  const grip=gunOffset(angle),recoil=a.flash>0?Math.min(2,a.flash*15):0;
+  ctx.save();ctx.translate(a.x+grip.x,a.y+grip.y);ctx.rotate(angle);
+  const inv=Math.cos(angle)<0?-1:1;if(inv<0)ctx.scale(1,-1);
+  ctx.translate(-recoil,0);
+  ctx.fillStyle='#152034';ctx.strokeStyle='#0a1223';ctx.lineWidth=1.1;
+  ctx.fillRect(-4,-4,gun.body+5,7);ctx.strokeRect(-4,-4,gun.body+5,7);
+  ctx.fillStyle=gun.tint;ctx.fillRect(-3,-3,gun.body+1,3.5);
+  ctx.fillStyle='#cedbed';ctx.fillRect(gun.body-1,-2.4,gun.length-gun.body+1,2.4);
+  ctx.fillStyle='#283951';
+  if(a.c.wpn==='HG'){ctx.fillRect(-2,1,4,5);}
+  if(a.c.wpn==='SMG'){ctx.fillRect(4,1,4.2,6);ctx.fillRect(-7,-3,5,2.4);}
+  if(a.c.wpn==='AR'){ctx.fillRect(6,1,5,6);ctx.fillRect(-9,-3,6,4);}
+  if(a.c.wpn==='SR'){ctx.fillRect(-10,-2,7,3.5);ctx.fillRect(2,-6,8,2.5);}
+  if(a.flash>0){
+    ctx.translate(gun.length, -1.2);
+    ctx.globalAlpha=Math.min(1,a.flash/.07);
+    ctx.fillStyle='#ffc871';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(5,-3.4);ctx.lineTo(9,-.5);
+    ctx.lineTo(6,.7);ctx.lineTo(4,2.4);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff4c7';ctx.fillRect(.5,-1.1,4,2);
+  }
+  ctx.restore();
+}
+
 function makeRun(groups,online=false){
   const lineup=groups.flatMap(({slot,team})=>team.map(name=>({name,slot,skin:skinOf(charOf(name))})));
   const n=lineup.length;
   const allies=lineup.map(({name,slot,skin},i)=>{
     const c=charOf(name);
-    return{c,skin,idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:c.hp*2,maxHp:c.hp*2,charge:0,guard:0,guardMul:1,boost:0,boostMul:1,
+    return{c,skin,idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:c.hp*2,maxHp:c.hp*2,charge:0,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,
       fireCd:Math.min(i,5)*0.15,dead:false,ammo:MAG[c.wpn],reloadCd:0};
   });
   const humans=lineup.filter(p=>p.slot!==CPU_OWNER);
   const avgCoin=humans.reduce((sum,{name})=>sum+RCOIN[charOf(name).rar],0)/humans.length;
   return{
     allies,online,phase:1,need:12,kills:0,total:0,coins:0,t:0,
-    enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,paused:false,over:false,cardCursor:0,
+    enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
     controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
     moves:Array(COOP_SLOTS).fill(null),aim:Array(COOP_SLOTS).fill(null),lastPoint:Array(COOP_SLOTS).fill(null),
     st:{dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,coinMul:avgCoin,magMul:1,reloadMul:1}
@@ -309,12 +493,12 @@ function startRun(){
   run=makeRun([{slot:0,team},{slot:CPU_OWNER,team:cpuSupport(team)}]);
   fightUI(true);updateHUD();
   $('menuOv').classList.remove('show');
-  hud.style.display='block';
+  hud.style.display='block';AUDIO.arm();
 }
 function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
 
 function offerCards(){
-  run.paused=true;
+  run.paused=true;soundEvent(run,'card');
   const pool=CARDS.map((_,i)=>i),picks=[];
   while(picks.length<3&&pool.length)picks.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
   run.cardIds=picks;
@@ -353,7 +537,7 @@ function showResult(){
   $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜獲得コイン ${run.coins}`;
   $('overOv').classList.add('show');
 }
-function gameOver(){run.over=true;save();showResult();if(run.online)N.snapshot();}
+function gameOver(){run.over=true;soundEvent(run,'over');save();showResult();if(run.online)N.snapshot();}
 
 // ---- AI補助 ----
 function magOf(a){return Math.max(1,Math.round(MAG[a.c.wpn]*run.st.magMul*trait(a,'mag')));}
@@ -402,7 +586,7 @@ function pickTarget(wpn,cands,x,range,damage,pending,y=TY()){
 
 function startReload(a){
   a.reloadCd=RELOAD[a.c.wpn]*run.st.reloadMul*trait(a,'reload');
-  pop(a.x,a.y-34,'リロード','#9fd8ff');
+  pop(a.x,a.y-34,'リロード','#9fd8ff');soundEvent(run,'reload',a.owner);
 }
 
 function canEarlyReload(a,R,range){
@@ -488,8 +672,12 @@ function applyControl(owner,m){
   }
 }
 function bulletAt(R,a,x,y,{target=null,damage,range,angle=0,pierce=false,skill=false,radius=3}){
-  const theta=Math.atan2(y-(a.y-10),x-a.x)+angle,speed=700;
-  R.bullets.push({x:a.x,y:a.y-10,vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,target,hit:new Set(),
+  const main=Math.atan2(y-(a.y-15),x-a.x),theta=main+angle,speed=700;
+  a.gunAngle=main;a.flash=.145;
+  if(!skill)soundEvent(R,a.c.wpn,a.owner);
+  const off=gunOffset(main),reach=GUN_ART[a.c.wpn].length;
+  const sx=a.x+off.x+Math.cos(theta)*reach,sy=a.y+off.y+Math.sin(theta)*reach;
+  R.bullets.push({x:sx,y:sy,vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,target,hit:new Set(),
     life:target?Math.min(3,range/500+.25):range/speed,dmg:damage,owner:a,pierce,skill,radius});
 }
 function triggerSkill(R,a,point){
@@ -526,7 +714,7 @@ function triggerSkill(R,a,point){
     const count=kind==='pierce'?1:p1;
     for(let i=0;i<count;i++)bulletAt(R,a,pos.x,pos.y,{damage:p2,range:Math.hypot(W,H),angle:(i-(count-1)/2)*(kind==='triple'?.13:.18),pierce:kind!=='fan',skill:true,radius:kind==='pierceWide'?12:3});
   }
-  pop(a.x,a.y-48,skill.name,'#ffd690');
+  pop(a.x,a.y-48,skill.name,'#ffd690');soundEvent(R,'skill',a.owner);
   return true;
 }
 function circleHit(x,y,dx,dy,cx,cy,r){
@@ -555,8 +743,8 @@ function advanceEnemyBullets(R,dt){
       const k=circleHit(b.x,b.y,dx,dy,a.x,a.y-5,12);
       if(k<t){t=k;ally=a;wall=null;}
     }
-    if(wall){wall.hp=Math.max(0,wall.hp-b.dmg);return false;}
-    if(ally){damageUnit(ally,b.dmg);return false;}
+    if(wall){wall.hp=Math.max(0,wall.hp-b.dmg);soundEvent(R,'cover');return false;}
+    if(ally){damageUnit(ally,b.dmg);soundEvent(R,'hit',ally.owner);return false;}
     b.x+=dx;b.y+=dy;
     return b.life>0&&b.y<=H+12&&b.x>=-12&&b.x<=W+12;
   });
@@ -579,7 +767,7 @@ function advancePlayerBullets(R,dt){
     for(const [,e] of hits){
       if(e.hp<=0)continue;b.hit.add(e);
       const used=damageEnemy(e,b.dmg,b.owner,!b.skill);
-      if(used)pop(e.x,e.y-e.r,String(Math.ceil(used)),'#fff');
+      if(used){pop(e.x,e.y-e.r,String(Math.ceil(used)),'#fff');soundEvent(R,'hit',b.owner?.owner??-1);}
       if(R.st.splash>0){
         const area=40+R.st.splash*14;
         for(const o of R.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<area)damageEnemy(o,b.dmg*.5,b.owner,!b.skill);
@@ -610,6 +798,7 @@ function update(dt){
   const manual=R.controlled.map((_,slot)=>manualUnit(R,slot));
   manual.forEach((a,slot)=>{if(a&&R.controlled[slot]!==a.idx){R.controlled[slot]=a.idx;R.moves[slot]=null;R.aim[slot]=null;}});
   for(const a of alive){
+    a.flash=Math.max(0,a.flash-dt);
     a.guard=Math.max(0,a.guard-dt);if(a.guard===0)a.guardMul=1;
     a.boost=Math.max(0,a.boost-dt);if(a.boost===0)a.boostMul=1;
     if(manual[a.owner]===a){const p=R.moves[a.owner];if(p)walkTo(a,p.x,p.y,dt);}
@@ -625,7 +814,7 @@ function update(dt){
     if(eng&&e.atk<=0){
       e.atk=e.iv;
       const dx=eng.x-e.x,dy=eng.y-5-e.y,len=Math.hypot(dx,dy)||1;
-      R.enemyShots.push({x:e.x,y:e.y,vx:dx/len*230,vy:dy/len*230,dmg:e.dmg,life:2});
+      R.enemyShots.push({x:e.x,y:e.y,vx:dx/len*230,vy:dy/len*230,dmg:e.dmg,life:2});soundEvent(R,'enemy');
     }
     // 射撃時だけ歩みを緩め、壁を越えてゆっくりと迫る。
     e.y+=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1);
@@ -645,6 +834,7 @@ function update(dt){
     a.fireCd-=dt;
     const range=unitRange(a,R),aim=direct?R.aim[a.owner]:null;
     if(a.ammo<=0||(!aim&&canEarlyReload(a,R,range))){startReload(a);continue;}
+    if(aim)a.gunAngle=Math.atan2(aim.y-(a.y-15),aim.x-a.x);
     if(a.fireCd>0||direct&&!aim)continue;
     const damage=w.dmg*RMULT[a.c.rar]*trait(a,'dmg')*st.dmgMul;
     const target=direct?null:pickTarget(a.c.wpn,R.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-a.x,e.y-a.y)<=range),a.x,range,damage,pending,a.y);
@@ -719,13 +909,17 @@ function draw(){
       const scale=Math.min(48/sprite.naturalHeight,35/sprite.naturalWidth);
       const height=sprite.naturalHeight*scale,width=sprite.naturalWidth*scale;
       ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(a.x,a.y+2,13,4,0,0,Math.PI*2);ctx.fill();
-      ctx.drawImage(sprite,a.x-width/2,a.y-height,width,height);
+      if(Math.cos(a.gunAngle??-1.3)<0){
+        ctx.save();ctx.translate(a.x,0);ctx.scale(-1,1);
+        ctx.drawImage(sprite,-width/2,a.y-height,width,height);ctx.restore();
+      }else ctx.drawImage(sprite,a.x-width/2,a.y-height,width,height);
       ctx.fillStyle=w.color;ctx.fillText(a.owner===CPU_OWNER?'CPU '+w.short:w.short,a.x,a.y+14);
     }else{
       ctx.fillStyle=w.color;ctx.beginPath();ctx.arc(a.x,a.y,17,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle=color;ctx.beginPath();ctx.arc(a.x,a.y,18,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle='#0b0f1a';ctx.fillText(a.owner===CPU_OWNER?'CPU '+w.short:w.short,a.x,a.y+4);
     }
+    drawWeapon(a);
     const ratio=Math.max(0,a.hp/a.maxHp);
     ctx.fillStyle=a.reloadCd>0?'#9fd8ff':'#ddd';ctx.font='10px system-ui';ctx.fillText(a.reloadCd>0?'RELOAD':`${a.ammo}/${magOf(a)}`,a.x,a.y+33);
     ctx.fillStyle='#222';ctx.fillRect(a.x-22,a.y+24,44,4);
@@ -798,7 +992,7 @@ function openNetPeer(P,id){
 const N={
   id:netStorage('dd_friend_code'), friends:new Map(), requests:new Map(), states:new Map(),
   peer:null, room:null, link:null, askLinks:new Set(), opening:null, uiEpoch:0, roomEpoch:0,
-  role:null, mode:null, peers:new Map(), roster:[], slot:0, snapAt:0, coins:0, card:null, gameId:null, tick:0,
+  role:null, mode:null, peers:new Map(), roster:[], slot:0, snapAt:0, coins:0, card:null, gameId:null, tick:0,soundSeen:0,
   busy:false,lastSeen:0,lastPing:0,
   init(){
     if(!DD_CODE.test(this.id||'')){this.id=netCode();netStorage('dd_friend_code',this.id);}
@@ -1059,7 +1253,7 @@ Object.assign(N,{
           .map(m=>({slot:m.slot,name:netName(m.name)}));this.render();
       }else if(this.mode==='lobby'&&d.t==='start'&&typeof d.id==='string'&&DD_CODE.test(d.id)){
         networkField=true;
-        this.mode='game';this.gameId=d.id;this.tick=-1;this.coins=0;this.card=null;resize();this.begin();
+        this.mode='game';this.gameId=d.id;this.tick=-1;this.soundSeen=0;this.coins=0;this.card=null;resize();this.begin();
       }else if(this.mode==='game'&&d.t==='snap'&&d.id===this.gameId){
         this.applySnapshot(d);
       }
@@ -1089,7 +1283,10 @@ Object.assign(N,{
       pops:row(R.pops.slice(-20),20,p=>[n(p.x),n(p.y),p.t,p.c,n(p.life)]),
       focus:R.aim.map(f),control:R.controlled,
       cover:row(R.cover,7,w=>[n(w.x),n(w.y),w.w,w.h,n(w.hp),w.max,w.temp===true]),
-      enemyShots:row(R.enemyShots,40,b=>[n(b.x),n(b.y)])
+      enemyShots:row(R.enemyShots,40,b=>[n(b.x),n(b.y)]),
+      gun:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.idx,Math.round(a.gunAngle*100)/100,a.flash>0]),
+      sounds:R.soundEvents
+
     };
     for(const p of this.peers.values())this.send(p.link,data);
   },
@@ -1121,6 +1318,13 @@ Object.assign(N,{
       aim:s.focus.map(r=>r?{x:r[0],y:r[1],t:r[2]}:null),controlled:s.control,
       cover:s.cover.map(([x,y,w,h,hp,max,temp])=>({x,y,w,h,hp,max,temp})),
       enemyShots:s.enemyShots.map(([x,y])=>({x,y}))};
+    if(arr(s.gun,COOP_SLOTS*MAX_PARTY,r=>row(r,3)&&Number.isInteger(r[0])&&num(r[1])&&Math.abs(r[1])<=3.15&&typeof r[2]==='boolean')){
+      for(const a of run.allies){
+        const g=s.gun.find(p=>p[0]===a.idx);
+        if(g){a.gunAngle=g[1];a.flash=g[2]?.11:0;}
+      }
+    }
+    takeSounds(s.sounds);
     if(run.over){if(!wasOver)showResult();$('cardOv').classList.remove('show');}
     else if(run.paused){
       if(this.card!==run.phase){this.card=run.phase;renderCards();}
@@ -1242,7 +1446,7 @@ let last=performance.now(),refreshAt=0;
 function frame(now){
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
   if(run&&!run.paused&&!run.over&&N.role!=='guest'){update(dt);updateHUD();}
-  controlPulse(now);N.pulse(now);
+  controlPulse(now);N.pulse(now);AUDIO.tick(run&&!run.over?'battle':'menu');
   if(now>=refreshAt){refreshAt=now+5500;if($('netOv').classList.contains('show')&&!N.mode)N.refresh();}
   draw();requestAnimationFrame(frame);
 }
@@ -1258,7 +1462,7 @@ addEventListener('resize',()=>{
     run.bullets=[];run.enemyShots=[];
   }
 });
-N.init();
+N.init();setupSound();
 renderMenu();requestAnimationFrame(frame);
 </script>
 </body>
