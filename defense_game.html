@@ -27,6 +27,18 @@ h3{margin:0;font-size:17px}
 .note{font-size:11px;color:#8a9ac0;max-width:320px;line-height:1.5}
 input{background:#0f1830;border:2px solid #334;color:#fff;border-radius:10px;padding:10px;font-size:15px;width:min(260px,80vw);text-align:center}
 .rar-SSR{color:#fff27a}.rar-SR{color:#e88cff}.rar-R{color:#9fd8ff}
+
+#netOv{justify-content:flex-start;touch-action:pan-y;overscroll-behavior:contain;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+#menuOv{justify-content:safe center;touch-action:pan-y}
+html,body{touch-action:auto}
+canvas{touch-action:none}
+.netRow{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:7px;width:min(380px,100%)}
+.netRow input{flex:0 1 180px;min-width:0;font-size:16px}
+#friendList{width:min(380px,100%);display:grid;gap:7px}
+.friendRow{display:flex;gap:7px;align-items:center;flex-wrap:wrap;background:#142343;border-radius:9px;padding:8px;overflow-wrap:anywhere}
+.friendRow span{flex:1 1 140px;text-align:left}
+#netExit{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 44px);z-index:1}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -42,12 +54,30 @@ input{background:#0f1830;border:2px solid #334;color:#fff;border-radius:10px;pad
   <button class="btn" id="pullBtn">ガチャ（100コイン）</button>
   <div id="gachaRes" class="info"></div>
   <input id="roomIn" placeholder="ルームコード（任意）" maxlength="16">
-  <div class="note">同じルームコードだと敵の出現とカード候補が同じになります。リアルタイム対戦の同期には別途サーバーが必要です。</div>
-  <button class="btn" id="startBtn">出撃！</button>
+  <div class="note">ソロのルームコードは、敵の出現やカード候補の再現に使います。</div>
+  <button class="btn" id="startBtn">ソロ出撃！</button>
+  <button class="btn" id="coopBtn">協力プレイ（2人）</button>
 </div>
 
+<div id="netOv" class="ov">
+  <h2>2人協力ロビー</h2>
+  <label>表示名 <input id="netName" maxlength="16" autocomplete="nickname" placeholder="プレイヤー"></label>
+  <div id="netStatus" class="info" role="status"></div>
+  <div class="netRow"><button id="hostBtn" class="chip">部屋を作る</button><input id="joinIn" placeholder="部屋コード（8桁）" maxlength="8" inputmode="numeric"><button id="joinBtn" class="chip">参加</button></div>
+  <strong id="roomDisplay"></strong><div id="netMembers"></div>
+  <button id="netStart" class="btn" hidden>協力で出撃！</button>
+  <h3>フレンド</h3>
+  <div class="netRow">自分のコード：<strong id="myFriend"></strong><button id="copyFriend" class="chip">コピー</button></div>
+  <div class="netRow"><input id="friendIn" placeholder="フレンドコード（8桁）" maxlength="8" inputmode="numeric"><button id="addFriend" class="chip">申請</button></div>
+  <button id="friendRefresh" class="chip">フレンドの状態を更新</button>
+  <div class="note">両方が協力画面を開いて申請と承認を行います。登録後は、フレンドが部屋を作れば一覧からコードなしで参加できます。</div>
+  <div id="friendList"></div>
+  <button id="netBack" class="btn">メニューへ</button>
+</div>
+<button id="netExit" class="chip" hidden>協力を終了</button>
+
 <div id="cardOv" class="ov">
-  <h3>フェーズクリア！強化を1つ選んでください</h3>
+  <h3 id="cardTitle">フェーズクリア！強化を1つ選んでください</h3>
   <div id="cards" class="list" style="flex-direction:column;align-items:center;max-height:none"></div>
 </div>
 
@@ -60,8 +90,15 @@ input{background:#0f1830;border:2px solid #334;color:#fff;border-radius:10px;pad
 <script>
 const $=id=>document.getElementById(id);
 const cvs=$('game'),ctx=cvs.getContext('2d'),hud=$('hud');
-let W=0,H=0;
-function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cvs.width=W*d;cvs.height=H*d;ctx.setTransform(d,0,0,d,0,0);}
+let W=0,H=0,viewScale=1,viewX=0,viewY=0,networkField=false;
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);
+  W=networkField?420:innerWidth;H=networkField?760:innerHeight;
+  viewScale=Math.min(innerWidth/W,innerHeight/H);
+  viewX=(innerWidth-W*viewScale)/2;viewY=(innerHeight-H*viewScale)/2;
+  cvs.width=Math.round(innerWidth*d);cvs.height=Math.round(innerHeight*d);
+  ctx.setTransform(d*viewScale,0,0,d*viewScale,viewX*d,viewY*d);
+}
 addEventListener('resize',resize);resize();
 const TY=()=>H-70, WALL=()=>H-40;
 const SPACING=90;   // 味方の初期配置の間隔
@@ -173,16 +210,16 @@ function pull(){
 
 // ---- ラン管理 ----
 let run=null;
-function makeRun(){
-  const n=party.length;
-  const allies=party.map((name,i)=>{
+function makeRun(team=party,hostCount=null){
+  const n=team.length;
+  const allies=team.map((name,i)=>{
     const c=charOf(name);
-    return{c,idx:i,x:W/2+(i-(n-1)/2)*SPACING,hp:c.hp*2,maxHp:c.hp*2,fireCd:i*0.15,dead:false,ammo:MAG[c.wpn],reloadCd:0};
+    return{c,idx:i,owner:hostCount!==null&&i>=hostCount?1:0,x:W/2+(i-(n-1)/2)*(hostCount===null?SPACING:66),hp:c.hp*2,maxHp:c.hp*2,fireCd:i*0.15,dead:false,ammo:MAG[c.wpn],reloadCd:0};
   });
-  const avgCoin=party.reduce((s,name)=>s+RCOIN[charOf(name).rar],0)/n;
+  const avgCoin=team.reduce((s,name)=>s+RCOIN[charOf(name).rar],0)/n;
   return{
     allies,phase:1,need:12,kills:0,total:0,coins:0,t:0,
-    enemies:[],bullets:[],pops:[],spawnCd:0,paused:false,over:false,focus:null,
+    enemies:[],bullets:[],pops:[],spawnCd:0,paused:false,over:false,focus:null,focuses:hostCount===null?null:[null,null],
     st:{dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,coinMul:avgCoin,magMul:1,reloadMul:1}
   };
 }
@@ -196,29 +233,41 @@ function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
 
 function offerCards(){
   run.paused=true;
-  const pool=CARDS.slice(),picks=[];
-  while(picks.length<3&&pool.length){picks.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);}
+  const pool=CARDS.map((_,i)=>i),picks=[];
+  while(picks.length<3&&pool.length)picks.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
+  run.cardIds=picks;run.cardOwner=run.focuses?(run.phase-1)%2:0;
+  renderCards();if(run.focuses)N.snapshot();
+}
+function renderCards(){
+  const me=N.role==='guest'?1:0, own=run.cardOwner===me;
+  $('cardTitle').textContent=own?'フェーズクリア！強化を1つ選んでください':'フェーズクリア！相手が強化を選んでいます';
   const box=$('cards');box.innerHTML='';
-  for(const c of picks){
-    const b=document.createElement('button');
-    b.className='card';
+  const phase=run.phase;
+  for(const id of run.cardIds){
+    const c=CARDS[id],b=document.createElement('button');
+    b.className='card';b.disabled=!own;
     b.innerHTML=`<b>${c.t}</b><small>${c.d}</small>`;
     b.onclick=()=>{
-      c.f(run);
-      run.phase++;run.kills=0;run.need=12+run.phase*3;run.paused=false;
-      save();
-      $('cardOv').classList.remove('show');
+      if(N.role==='guest'){
+        if(N.send(N.link,{t:'card',id:N.gameId,phase,i:id}))for(const button of box.children)button.disabled=true;
+      }else chooseCard(id,0);
     };
     box.appendChild(b);
   }
   $('cardOv').classList.add('show');
 }
-function gameOver(){
-  run.over=true;
+function chooseCard(id,owner){
+  if(!run||!run.paused||run.cardOwner!==owner||!run.cardIds.includes(id))return;
+  CARDS[id].f(run);
+  run.phase++;run.kills=0;run.need=12+run.phase*3;run.paused=false;
+  save();$('cardOv').classList.remove('show');
+  if(run.focuses)N.snapshot();
+}
+function showResult(){
   $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜獲得コイン ${run.coins}`;
-  save();
   $('overOv').classList.add('show');
 }
+function gameOver(){run.over=true;save();showResult();if(run.focuses)N.snapshot();}
 
 // ---- AI補助 ----
 function magOf(a){return Math.max(1,Math.round(MAG[a.c.wpn]*run.st.magMul));}
@@ -309,6 +358,7 @@ function update(dt){
   const R=run,st=R.st;
   R.t+=dt;
   if(R.focus){R.focus.t-=dt;if(R.focus.t<=0)R.focus=null;}
+  if(R.focuses)for(let i=0;i<2;i++){const f=R.focuses[i];if(f&&(f.t-=dt)<=0)R.focuses[i]=null;}
 
   // 敵の出現（数は控えめ）
   R.spawnCd-=dt;
@@ -342,7 +392,7 @@ function update(dt){
       if(e.atk<=0){
         e.atk=e.iv;
         eng.hp-=e.dmg;
-        pop(eng.x,eng.y-32,`-${e.dmg}`,'#ff6b6b');
+        pop(eng.x,TY()-32,`-${e.dmg}`,'#ff6b6b');
       }
     }else{
       e.y+=e.vy*dt;
@@ -387,7 +437,7 @@ function update(dt){
     if(a.fireCd>0)continue;
     const damage=w.dmg*RMULT[a.c.rar]*st.dmgMul;
     const cands=R.enemies.filter(e=>Math.hypot(e.x-a.x,e.y-TY())<=range);
-    const f=R.focus;
+    const f=R.focuses?R.focuses[a.owner]:R.focus;
     let t=f?pickTarget(a.c.wpn,cands.filter(e=>Math.hypot(e.x-f.x,e.y-f.y)<=60),
       a.x,range,damage,pending):null;
     if(!t)t=pickTarget(a.c.wpn,cands,a.x,range,damage,pending);
@@ -475,6 +525,7 @@ function draw(){
     ctx.fillStyle=w.color;ctx.beginPath();ctx.arc(a.x,TY(),18,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#0b0f1a';ctx.font='bold 10px system-ui';ctx.textAlign='center';
     ctx.fillText(w.short,a.x,TY()+4);
+    if(run.focuses){ctx.strokeStyle=a.owner?'#86e4ff':'#fff3b0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a.x,TY(),19,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}
     const ratio=Math.max(0,a.hp/a.maxHp);
     ctx.fillStyle=a.reloadCd>0?'#9fd8ff':'#ddd';ctx.font='10px system-ui';ctx.fillText(a.reloadCd>0?'RELOAD':`${a.ammo}/${magOf(a)}`,a.x,TY()+40);
     ctx.fillStyle='#222';ctx.fillRect(a.x-22,TY()+24,44,4);
@@ -494,7 +545,8 @@ function draw(){
   ctx.fillStyle='#fff3b0';
   for(const b of run.bullets){ctx.beginPath();ctx.arc(b.x,b.y,3.5,0,Math.PI*2);ctx.fill();}
 
-  if(run.focus){ctx.strokeStyle='rgba(255,243,176,'+Math.min(1,run.focus.t)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(run.focus.x,run.focus.y,60,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}
+  const foci=run.focuses||[run.focus];
+  foci.forEach((f,i)=>{if(f){ctx.strokeStyle=(i?'rgba(134,228,255,':'rgba(255,243,176,')+Math.min(1,f.t)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,60,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}});
   // ポップアップ
   ctx.font='bold 13px system-ui';ctx.textAlign='center';
   for(const p of run.pops){
@@ -504,35 +556,398 @@ function draw(){
   ctx.globalAlpha=1;
 }
 
-// ---- ボタン ----
-$('pullBtn').onclick=pull;
-cvs.addEventListener('pointerdown',e=>{if(!run||run.paused||run.over)return;run.focus={x:e.clientX,y:e.clientY,t:4};pop(e.clientX,e.clientY,'◎','#fff3b0');});
-$('startBtn').onclick=startRun;
-$('retryBtn').onclick=()=>{
-  $('overOv').classList.remove('show');
-  hud.style.display='none';
-  run=null;renderMenu();
-  $('menuOv').classList.add('show');
-};
-
-// ---- ループ ----
-let last=performance.now();
-function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000);
-  last=now;
-  if(run&&!run.paused&&!run.over){
-    update(dt);
-    if(run&&!run.over){
-      const alive=run.allies.filter(a=>a.hp>0);
-      const sum=Math.max(0,Math.ceil(alive.reduce((s,a)=>s+a.hp,0)));
-      hud.textContent=`フェーズ ${run.phase}｜撃破 ${run.kills}/${run.need}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
+// ---- 2人協力 / PeerJS ----
+const DD_NET='defense-rogue-v1-';
+const DD_CODE=/^[0-9]{8}$/;
+const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+function netStorage(k,value){
+  try{if(value!==undefined)localStorage.setItem(k,JSON.stringify(value));else return JSON.parse(localStorage.getItem(k)||'null');}catch{}
+  return null;
+}
+function netCode(){return String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0');}
+function netParty(v){return Array.isArray(v)?[...new Set(v.filter(n=>typeof n==='string'&&charOf(n)))].slice(0,MAX_PARTY):[];}
+function netName(v){return typeof v==='string'?v.trim().slice(0,16)||'プレイヤー':'プレイヤー';}
+let netLib;
+function loadNetLib(){
+  if(typeof Peer==='function')return Promise.resolve(Peer);
+  if(!netLib)netLib=(async()=>{
+    for(const url of NET_LIBS){
+      const P=await new Promise(resolve=>{
+        const tag=document.createElement('script');let done=false;
+        const end=p=>{if(done)return;done=true;clearTimeout(timer);if(!p)tag.remove();resolve(p);};
+        const timer=setTimeout(()=>end(null),6000);
+        tag.src=url;tag.onload=()=>end(typeof Peer==='function'?Peer:null);tag.onerror=()=>end(null);
+        document.head.appendChild(tag);
+      });
+      if(P)return P;
+    }
+    throw new Error('通信ライブラリを読み込めません。');
+  })().catch(e=>{netLib=null;throw e;});
+  return netLib;
+}
+function openNetPeer(P,id){
+  return new Promise((resolve,reject)=>{
+    const p=new P(id,{debug:0,secure:true});
+    const timer=setTimeout(()=>fail(new Error('接続サーバーが応答しません。')),8000);
+    function fail(e){clearTimeout(timer);p.destroy();reject(e);}
+    p.once('error',fail);
+    p.once('open',()=>{clearTimeout(timer);p.off('error',fail);resolve(p);});
+  });
+}
+const N={
+  id:netStorage('dd_friend_code'), friends:new Map(), requests:new Map(), states:new Map(),
+  peer:null, room:null, link:null, askLinks:new Set(), opening:null, uiEpoch:0, roomEpoch:0,
+  role:null, mode:null, remote:null, snapAt:0, coins:0, card:null, gameId:null, tick:0,
+  busy:false,lastSeen:0,lastPing:0,lastInput:0,
+  init(){
+    if(!DD_CODE.test(this.id||'')){this.id=netCode();netStorage('dd_friend_code',this.id);}
+    const entries=netStorage('dd_friends');
+    if(Array.isArray(entries))for(const e of entries.slice(0,32))if(e&&DD_CODE.test(e.id)&&e.id!==this.id)this.friends.set(e.id,netName(e.name));
+    $('myFriend').textContent=this.id;
+    $('netName').value=netStorage('dd_net_name')||'';
+    this.render();
+  },
+  name(){return netName($('netName').value);},
+  status(t){$('netStatus').textContent=t;},
+  show(){
+    this.uiEpoch++;this.busy=false;
+    $('menuOv').classList.remove('show');$('netOv').classList.add('show');
+    this.status('オンラインに接続中…');this.render();
+    this.connect().then(()=>{if(!this.mode){this.status('部屋を作るか、フレンドの部屋に参加できます。');this.refresh();}})
+      .catch(e=>{this.status(e.message||'接続できませんでした。');this.render();});
+  },
+  async connect(){
+    if(this.peer?.open)return this.peer;
+    if(this.opening)return this.opening;
+    this.opening=(async()=>{
+      if(this.peer&&!this.peer.destroyed)this.peer.destroy();
+      const P=await loadNetLib();
+      let p;
+      try{p=await openNetPeer(P,DD_NET+'f-'+this.id);}
+      catch(e){if(e.type==='unavailable-id')throw new Error('同じフレンドコードで接続中です。別のタブを閉じてから接続してください。');throw e;}
+      this.peer=p;
+      p.on('connection',c=>this.acceptWire(c,false));
+      p.on('error',e=>{if(e.type!=='peer-unavailable'&&!this.mode)this.status('ネット接続が不安定です。');});
+      p.on('disconnected',()=>{if(this.peer===p&&!p.destroyed){try{p.reconnect();}catch{}}});
+      return p;
+    })().finally(()=>{this.opening=null;this.render();});
+    return this.opening;
+  },
+  async withReady(fn){
+    if(this.busy)return;
+    this.busy=true;this.render();
+    const epoch=this.uiEpoch;
+    try{await this.connect();if(epoch===this.uiEpoch)await fn(epoch);}catch(e){if(epoch===this.uiEpoch)this.status(e.message||'接続できませんでした。');}
+    finally{if(epoch===this.uiEpoch){this.busy=false;this.render();}}
+  },
+  send(c,d){if(c?.open)try{c.send(d);return true;}catch{}return false;},
+  peerCode(c){const prefix=DD_NET+'f-';return typeof c.peer==='string'&&c.peer.startsWith(prefix)&&DD_CODE.test(c.peer.slice(prefix.length))?c.peer.slice(prefix.length):null;},
+  acceptWire(c,viaRoom){
+    let first=true;
+    const timer=setTimeout(()=>{if(first)c.close();},8500);
+    c.on('error',()=>{});
+    c.on('close',()=>clearTimeout(timer));
+    c.on('data',d=>{
+      if(!first||!d||typeof d.t!=='string')return;
+      first=false;clearTimeout(timer);
+      const id=this.peerCode(c);
+      if(!id||id===this.id){c.close();return;}
+      if(d.t==='join'){
+        const team=netParty(d.party);
+        if(this.mode!=='waiting'||this.link||!team.length||(!viaRoom&&!this.friends.has(id))){
+          this.send(c,{t:'reject',text:'部屋に参加できません。満員・出撃済み、またはフレンド未登録です。'});
+          setTimeout(()=>c.close(),400);return;
+        }
+        this.remote={id,name:netName(d.name),party:team};
+        this.link=c;this.role='host';this.mode='lobby';this.watch(c);
+        this.send(c,{t:'joined',name:this.name()});this.render();
+        return;
+      }
+      if(!viaRoom&&d.t==='ask'){
+        this.send(c,{t:'status',name:this.name(),join:this.friends.has(id)&&this.mode==='waiting'});
+      }else if(!viaRoom&&d.t==='friend'){
+        if(this.friends.has(id)){this.send(c,{t:'friendYes',name:this.name()});}
+        else if(this.requests.size<32){
+          this.requests.set(id,netName(d.name));this.render();
+          this.send(c,{t:'friendWait'});
+        }
+      }else if(!viaRoom&&d.t==='friendYes'&&this.sentRequests?.has(id)){
+        this.addFriend(id,d.name);this.sentRequests.delete(id);
+        this.send(c,{t:'friendAck'});
+      }
+      setTimeout(()=>c.close(),350);
+    });
+  },
+  query(id,d){
+    return new Promise(resolve=>{
+      if(!this.peer?.open){resolve(null);return;}
+      let c,done=false,timer;
+      const finish=v=>{if(done)return;done=true;clearTimeout(timer);this.askLinks.delete(c);if(c)c.close();resolve(v);};
+      try{c=this.peer.connect(DD_NET+'f-'+id,{serialization:'json',reliable:true});}catch{finish(null);return;}
+      this.askLinks.add(c);timer=setTimeout(()=>finish(null),4000);
+      c.on('open',()=>{if(!this.send(c,d))finish(null);});
+      c.on('data',finish);c.on('error',()=>finish(null));c.on('close',()=>finish(null));
+    });
+  },
+  addFriend(id,name){
+    if(this.friends.size>=32&&!this.friends.has(id))return;
+    this.friends.set(id,netName(name));netStorage('dd_friends',[...this.friends].map(([id,name])=>({id,name})));
+    this.render();
+  },
+  async refresh(){
+    if(this.refreshing||!this.peer?.open)return;
+    this.refreshing=true;
+    const ids=[...this.friends.keys()];
+    try{for(let i=0;i<ids.length;i+=6)await Promise.all(ids.slice(i,i+6).map(async id=>{
+      const d=await this.query(id,{t:'ask'});
+      if(this.friends.has(id))this.states.set(id,{online:d?.t==='status',join:d?.t==='status'&&d.join===true});
+    }));}finally{this.refreshing=false;this.render();}
+  },
+  request(){
+    const code=$('friendIn').value.trim();
+    if(!DD_CODE.test(code)||code===this.id){this.status('相手の8桁のフレンドコードを入力してください。');return;}
+    if(this.friends.has(code)){this.status('このフレンドは登録済みです。');return;}
+    if(this.friends.size>=32){this.status('フレンドは最大32人です。');return;}
+    this.withReady(async epoch=>{
+      if(!this.sentRequests)this.sentRequests=new Set();
+      this.sentRequests.add(code);
+      const d=await this.query(code,{t:'friend',name:this.name()});
+      if(epoch!==this.uiEpoch)return;
+      if(d?.t==='friendYes'){this.addFriend(code,d.name);this.sentRequests.delete(code);this.status('フレンドに登録しました。');}
+      else this.status(d?.t==='friendWait'?'申請を送りました。相手の協力画面で承認してください。':'相手のゲームで「協力プレイ」を開いてから送ってください。');
+      if(!d)this.sentRequests.delete(code);
+      this.refresh();
+    });
+  },
+  approve(id){
+    if(!this.requests.has(id)||this.friends.size>=32&&!this.friends.has(id))return;
+    this.withReady(async epoch=>{
+      const d=await this.query(id,{t:'friendYes',name:this.name()});
+      if(epoch!==this.uiEpoch)return;
+      if(d?.t==='friendAck'){
+        const name=this.requests.get(id);this.requests.delete(id);this.addFriend(id,name);this.status('フレンドに登録しました。');this.refresh();
+      }else this.status('申請した相手がオンラインのときに承認してください。');
+    });
+  },
+  createRoom(){
+    if(this.mode)return;
+    this.withReady(async epoch=>{
+      const P=await loadNetLib();
+      const code=netCode(),room=await openNetPeer(P,DD_NET+'r-'+code);
+      if(epoch!==this.uiEpoch||this.mode){room.destroy();return;}
+      this.room=room;this.roomCode=code;this.role='host';this.mode='waiting';
+      room.on('connection',c=>this.acceptWire(c,true));
+      room.on('error',()=>{if(this.room===room)this.status('部屋の接続に問題が発生しました。');});
+      this.status('相手の参加を待っています。フレンドは一覧から参加できます。');this.render();
+    });
+  },
+  join(code,friend=false){
+    if(!DD_CODE.test(code)||this.mode){this.status('8桁の部屋コードを入力してください。');return;}
+    this.withReady(()=>{
+      this.mode='joining';this.role='guest';this.status('部屋に接続中…');
+      const c=this.peer.connect(DD_NET+(friend?'f-':'r-')+code,{serialization:'json',reliable:true});
+      this.link=c;this.watch(c);
+      c.on('open',()=>{if(this.link===c)this.send(c,{t:'join',party:netParty(party),name:this.name()});});
+      this.joinTimer=setTimeout(()=>{if(this.link===c&&this.mode==='joining')this.drop('部屋に入れません。相手が部屋を開いているか確認してください。');},6500);
+      this.render();
+    });
+  },
+  watch(c){
+    this.lastSeen=Date.now();this.lastPing=0;
+    c.on('data',d=>{if(this.link!==c||!d||typeof d.t!=='string')return;this.lastSeen=Date.now();this.receive(c,d);});
+    c.on('close',()=>{if(this.link===c)this.drop('相手との接続が切れました。');});
+    c.on('error',()=>{if(this.link===c)this.drop('相手との通信に失敗しました。');});
+  },
+  drop(reason,toMenu=false){
+    this.uiEpoch++;this.roomEpoch++;this.busy=false;
+    clearTimeout(this.joinTimer);
+    const c=this.link;this.link=null;const r=this.room;this.room=null;
+    this.role=this.mode=this.remote=this.card=this.gameId=null;
+    if(c)c.close();if(r)r.destroy();
+    if(run){save();run=null;resize();}
+    $('cardOv').classList.remove('show');$('overOv').classList.remove('show');
+    $('netExit').hidden=true;hud.style.display='none';
+    $('netOv').classList[toMenu?'remove':'add']('show');
+    $('menuOv').classList[toMenu?'add':'remove']('show');
+    if(toMenu)renderMenu();
+    this.status(reason||'');this.render();
+  },
+  render(){
+    const idle=!this.mode,busy=this.busy||!idle;
+    $('hostBtn').disabled=busy;$('joinBtn').disabled=busy;
+    $('netStart').hidden=!(this.mode==='lobby'&&this.role==='host');
+    $('roomDisplay').textContent=this.room&&this.mode!=='game'?'部屋コード：'+this.roomCode:'';
+    $('netMembers').textContent=this.mode==='lobby'?(this.role==='host'?'ホスト: ':'ゲスト: ')+this.name()+' ＋ '+(this.remote?.name||'相手'):'';
+    const box=$('friendList');box.replaceChildren();
+    const row=(label,buttons)=>{
+      const e=document.createElement('div');e.className='friendRow';
+      const t=document.createElement('span');t.textContent=label;e.appendChild(t);
+      for(const [s,f,disabled] of buttons){const b=document.createElement('button');b.className='chip';b.textContent=s;b.onclick=f;b.disabled=!!disabled;e.appendChild(b);}
+      box.appendChild(e);
+    };
+    for(const [id,name] of this.requests)row(name+'（'+id+'）から申請',[['承認',()=>this.approve(id),this.busy],['拒否',()=>{this.requests.delete(id);this.render();}]]);
+    for(const [id,name] of this.friends){
+      const state=this.states.get(id);
+      row(name+' · '+(state?.join?'部屋あり':state?.online?'オンライン':state?'通信未確認':'未確認'),[
+        ['参加',()=>this.join(id,true),busy||!state?.join],
+        ['削除',()=>{this.friends.delete(id);this.states.delete(id);netStorage('dd_friends',[...this.friends].map(([id,name])=>({id,name})));this.render();}]
+      ]);
     }
   }
-  draw();
-  requestAnimationFrame(frame);
+};
+Object.assign(N,{
+  launch(){
+    if(this.role!=='host'||this.mode!=='lobby'||!this.link?.open)return;
+    const local=netParty(party);
+    if(!local.length){this.status('出撃キャラを1体以上選んでください。');return;}
+    this.mode='game';this.gameId=netCode();this.tick=0;this.snapAt=0;
+    reseed(this.gameId);resize();
+    run=makeRun(local.concat(this.remote.party),local.length);
+    this.begin();
+    this.send(this.link,{t:'start',id:this.gameId});
+    this.snapshot();
+  },
+  begin(){
+    $('netOv').classList.remove('show');$('menuOv').classList.remove('show');
+    $('netExit').hidden=false;hud.style.display='block';
+    hud.textContent='協力プレイを開始…';
+  },
+  receive(c,d){
+    if(d.t==='ping'){this.send(c,{t:'pong'});return;}
+    if(d.t==='leave'){this.drop('相手が協力プレイを終了しました。');return;}
+    if(this.role==='guest'){
+      if(this.mode==='joining'&&d.t==='joined'){
+        clearTimeout(this.joinTimer);this.mode='lobby';this.remote={name:netName(d.name)};
+        this.status('ホストの出撃を待っています。');this.render();
+      }else if(this.mode==='joining'&&d.t==='reject'){
+        this.drop('部屋に参加できません。ホストが待機中か確認してください。');
+      }else if(this.mode==='lobby'&&d.t==='start'&&typeof d.id==='string'&&DD_CODE.test(d.id)){
+        this.mode='game';this.gameId=d.id;this.tick=-1;this.coins=0;this.card=null;resize();this.begin();
+      }else if(this.mode==='game'&&d.t==='snap'&&d.id===this.gameId){
+        this.applySnapshot(d);
+      }
+      return;
+    }
+    if(this.role!=='host'||this.mode!=='game'||d.id!==this.gameId||!run||run.over)return;
+    if(d.t==='focus'&&!run.paused&&Number.isFinite(d.x)&&Number.isFinite(d.y)&&Date.now()-this.lastInput>70){
+      this.lastInput=Date.now();setFocus(1,d.x,d.y);
+    }
+    if(d.t==='card'&&run.paused&&run.cardOwner===1&&d.phase===run.phase&&Number.isInteger(d.i))chooseCard(d.i,1);
+  },
+  snapshot(){
+    if(this.role!=='host'||!run||!this.link?.open)return;
+    const row=(items,limit,map)=>items.slice(0,limit).map(map);
+    const n=v=>Math.round(v*10)/10;
+    const f=v=>v?[n(v.x),n(v.y),n(v.t)]:null;
+    const R=run;
+    this.send(this.link,{
+      t:'snap',id:this.gameId,seq:++this.tick,phase:R.phase,need:R.need,kills:R.kills,total:R.total,coins:R.coins,
+      over:R.over,paused:R.paused,cardOwner:R.cardOwner,cardIds:R.cardIds,magMul:R.st.magMul,rangeAdd:R.st.rangeAdd,
+      allies:row(R.allies,6,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead]),
+      enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged]),
+      bullets:row(R.bullets,48,b=>[n(b.x),n(b.y)]),
+      pops:row(R.pops.slice(-20),20,p=>[n(p.x),n(p.y),p.t,p.c,n(p.life)]),
+      focus:[f(R.focuses[0]),f(R.focuses[1])]
+    });
+  },
+  applySnapshot(s){
+    const num=Number.isFinite;
+    const arr=(a,n,fn)=>Array.isArray(a)&&a.length<=n&&a.every(fn);
+    const row=(r,n)=>Array.isArray(r)&&r.length===n;
+    if(!Number.isSafeInteger(s.seq)||s.seq<=this.tick||
+      ![s.phase,s.need,s.kills,s.total,s.coins,s.magMul,s.rangeAdd].every(num)||
+      !arr(s.allies,6,r=>row(r,8)&&typeof r[0]==='string'&&charOf(r[0])&&r.slice(1,6).every(num)&&r[4]>0)||
+      !arr(s.enemies,96,r=>row(r,7)&&['tank','normal','fast'].includes(r[0])&&r.slice(1,6).every(num)&&r[4]>0&&r[5]>0&&r[5]<=30)||
+      !arr(s.bullets,48,r=>row(r,2)&&r.every(num))||
+      !arr(s.pops,20,r=>row(r,5)&&num(r[0])&&num(r[1])&&typeof r[2]==='string'&&r[2].length<=24&&typeof r[3]==='string'&&/^#[0-9a-f]{3,6}$/i.test(r[3])&&num(r[4]))||
+      !arr(s.focus,2,r=>r===null||row(r,3)&&r.every(num)))return;
+    const wasOver=run?.over;this.tick=s.seq;
+    if(Number.isSafeInteger(s.coins)&&s.coins>this.coins&&s.coins-this.coins<100000){
+      coins+=s.coins-this.coins;this.coins=s.coins;save();
+    }
+    run={phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:s.coins,over:s.over===true,paused:s.paused===true,
+      cardOwner:s.cardOwner,cardIds:arr(s.cardIds,3,i=>Number.isInteger(i)&&CARDS[i])?s.cardIds:[],
+      st:{magMul:s.magMul,rangeAdd:Math.max(0,s.rangeAdd)},
+      allies:s.allies.map(([name,owner,x,hp,maxHp,ammo,reload,dead])=>({c:charOf(name),owner,x,hp,maxHp,ammo,reloadCd:reload?1:0,dead})),
+      enemies:s.enemies.map(([type,x,y,hp,max,r,engaged])=>({type,x,y,hp,max,r,engaged})),
+      bullets:s.bullets.map(([x,y])=>({x,y})),pops:s.pops.map(([x,y,t,c,life])=>({x,y,t,c,life})),
+      focuses:s.focus.map(r=>r?{x:r[0],y:r[1],t:r[2]}:null)};
+    if(run.over){if(!wasOver)showResult();$('cardOv').classList.remove('show');}
+    else if(run.paused){
+      if(this.card!==run.phase){this.card=run.phase;renderCards();}
+    }else{$('cardOv').classList.remove('show');this.card=null;}
+    updateHUD();
+  },
+  pulse(now){
+    if(!this.link?.open)return;
+    const time=Date.now();
+    if(time-this.lastSeen>22000){this.drop('相手からの応答が途切れました。');return;}
+    if(time-this.lastPing>=3000){this.lastPing=time;this.send(this.link,{t:'ping'});}
+    if(this.mode==='game'&&this.role==='host'&&now>=this.snapAt){
+      this.snapAt=now+100;this.snapshot();
+    }
+  },
+  leave(toMenu){
+    this.send(this.link,{t:'leave'});
+    this.drop('',toMenu);
+  }
+});
+
+// ---- 操作・ループ ----
+function setFocus(owner,x,y){
+  if(!run||run.paused||run.over)return;
+  const f={x:Math.max(0,Math.min(W,x)),y:Math.max(0,Math.min(H,y)),t:4};
+  if(run.focuses)run.focuses[owner]=f;else run.focus=f;
+  pop(f.x,f.y,'◎',owner?'#86e4ff':'#fff3b0');
 }
-renderMenu();
-requestAnimationFrame(frame);
+function updateHUD(){
+  if(!run||run.over)return;
+  const alive=run.allies.filter(a=>a.hp>0);
+  const sum=Math.max(0,Math.ceil(alive.reduce((s,a)=>s+a.hp,0)));
+  hud.textContent=(run.focuses?'協力｜':'')+`フェーズ ${run.phase}｜撃破 ${run.kills}/${run.need}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
+}
+$('pullBtn').onclick=pull;
+cvs.addEventListener('pointerdown',e=>{
+  if(!run||run.paused||run.over)return;
+  const x=(e.clientX-viewX)/viewScale,y=(e.clientY-viewY)/viewScale;
+  if(x<0||x>W||y<0||y>H)return;
+  if(N.role==='guest'){N.send(N.link,{t:'focus',id:N.gameId,x,y});return;}
+  setFocus(0,x,y);
+});
+$('startBtn').onclick=startRun;
+$('retryBtn').onclick=()=>{
+  if(N.mode){N.leave(true);return;}
+  $('overOv').classList.remove('show');hud.style.display='none';
+  run=null;renderMenu();$('menuOv').classList.add('show');
+};
+$('coopBtn').onclick=()=>N.show();
+$('hostBtn').onclick=()=>N.createRoom();
+$('joinBtn').onclick=()=>N.join($('joinIn').value.trim());
+$('netStart').onclick=()=>N.launch();
+$('netName').onchange=()=>netStorage('dd_net_name',N.name());
+$('friendRefresh').onclick=()=>N.withReady(()=>N.refresh());
+$('addFriend').onclick=()=>N.request();
+$('copyFriend').onclick=async()=>{try{await navigator.clipboard.writeText(N.id);N.status('フレンドコードをコピーしました。');}catch{N.status('フレンドコード：'+N.id);}};
+$('netBack').onclick=()=>N.leave(true);
+$('netExit').onclick=()=>N.leave(true);
+addEventListener('pagehide',()=>{N.room?.destroy();N.peer?.destroy();});
+addEventListener('pageshow',e=>{if(e.persisted&&$('netOv').classList.contains('show'))N.show();});
+const launch=N.launch.bind(N), drop=N.drop.bind(N);
+// 両端末のバトル座標を固定し、表示だけ各画面に合わせる。
+N.launch=()=>{if(N.role==='host'&&N.mode==='lobby'&&N.link?.open&&netParty(party).length){networkField=true;launch();}};
+const receive=N.receive.bind(N);
+N.receive=(c,d)=>{if(N.role==='guest'&&N.mode==='lobby'&&d.t==='start'&&typeof d.id==='string'&&DD_CODE.test(d.id))networkField=true;receive(c,d);};
+N.drop=(...args)=>{networkField=false;drop(...args);resize();};
+let last=performance.now(),refreshAt=0;
+function frame(now){
+  const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
+  if(run&&!run.paused&&!run.over&&N.role!=='guest'){update(dt);updateHUD();}
+  N.pulse(now);
+  if(now>=refreshAt){refreshAt=now+5500;if($('netOv').classList.contains('show')&&!N.mode)N.refresh();}
+  draw();requestAnimationFrame(frame);
+}
+N.init();
+renderMenu();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
