@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>迎撃ドール・ディフェンス</title>
+<meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to three allies with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0f1a;color:#e8eefc;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;font-size:13px;display:none;pointer-events:none;text-shadow:0 1px 3px #000;background:linear-gradient(#0b0f1acc,transparent)}
+.ov{position:fixed;inset:0;background:rgba(5,8,16,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow-y:auto;text-align:center}
+.ov.show{display:flex}
+h2{margin:0;font-size:20px}
+h3{margin:0;font-size:17px}
+.btn,.card,.chip{background:#1b2b52;border:2px solid #4b6cb7;color:#fff;border-radius:12px;padding:12px 16px;font-size:15px;cursor:pointer;font-family:inherit}
+.btn{background:#2d56a8;min-width:200px}
+.btn:disabled{opacity:.5;cursor:default}
+.chip{padding:7px 10px;font-size:13px}
+.chip.sel{background:#e0b84a;border-color:#fff3b0;color:#1a1400}
+.card{width:min(320px,90vw);text-align:left}
+.card small{display:block;color:#a9bde8;margin-top:4px;font-size:12px}
+.list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;max-height:34vh;overflow-y:auto}
+.info{font-size:13px;color:#cfe0ff;line-height:1.6;min-height:2em;max-width:340px;white-space:pre-line}
+.note{font-size:11px;color:#8a9ac0;max-width:320px;line-height:1.5}
+input{background:#0f1830;border:2px solid #334;color:#fff;border-radius:10px;padding:10px;font-size:15px;width:min(260px,80vw);text-align:center}
+.rar-SSR{color:#fff27a}.rar-SR{color:#e88cff}.rar-R{color:#9fd8ff}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"></div>
+
+<div id="menuOv" class="ov show">
+  <h2>迎撃ドール・ディフェンス</h2>
+  <div id="coinTxt"></div>
+  <div>所持キャラ（タップで出撃メンバーに追加・外す。最大3体）</div>
+  <div id="ownList" class="list"></div>
+  <div id="charInfo" class="info"></div>
+  <button class="btn" id="pullBtn">ガチャ（100コイン）</button>
+  <div id="gachaRes" class="info"></div>
+  <input id="roomIn" placeholder="ルームコード（任意）" maxlength="16">
+  <div class="note">同じルームコードだと敵の出現とカード候補が同じになります。リアルタイム対戦の同期には別途サーバーが必要です。</div>
+  <button class="btn" id="startBtn">出撃！</button>
+</div>
+
+<div id="cardOv" class="ov">
+  <h3>フェーズクリア！強化を1つ選んでください</h3>
+  <div id="cards" class="list" style="flex-direction:column;align-items:center;max-height:none"></div>
+</div>
+
+<div id="overOv" class="ov">
+  <h2>味方全滅…</h2>
+  <div id="overTxt" class="info"></div>
+  <button class="btn" id="retryBtn">メニューへ</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cvs=$('game'),ctx=cvs.getContext('2d'),hud=$('hud');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cvs.width=W*d;cvs.height=H*d;ctx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const TY=()=>H-70, WALL=()=>H-40;
+const SPACING=90;   // 味方の初期配置の間隔
+const ENGAGE=170;   // 敵が味方の上で足止めされる距離
+const MAX_PARTY=3;
+
+// ---- 乱数（シード共有型）----
+let seed=1;
+function hashStr(s){let h=2166136261>>>0;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return h||1;}
+function reseed(code){seed=code?hashStr(code):((Math.random()*4294967296)>>>0)||1;}
+function rnd(){seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296;}
+
+// ---- 武器種（AIの行動パターンもここで決まる）----
+const WEAPONS={
+  HG:{name:'ハンドガン',short:'HG',dmg:10,rate:1.0,range:200,speed:140,color:'#7cc7ff',
+      ai:'堅実：最も近い敵を狙い、その真上へ寄る'},
+  SMG:{name:'サブマシンガン',short:'SMG',dmg:4,rate:2.4,range:170,speed:280,color:'#9be36b',
+      ai:'突撃：最も下まで迫る未足止めの敵へ急行し、突破を防ぐ'},
+  AR:{name:'アサルトライフル',short:'AR',dmg:12,rate:1.4,range:230,speed:180,color:'#ffb86b',
+      ai:'援護：足止めされている敵を優先し、隊の中央に留まる'},
+  SR:{name:'スナイパーライフル',short:'SR',dmg:32,rate:0.45,range:340,speed:90,color:'#e88cff',
+      ai:'狙撃：最も硬い敵を優先し、敵から遠い画面端へ下がる'}
+};
+// レアリティ補正（初期能力・コイン獲得量）
+const RMULT={R:1.0,SR:1.15,SSR:1.3};
+const RCOIN={R:1.0,SR:1.2,SSR:1.5};
+// 武器種ごとのマガジン弾数とリロード時間（秒）
+const MAG={HG:12,SMG:30,AR:20,SR:5};
+const RELOAD={HG:1.2,SMG:1.6,AR:2.0,SR:2.8};
+
+// ---- キャラクター（武器種ごとに4体以上・計16体）----
+const CHARS=[
+  // 初期キャラ：武器種ごとに1体
+  {name:'レイン',  rar:'R',  wpn:'HG',  hp:20},
+  {name:'ミナ',    rar:'R',  wpn:'SMG', hp:16},
+  {name:'ヨル',    rar:'R',  wpn:'AR',  hp:20},
+  {name:'エマ',    rar:'R',  wpn:'SR',  hp:18}
+];
+const charOf=n=>CHARS.find(x=>x.name===n);
+const weaponOf=c=>WEAPONS[c.wpn];
+
+// ---- フェーズ強化カード（R=ラン全体）----
+const CARDS=[
+  {t:'攻撃力 +25%',d:'味方全員の弾ダメージが上がる',f:R=>{R.st.dmgMul*=1.25;}},
+  {t:'連射速度 +20%',d:'味方全員の発射間隔が短くなる',f:R=>{R.st.rateMul*=1.2;}},
+  {t:'射程 +40',d:'味方全員の射程が広がる',f:R=>{R.st.rangeAdd+=40;}},
+  {t:'全体ヒール +10',d:'生きている味方全員を回復し、最大HPも増える',f:R=>{for(const a of R.allies){if(a.hp>0){a.maxHp+=10;a.hp=Math.min(a.maxHp,a.hp+10);}}}},
+  {t:'貫通弾',d:'弾が敵を貫き通す',f:R=>{R.st.pierce=true;}},
+  {t:'爆発弾 +1',d:'着弾点の周囲に爆風',f:R=>{R.st.splash+=1;}},
+  {t:'コイン獲得 +30%',d:'撃破時のコインが増える',f:R=>{R.st.coinMul*=1.3;}},
+  {t:'マガジン +30%',d:'次のリロード以降、弾数が増える',f:R=>{R.st.magMul*=1.3;}},
+  {t:'リロード短縮 -25%',d:'リロード時間が短くなる',f:R=>{R.st.reloadMul*=0.75;}}
+];
+
+// ---- 保存 ----
+// 初期所持：武器種ごとのR（計4体）。残りはガチャで入手
+const STARTER=['レイン','ミナ','ヨル','エマ'];
+let coins=300,owned=[...STARTER],party=['レイン'];
+try{
+  const s=JSON.parse(localStorage.getItem('dd_save')||'null');
+  if(s){
+    coins=s.coins??coins;
+    owned=(s.owned||owned).filter(n=>charOf(n));
+    party=(s.party||party).filter(n=>owned.includes(n)).slice(0,MAX_PARTY);
+  }
+}catch(e){}
+if(!party.length)party=[owned[0]];
+function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party}));}catch(e){}}
+
+// ---- メニュー ----
+function renderMenu(){
+  $('coinTxt').textContent=`所持コイン：${coins} 🪙`;
+  const list=$('ownList');list.innerHTML='';
+  for(const n of owned){
+    const c=charOf(n);
+    const b=document.createElement('button');
+    b.className='chip'+(party.includes(n)?' sel':'');
+    b.textContent=`${c.name}（${c.rar}・${weaponOf(c).short}）`;
+    b.onclick=()=>toggleParty(n);
+    list.appendChild(b);
+  }
+  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c);return `${c.name}〔${w.name}〕${w.ai}`;});
+  $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
+  $('pullBtn').disabled=coins<100;
+  $('startBtn').disabled=party.length===0;
+}
+function toggleParty(n){
+  if(party.includes(n)){
+    if(party.length>1)party=party.filter(x=>x!==n);
+  }else if(party.length<MAX_PARTY){
+    party.push(n);
+  }
+  save();renderMenu();
+}
+function pull(){
+  if(coins<100)return;
+  coins-=100;
+  const r=Math.random()*100;
+  const rar=r<5?'SSR':r<30?'SR':'R';
+  let pool=CHARS.filter(c=>c.rar===rar);
+  if(!pool.length)pool=CHARS;
+  const c=pool[Math.floor(Math.random()*pool.length)];
+  let msg;
+  if(owned.includes(c.name)){coins+=30;msg='重複のため30コインに変換';}
+  else{owned.push(c.name);msg='新キャラ獲得！（タップで出撃メンバーに追加できます）';}
+  $('gachaRes').innerHTML=`<span class="rar-${c.rar}">[${c.rar}] ${c.name}（${weaponOf(c).name}）</span>　${msg}`;
+  save();renderMenu();
+}
+
+// ---- ラン管理 ----
+let run=null;
+function makeRun(){
+  const n=party.length;
+  const allies=party.map((name,i)=>{
+    const c=charOf(name);
+    return{c,idx:i,x:W/2+(i-(n-1)/2)*SPACING,hp:c.hp*2,maxHp:c.hp*2,fireCd:i*0.15,dead:false,ammo:MAG[c.wpn],reloadCd:0};
+  });
+  const avgCoin=party.reduce((s,name)=>s+RCOIN[charOf(name).rar],0)/n;
+  return{
+    allies,phase:1,need:12,kills:0,total:0,coins:0,t:0,
+    enemies:[],bullets:[],pops:[],spawnCd:0,paused:false,over:false,focus:null,
+    st:{dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,coinMul:avgCoin,magMul:1,reloadMul:1}
+  };
+}
+function startRun(){
+  reseed($('roomIn').value.trim());
+  run=makeRun();
+  $('menuOv').classList.remove('show');
+  hud.style.display='block';
+}
+function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
+
+function offerCards(){
+  run.paused=true;
+  const pool=CARDS.slice(),picks=[];
+  while(picks.length<3&&pool.length){picks.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);}
+  const box=$('cards');box.innerHTML='';
+  for(const c of picks){
+    const b=document.createElement('button');
+    b.className='card';
+    b.innerHTML=`<b>${c.t}</b><small>${c.d}</small>`;
+    b.onclick=()=>{
+      c.f(run);
+      run.phase++;run.kills=0;run.need=12+run.phase*3;run.paused=false;
+      save();
+      $('cardOv').classList.remove('show');
+    };
+    box.appendChild(b);
+  }
+  $('cardOv').classList.add('show');
+}
+function gameOver(){
+  run.over=true;
+  $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜獲得コイン ${run.coins}`;
+  save();
+  $('overOv').classList.add('show');
+}
+
+// ---- AI補助 ----
+function magOf(a){return Math.max(1,Math.round(MAG[a.c.wpn]*run.st.magMul));}
+function nearest(list,x,y){
+  let best=null,bd=Infinity;
+  for(const e of list){const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;best=e;}}
+  return best;
+}
+function avgX(list){return list.length?list.reduce((s,a)=>s+a.x,0)/list.length:W/2;}
+
+// 武器種ごとの射撃対象の選び方
+function pickTarget(wpn,cands,x){
+  if(!cands.length)return null;
+  switch(wpn){
+    case 'HG':  return nearest(cands,x,TY());
+    case 'SMG': {let b=null;for(const e of cands)if(!b||e.y>b.y)b=e;return b;}
+    case 'AR':  {const eng=cands.filter(e=>e.engaged);return nearest(eng.length?eng:cands,x,TY());}
+    case 'SR':  {let b=null;for(const e of cands)if(!b||e.max>b.max)b=e;return b;}
+  }
+  return null;
+}
+
+// 武器種ごとの移動判断（画面上の敵の状況を見て動く）
+function moveAlly(a,dt,alive,R){
+  const w=weaponOf(a.c);
+  const enemies=R.enemies;
+  const free=enemies.filter(e=>!e.engaged);
+  let tx=a.x,spd=w.speed;
+
+  if(a.hp/a.maxHp<0.3){
+    // 瀕死：画面端へ退避（速度は落ちる）
+    const ne=nearest(enemies,a.x,TY());
+    if(ne)tx=ne.x<W/2?W-30:30;
+    spd*=0.6;
+  }else{
+    switch(a.c.wpn){
+      case 'HG': {const e=nearest(free,a.x,TY());if(e)tx=e.x;break;}
+      case 'SMG':{let e=null;for(const f of free)if(!e||f.y>e.y)e=f;if(e)tx=e.x;else tx=avgX(alive);break;}
+      case 'AR': tx=avgX(alive);break;
+      case 'SR': {const e=nearest(enemies,a.x,TY());if(e)tx=e.x<W/2?W-40:40;break;}
+    }
+  }
+  const step=spd*dt;
+  a.x+=Math.max(-step,Math.min(step,tx-a.x));
+  a.x=Math.max(30,Math.min(W-30,a.x));
+}
+
+// ---- 更新 ----
+function update(dt){
+  const R=run,st=R.st;
+  R.t+=dt;
+  if(R.focus){R.focus.t-=dt;if(R.focus.t<=0)R.focus=null;}
+
+  // 敵の出現（数は控えめ）
+  R.spawnCd-=dt;
+  if(R.spawnCd<=0){
+    R.spawnCd=Math.max(0.5,1.5-0.07*(R.phase-1));
+    const r=rnd(),type=r<0.6?'normal':r<0.85?'fast':'tank';
+    const T={
+      normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},
+      fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},
+      tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}
+    }[type];
+    const sc=1+0.35*(R.phase-1);
+    R.enemies.push({
+      type,x:14+rnd()*(W-28),y:-20,vy:T.v+R.phase*5,
+      hp:T.hp*sc,max:T.hp*sc,r:T.r,dmg:T.dmg,iv:T.iv,atk:0.3,ph:rnd()*6,engaged:false
+    });
+  }
+
+  const alive=R.allies.filter(a=>a.hp>0);
+
+  // 敵の移動と攻撃（味方の真上に来ると足止めされて攻撃する）
+  for(const e of R.enemies){
+    e.x+=Math.sin(R.t*2+e.ph)*20*dt;
+    let eng=null;
+    for(const a of alive){
+      if(Math.abs(e.x-a.x)<34&&e.y>=TY()-ENGAGE){eng=a;break;}
+    }
+    e.engaged=!!eng;
+    if(eng){
+      e.atk-=dt;
+      if(e.atk<=0){
+        e.atk=e.iv;
+        eng.hp-=e.dmg;
+        pop(eng.x,eng.y-32,`-${e.dmg}`,'#ff6b6b');
+      }
+    }else{
+      e.y+=e.vy*dt;
+    }
+  }
+
+  // 突破：すり抜けた敵は味方全体にダメージ
+  R.enemies=R.enemies.filter(e=>{
+    if(e.y<WALL())return true;
+    for(const a of R.allies){
+      if(a.hp>0){a.hp-=5;pop(a.x,WALL()-12,'-5','#ff8080');}
+    }
+    return false;
+  });
+
+  // 味方のAI移動
+  const live=R.allies.filter(a=>a.hp>0);
+  for(const a of live)moveAlly(a,dt,live,R);
+  // 味方同士が重ならないように離す
+  for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+    const a=live[i],b=live[j];
+    const d=a.x-b.x,ad=Math.abs(d),min=60;
+    if(ad<min){
+      const push=(min-ad)/2*(d>=0?1:-1);
+      a.x=Math.max(30,Math.min(W-30,a.x+push));
+      b.x=Math.max(30,Math.min(W-30,b.x-push));
+    }
+  }
+
+  // 味方のAI射撃
+  for(const a of R.allies){
+    if(a.hp<=0)continue;
+    const w=weaponOf(a.c);
+    if(a.reloadCd>0){a.reloadCd-=dt;if(a.reloadCd<=0)a.ammo=magOf(a);continue;}
+    a.fireCd-=dt;
+    if(a.fireCd>0)continue;
+    const range=w.range+st.rangeAdd;
+    const cands=R.enemies.filter(e=>Math.hypot(e.x-a.x,e.y-TY())<=range);
+    let t=null;
+    const f=R.focus;
+    if(f){const fc=cands.filter(e=>Math.hypot(e.x-f.x,e.y-f.y)<=60);if(fc.length)t=pickTarget(a.c.wpn,fc,a.x);}
+    if(!t)t=pickTarget(a.c.wpn,cands,a.x);
+    if(t){
+      a.fireCd=1/(w.rate*1.5*st.rateMul);
+      a.ammo--;
+      if(a.ammo<=0){a.reloadCd=RELOAD[a.c.wpn]*st.reloadMul;pop(a.x,TY()-34,'リロード','#9fd8ff');}
+      R.bullets.push({x:a.x,y:TY()-12,vx:0,vy:-700,target:t,hit:new Set(),life:3,
+        dmg:w.dmg*RMULT[a.c.rar]*st.dmgMul});
+    }else a.fireCd=0.05;
+  }
+
+  // 弾の移動と命中
+  R.bullets=R.bullets.filter(b=>{
+    b.life-=dt;
+    if(b.life<=0)return false;
+    const t=b.target;
+    if(t&&R.enemies.includes(t)){
+      const dx=t.x-b.x,dy=t.y-b.y,d=Math.hypot(dx,dy)||1;
+      b.vx=dx/d*700;b.vy=dy/d*700;
+    }
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    for(const e of R.enemies){
+      if(b.hit.has(e))continue;
+      if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+4){
+        b.hit.add(e);
+        e.hp-=b.dmg;
+        pop(e.x,e.y-e.r,String(Math.round(b.dmg)),'#fff');
+        if(st.splash>0){
+          const area=40+st.splash*14;
+          for(const o of R.enemies){
+            if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<area)o.hp-=b.dmg*0.5;
+          }
+        }
+        if(!st.pierce)return false;
+      }
+    }
+    return b.y>-40&&b.x>-40&&b.x<W+40;
+  });
+
+  // 撃破処理
+  R.enemies=R.enemies.filter(e=>{
+    if(e.hp>0)return true;
+    R.kills++;R.total++;
+    const g=Math.max(1,Math.round(st.coinMul*2*(e.type==='tank'?3:1)));
+    coins+=g;R.coins+=g;
+    pop(e.x,e.y,`+${g}🪙`,'#ffe27a');
+    return false;
+  });
+
+  // 味方の戦闘不能
+  for(const a of R.allies){
+    if(a.hp<=0&&!a.dead){a.dead=true;pop(a.x,TY()-34,'戦闘不能','#ff8080');}
+  }
+  if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
+
+  for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
+  R.pops=R.pops.filter(p=>p.life>0);
+
+  if(R.kills>=R.need&&!R.paused)offerCards();
+}
+
+// ---- 描画 ----
+function draw(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0b1230');g.addColorStop(1,'#1a0f2a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(!run)return;
+
+  // 城壁ライン
+  ctx.fillStyle='#1d2a4d';ctx.fillRect(0,WALL(),W,H-WALL());
+  ctx.fillStyle='#4b6cb7';ctx.fillRect(0,WALL(),W,3);
+
+  // 味方
+  for(const a of run.allies){
+    if(a.dead){
+      ctx.fillStyle='#444';ctx.beginPath();ctx.arc(a.x,TY(),16,0,Math.PI*2);ctx.fill();
+      continue;
+    }
+    const w=weaponOf(a.c);
+    ctx.strokeStyle='rgba(140,170,255,.14)';ctx.setLineDash([6,8]);
+    ctx.beginPath();ctx.arc(a.x,TY(),w.range+run.st.rangeAdd,0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#0b0f1a';ctx.fillRect(a.x-3,TY()-28,6,16);
+    ctx.fillStyle=w.color;ctx.beginPath();ctx.arc(a.x,TY(),18,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#0b0f1a';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+    ctx.fillText(w.short,a.x,TY()+4);
+    const ratio=Math.max(0,a.hp/a.maxHp);
+    ctx.fillStyle=a.reloadCd>0?'#9fd8ff':'#ddd';ctx.font='10px system-ui';ctx.fillText(a.reloadCd>0?'RELOAD':`${a.ammo}/${magOf(a)}`,a.x,TY()+40);
+    ctx.fillStyle='#222';ctx.fillRect(a.x-22,TY()+24,44,4);
+    ctx.fillStyle=ratio>0.3?'#7dff9a':'#ff7070';ctx.fillRect(a.x-22,TY()+24,44*ratio,4);
+  }
+
+  // 敵
+  for(const e of run.enemies){
+    ctx.fillStyle=e.type==='tank'?'#c86b3c':e.type==='fast'?'#d35bd6':'#e04f5f';
+    ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();
+    if(e.engaged){ctx.strokeStyle='#ff6b6b';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;}
+    ctx.fillStyle='#222';ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2,3);
+    ctx.fillStyle='#7dff9a';ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2*Math.max(0,e.hp/e.max),3);
+  }
+
+  // 弾
+  ctx.fillStyle='#fff3b0';
+  for(const b of run.bullets){ctx.beginPath();ctx.arc(b.x,b.y,3.5,0,Math.PI*2);ctx.fill();}
+
+  if(run.focus){ctx.strokeStyle='rgba(255,243,176,'+Math.min(1,run.focus.t)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(run.focus.x,run.focus.y,60,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}
+  // ポップアップ
+  ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  for(const p of run.pops){
+    ctx.globalAlpha=Math.max(0,p.life/0.8);
+    ctx.fillStyle=p.c;ctx.fillText(p.t,p.x,p.y);
+  }
+  ctx.globalAlpha=1;
+}
+
+// ---- ボタン ----
+$('pullBtn').onclick=pull;
+cvs.addEventListener('pointerdown',e=>{if(!run||run.paused||run.over)return;run.focus={x:e.clientX,y:e.clientY,t:4};pop(e.clientX,e.clientY,'◎','#fff3b0');});
+$('startBtn').onclick=startRun;
+$('retryBtn').onclick=()=>{
+  $('overOv').classList.remove('show');
+  hud.style.display='none';
+  run=null;renderMenu();
+  $('menuOv').classList.add('show');
+};
+
+// ---- ループ ----
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);
+  last=now;
+  if(run&&!run.paused&&!run.over){
+    update(dt);
+    if(run&&!run.over){
+      const alive=run.allies.filter(a=>a.hp>0);
+      const sum=Math.max(0,Math.ceil(alive.reduce((s,a)=>s+a.hp,0)));
+      hud.textContent=`フェーズ ${run.phase}｜撃破 ${run.kills}/${run.need}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
+    }
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+renderMenu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
