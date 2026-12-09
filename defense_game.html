@@ -77,7 +77,7 @@ function rnd(){seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;
 // ---- 武器種（AIの行動パターンもここで決まる）----
 const WEAPONS={
   HG:{name:'ハンドガン',short:'HG',dmg:10,rate:1.0,range:200,speed:140,color:'#7cc7ff',
-      ai:'堅実：最も近い敵を狙い、その真上へ寄る'},
+      ai:'堅実：一発で倒せる敵を優先し、近くの敵へ寄る'},
   SMG:{name:'サブマシンガン',short:'SMG',dmg:4,rate:2.4,range:170,speed:280,color:'#9be36b',
       ai:'突撃：最も下まで迫る未足止めの敵へ急行し、突破を防ぐ'},
   AR:{name:'アサルトライフル',short:'AR',dmg:12,rate:1.4,range:230,speed:180,color:'#ffb86b',
@@ -229,16 +229,54 @@ function nearest(list,x,y){
 }
 function avgX(list){return list.length?list.reduce((s,a)=>s+a.x,0)/list.length:W/2;}
 
-// 武器種ごとの射撃対象の選び方
-function pickTarget(wpn,cands,x){
-  if(!cands.length)return null;
-  switch(wpn){
-    case 'HG':  return nearest(cands,x,TY());
-    case 'SMG': {let b=null;for(const e of cands)if(!b||e.y>b.y)b=e;return b;}
-    case 'AR':  {const eng=cands.filter(e=>e.engaged);return nearest(eng.length?eng:cands,x,TY());}
-    case 'SR':  {let b=null;for(const e of cands)if(!b||e.max>b.max)b=e;return b;}
+// 距離・突破の近さ・耐久はおおむね0〜1。大きい重みほど優先。
+const AI_WEIGHTS={
+  HG:{near:1, breach:0, engaged:0, durable:0, finish:2},
+  SMG:{near:0, breach:1, engaged:0, durable:0, finish:0},
+  AR:{near:1, breach:0, engaged:2, durable:0, finish:0},
+  SR:{near:0, breach:0, engaged:0, durable:1, finish:0}
+};
+const AI_RELOAD={remainingRatio:0.2, maxEnemies:2, safetyTime:0.35};
+
+function incomingDamage(enemies,bullets){
+  const alive=new Set(enemies), pending=new Map();
+  for(const b of bullets){
+    const t=b.target;
+    if(!alive.has(t)||b.hit.has(t))continue;
+    const distance=Math.max(0,Math.hypot(t.x-b.x,t.y-b.y)-(t.r+4));
+    if(b.life<=0||b.life*700<distance)continue;
+    pending.set(t,(pending.get(t)||0)+b.dmg);
   }
-  return null;
+  return pending;
+}
+
+function pickTarget(wpn,cands,x,range,damage,pending){
+  const w=AI_WEIGHTS[wpn];
+  let best=null,bestScore=-Infinity;
+  for(const e of cands){
+    if(e.hp<=(pending.get(e)||0))continue;
+    const near=1-Math.hypot(e.x-x,e.y-TY())/range;
+    const breach=(e.y+20)/(WALL()+20);
+    const durable=e.max/(e.max+40);
+    const score=near*w.near+breach*w.breach+(e.engaged?w.engaged:0)+
+      durable*w.durable+(e.hp<=damage?w.finish:0);
+    if(score>bestScore){best=e;bestScore=score;}
+  }
+  return best;
+}
+
+function startReload(a){
+  a.reloadCd=RELOAD[a.c.wpn]*run.st.reloadMul;
+  pop(a.x,TY()-34,'リロード','#9fd8ff');
+}
+
+function canEarlyReload(a,R,range){
+  if(a.ammo>Math.floor(magOf(a)*AI_RELOAD.remainingRatio)||
+     R.enemies.length>AI_RELOAD.maxEnemies||
+     R.allies.some(b=>b!==a&&b.hp>0&&b.reloadCd>0))return false;
+  const window=RELOAD[a.c.wpn]*R.st.reloadMul+AI_RELOAD.safetyTime;
+  // 横の移動は変わりやすいため、高さだけで安全側に判定する。
+  return !R.enemies.some(e=>e.y>=TY()-range-Math.max(0,e.vy)*window);
 }
 
 // 武器種ごとの移動判断（画面上の敵の状況を見て動く）
@@ -334,25 +372,31 @@ function update(dt){
     }
   }
 
-  // 味方のAI射撃
-  for(const a of R.allies){
-    if(a.hp<=0)continue;
+  // 味方のAI射撃。同じフレームに発射した弾も後続の味方へ共有する。
+  const pending=incomingDamage(R.enemies,R.bullets);
+  for(const a of live){
     const w=weaponOf(a.c);
-    if(a.reloadCd>0){a.reloadCd-=dt;if(a.reloadCd<=0)a.ammo=magOf(a);continue;}
+    if(a.reloadCd>0){
+      a.reloadCd=Math.max(0,a.reloadCd-dt);
+      if(a.reloadCd===0)a.ammo=magOf(a);
+      continue;
+    }
     a.fireCd-=dt;
-    if(a.fireCd>0)continue;
     const range=w.range+st.rangeAdd;
+    if(a.ammo<=0||canEarlyReload(a,R,range)){startReload(a);continue;}
+    if(a.fireCd>0)continue;
+    const damage=w.dmg*RMULT[a.c.rar]*st.dmgMul;
     const cands=R.enemies.filter(e=>Math.hypot(e.x-a.x,e.y-TY())<=range);
-    let t=null;
     const f=R.focus;
-    if(f){const fc=cands.filter(e=>Math.hypot(e.x-f.x,e.y-f.y)<=60);if(fc.length)t=pickTarget(a.c.wpn,fc,a.x);}
-    if(!t)t=pickTarget(a.c.wpn,cands,a.x);
+    let t=f?pickTarget(a.c.wpn,cands.filter(e=>Math.hypot(e.x-f.x,e.y-f.y)<=60),
+      a.x,range,damage,pending):null;
+    if(!t)t=pickTarget(a.c.wpn,cands,a.x,range,damage,pending);
     if(t){
       a.fireCd=1/(w.rate*1.5*st.rateMul);
       a.ammo--;
-      if(a.ammo<=0){a.reloadCd=RELOAD[a.c.wpn]*st.reloadMul;pop(a.x,TY()-34,'リロード','#9fd8ff');}
-      R.bullets.push({x:a.x,y:TY()-12,vx:0,vy:-700,target:t,hit:new Set(),life:3,
-        dmg:w.dmg*RMULT[a.c.rar]*st.dmgMul});
+      if(a.ammo===0)startReload(a);
+      R.bullets.push({x:a.x,y:TY()-12,vx:0,vy:-700,target:t,hit:new Set(),life:3,dmg:damage});
+      pending.set(t,(pending.get(t)||0)+damage);
     }else a.fireCd=0.05;
   }
 
