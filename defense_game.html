@@ -199,6 +199,8 @@ canvas{touch-action:none}
 #challengeOv{align-items:center;justify-content:flex-start;touch-action:pan-y}
 #challengeOv .screen-inner{max-width:460px}
 #challengeStatus{color:#ffe1a3;font-size:14px}
+.achievement-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid #435371}
+.achievement-row small{display:block;color:#cfe0ff;margin-top:4px}.achievement-row button{min-height:44px}
 #challengeRewards{margin:0;padding:0;width:100%;list-style:none;display:grid;gap:6px}
 #challengeRewards li{display:grid;grid-template-columns:1fr auto;gap:3px 6px;align-items:center;padding:6px 7px;border-top:1px solid #435371;line-height:1.35}
 #challengeRewards li strong{font-size:13px}#challengeRewards li span{grid-row:2;color:#cfe0ff;font-size:12px}
@@ -583,6 +585,10 @@ canvas{touch-action:none}
         <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20V4h10v16M10 4v3h4V4m-4 8h4m-4 4h4M4 8h3m10 0h3"/></svg></span>
         <span class="campus-stop-copy"><span class="campus-stop-place">特別演習場</span><strong>チャレンジ</strong><small id="challengeHomeHint">先生Lv.10で解放</small></span>
       </button>
+      <button class="btn campus-stop campus-training" type="button" id="achievementsBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M7 4h10v6a5 5 0 0 1-10 0V4Zm0 2H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4m-4 3v4m-4 1h8"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">実習記録</span><strong>アチーブメント</strong><small id="achievementsHint">実績を確認する</small></span>
+      </button>
       <button class="btn campus-stop campus-settings" type="button" id="settingsBtn">
         <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v5m0 4v7m5-16v9m0 4v3m5-16v3m0 4v9"/><circle cx="7" cy="11" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="17" cy="9" r="2"/></svg></span>
         <span class="campus-stop-copy"><span class="campus-stop-place">職員室</span><strong>設定</strong><small>音量・操作・セーブ</small></span>
@@ -688,7 +694,7 @@ canvas{touch-action:none}
       <div class="note gacha-pity" id="gachaPity"></div>
       <div class="note" id="gachaOdds"></div>
       <div class="note">単発も10連も加算。SR以上・SSRが出ると、それぞれのカウントがリセットされます。常設と限定は別集計です。</div>
-      <div class="note">重複：専用ピース＋1。SR・SSRの重複は100コインも返還。</div>
+      <div class="note">重複：4凸に必要な分までは専用ピース＋1。4凸分が揃っていれば、R・SRは100コイン、SSRは500コイン返還。</div>
       <div id="gachaRes" class="info" aria-live="polite"></div>
       <div id="rosterMigration" class="note" role="status" hidden></div>
     </div>
@@ -736,6 +742,20 @@ canvas{touch-action:none}
   </div>
 </section>
 
+<section id="achievementsOv" class="ov app-screen" aria-labelledby="achievementsTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="achievementsBack" type="button">戻る</button>
+      <h2 id="achievementsTitle" tabindex="-1">アチーブメント</h2>
+    </header>
+    <section class="screen-card">
+      <p class="note">クリアしたステージの種類に応じて、実績ごとに一度だけコインを受け取れます。</p>
+      <div id="achievementsList"></div>
+      <p id="achievementNotice" role="status"></p>
+    </section>
+  </div>
+</section>
+
 <section id="settingsOv" class="ov app-screen" aria-labelledby="settingsTitle">
   <div class="screen-inner">
     <header class="screen-header">
@@ -762,7 +782,7 @@ canvas{touch-action:none}
 
 <section id="saveResetOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="saveResetTitle" aria-describedby="saveResetHint">
   <h2 id="saveResetTitle" tabindex="-1">セーブデータを削除しますか？</h2>
-  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、特別推薦状の使用状況、キャンペーンとチャレンジの進行・報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
+  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、特別推薦状の使用状況、キャンペーン・チャレンジ・アチーブメントの進行と報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
   <div class="note">別のタブでもゲームを開いている場合は、先に閉じてください。</div>
   <label for="saveResetInput">確認のため「削除」と入力してください。</label>
   <input id="saveResetInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8">
@@ -930,7 +950,7 @@ const WEAPONS={
   SR:{name:'スナイパーライフル',short:'SR',dmg:32,rate:0.45,range:340,speed:90,color:'#e88cff',
       ai:'狙撃：最も硬い敵を優先し、敵から遠い画面端へ下がる'}
 };
-// レアリティ補正（初期能力・コイン獲得量）
+// レアリティ補正（初期能力）
 const RARITY_STATS={
   R:{atk:1,hp:1},SR:{atk:1.15,hp:1.10},SSR:{atk:1.30,hp:1.20},UR:{atk:1.30,hp:1.20}
 };
@@ -940,7 +960,6 @@ const LIMIT_RARITY_UP={R:'SR',SR:'SSR',SSR:'UR'};
 const LIMITED_STAT_BONUS=1.12;
 const WEAPON_HP={HG:40,SMG:32,AR:40,SR:36};
 const HP_CHARACTER_WEIGHT=.25;
-const RCOIN={R:1.0,SR:1.2,SSR:1.5,UR:1.5};
 // 武器種ごとのマガジン弾数とリロード時間（秒）
 const MAG={HG:12,SMG:30,AR:20,SR:5};
 const RELOAD={HG:1.2,SMG:1.6,AR:2.0,SR:2.8};
@@ -1036,7 +1055,7 @@ const CARDS=[
   {t:'全体ヒール +10',d:'生きている味方全員を回復し、最大HPも増える',f:R=>{for(const a of R.allies){if(a.hp>0){a.maxHp+=10;a.hp=Math.min(a.maxHp,a.hp+10);}}}},
   {t:'貫通弾',d:'弾が敵を貫き通す',f:R=>{R.st.pierce=true;}},
   {t:'爆発弾 +1',d:'着弾点の周囲に爆風',f:R=>{R.st.splash+=1;}},
-  {skipChallenge:true,t:'コイン獲得 +30%',d:'撃破時のコインが増える',f:R=>{R.st.coinMul*=1.3;}},
+  {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}}, // 協力通信のカード番号を維持
   {t:'マガジン +30%',d:'次のリロード以降、弾数が増える',f:R=>{R.st.magMul*=1.3;}},
   {t:'リロード短縮 -25%',d:'リロード時間が短くなる',f:R=>{R.st.reloadMul*=0.75;}}
 ];
@@ -1145,7 +1164,43 @@ function readCampaignSave(raw){
 let campaignSave=readCampaignSave(),teacherXP=0;
 const missionCleared=(stage,index)=>index<campaignSave.cleared&&!campaignSave.pending.includes(stage.id);
 let selectedMission=CAMPAIGN[0].id;
-const claimedChapters=new Set();
+const claimedChapters=new Set(),claimedAchievements=new Set();
+const ACHIEVEMENTS=[
+  {id:'mission-1',title:'初めての実習',count:1,coins:300},
+  {id:'mission-5',title:'頼れる実習班',count:5,coins:200},
+  {id:'mission-10',title:'学園の精鋭',count:10,coins:300},
+  {id:'mission-15',title:'街を守る迎撃士',count:15,coins:500}
+];
+const clearedMissionCount=()=>campaignSave.cleared-campaignSave.pending.length;
+function claimAchievement(id){
+  const entry=ACHIEVEMENTS.find(a=>a.id===id);
+  if(!entry||claimedAchievements.has(id)||clearedMissionCount()<entry.count)return 0;
+  claimedAchievements.add(id);coins+=entry.coins;save();return entry.coins;
+}
+function renderAchievements(){
+  const cleared=clearedMissionCount();
+  const ready=ACHIEVEMENTS.filter(a=>a.count<=cleared&&!claimedAchievements.has(a.id)).length;
+  $('achievementsHint').textContent=ready?`未受取の報酬 ${ready}件`:'実績を確認する';
+  if(!$('achievementsOv').classList.contains('show'))return;
+  const list=$('achievementsList');list.replaceChildren();
+  for(const a of ACHIEVEMENTS){
+    const row=document.createElement('div'),body=document.createElement('div');
+    const title=document.createElement('strong'),details=document.createElement('small'),btn=document.createElement('button');
+    const received=claimedAchievements.has(a.id);
+    row.className='achievement-row';title.textContent=a.title;
+    details.textContent=`異なるステージ ${Math.min(cleared,a.count)} / ${a.count} クリア ｜ ${numJP(a.coins)}コイン`;
+    btn.className='chip';btn.type='button';btn.disabled=received||cleared<a.count;
+    btn.textContent=received?'受取済み':btn.disabled?'未達成':'受け取る';
+    btn.onclick=()=>{
+      const amount=claimAchievement(a.id);
+      if(!amount)return;
+      $('coinTxt').textContent=numJP(coins);renderAchievements();
+      $('achievementNotice').textContent=`${a.title}：${numJP(amount)}コインを受け取りました。`;
+      $('achievementsTitle').focus?.();
+    };
+    body.append(title,details);row.append(body,btn);list.appendChild(row);
+  }
+}
 const CAMPAIGN_CLEAR_COINS=100,TEACHER_CLEAR_XP=100;
 const TEACHER_LEVEL_XP=1000;
 function teacherProgress(total=teacherXP){
@@ -1182,10 +1237,11 @@ function creditMission(stage){
   const previousLevel=teacherProgress().level;
   const earnedXP=Math.min(TEACHER_CLEAR_XP,999999-teacherXP);
   teacherXP+=earnedXP;
-  coins+=CAMPAIGN_CLEAR_COINS;
+  const earnedCoins=first?CAMPAIGN_CLEAR_COINS:0;
+  coins+=earnedCoins;
   const chapterBonuses=creditCompletedChapters();
   save();
-  return {points,xp,first,coins:CAMPAIGN_CLEAR_COINS,teacherXP:earnedXP,chapterBonuses,previousLevel,teacherLevel:teacherProgress().level};
+  return {points,xp,first,coins:earnedCoins,teacherXP:earnedXP,chapterBonuses,previousLevel,teacherLevel:teacherProgress().level};
 }
 const CHALLENGE_LEVEL=10, CHALLENGE_PHASES=[8,10,12,14,16,18,20,22,24,27];
 const CHALLENGE_PRIZES=[
@@ -1330,7 +1386,7 @@ function renderCampaign(){
   $('missionTitle').textContent=stage.title;
   $('missionBrief').textContent=stage.intro;
   const [p,x]=stage.first,[rp,rx]=stage.repeat;
-  $('missionReward').textContent=`${stage.place}｜全${stage.waves.length}フェーズ\n毎回クリアで ${CAMPAIGN_CLEAR_COINS} コイン・先生経験値 ＋${TEACHER_CLEAR_XP}\n初回：学園ポイント ${p}・経験値素材 ${x}／再クリア：${rp}・${rx}`;
+  $('missionReward').textContent=`${stage.place}｜全${stage.waves.length}フェーズ\n毎回：先生経験値 ＋${TEACHER_CLEAR_XP}\n初回：${CAMPAIGN_CLEAR_COINS}コイン・学園ポイント ${p}・経験値素材 ${x}／再クリア：${rp}・${rx}`;
 }
 // Campaign dialogue is entirely local presentation, never a networking prerequisite.
 const STORY_ACTORS={
@@ -1545,7 +1601,7 @@ function readGachaPity(raw){
   return result;
 }
 let gachaPity=readGachaPity();
-let coins=GACHA_PREVIEW&&!previewEnded()?100000:GACHA_PREVIEW?0:300,owned=[...STARTER],party=['レイン'],promotedStarter=null;
+let coins=GACHA_PREVIEW&&!previewEnded()?100000:0,owned=[...STARTER],party=['レイン'],promotedStarter=null;
 let limitLevels=Object.create(null),limitPieces=Object.create(null),rosterMigrated=false;
 try{
   const rawSave=gameStorage.getItem('dd_save');
@@ -1564,13 +1620,15 @@ try{
     const minimumTeacherXP=(campaignSave.cleared-campaignSave.pending.length)*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
     challengeSave=readChallengeSave(s.challenge);
+    if(Array.isArray(s.claimedAchievements))for(const a of ACHIEVEMENTS)
+      if(s.claimedAchievements.includes(a.id))claimedAchievements.add(a.id);
     if(Array.isArray(s.claimedChapters))for(const chapter of CAMPAIGN_CHAPTERS)
       if(s.claimedChapters.includes(chapter.id))claimedChapters.add(chapter.id);
     selectedMission=CAMPAIGN[Math.min(campaignSave.cleared,CAMPAIGN.length-1)].id;
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
-function save(){try{gameStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],challenge:challengeSave,promotedStarter,gachaPity}));}catch(e){}}
+function save(){try{gameStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity}));}catch(e){}}
 const legacyChapterBonuses=creditCompletedChapters();
 if(rosterMigrated||legacyChapterBonuses.length)save();
 
@@ -1634,6 +1692,7 @@ function rightFacingThumb(id){
   return portrait;
 }
 function renderMenu(){
+  renderAchievements();
   renderPromotion();
   renderTeacher();
   const challengeUnlocked=teacherProgress().level>=CHALLENGE_LEVEL;
@@ -1853,11 +1912,13 @@ function pull(limited=false,count=1){
   for(const entry of results){
     const c=entry.c;
     entry.isNew=!owned.includes(c.name);
-    entry.refund=!entry.isNew&&c.rar!=='R'?GACHA_COST:0;
+    const pieces=limitPieces[c.name]||0;
+    const enough=validLimit(limitLevels[c.name])+pieces>=LIMIT_MAX;
+    entry.refund=!entry.isNew&&enough?(c.rar==='SSR'?500:100):0;
     if(entry.isNew)owned.push(c.name);
-    else limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,(limitPieces[c.name]||0)+1);
+    else if(!entry.refund)limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,pieces+1);
     refundTotal+=entry.refund;
-    entry.msg=entry.isNew?'新キャラ獲得！':'重複：専用ピース＋1'+(entry.refund?'／'+entry.refund+'コイン返還':'');
+    entry.msg=entry.isNew?'新キャラ獲得！':entry.refund?'重複：'+entry.refund+'コイン返還':'重複：専用ピース＋1';
   }
   coins+=refundTotal;
   save();
@@ -2089,7 +2150,7 @@ function showRecruitList(){
     li.className='gacha-batch-card';li.dataset.rarity=c.rar;
     rarity.textContent=c.rar+(c.limited?' 限定':pickedUpSR?' PU':'')+(limitedPity?' 天井':'');name.textContent=fullDisplayName(c);
     const img=gachaPortrait(c);
-    note.textContent=isNew?'新規':'ピース＋1'+(refund?' / 返還':'');
+    note.textContent=isNew?'新規':refund?`${refund}コイン返還`:'ピース＋1';
     li.append(rarity,img,name,note);$('gachaFxBatchList').appendChild(li);
   }
   $('gachaFxReveal').hidden=true;$('gachaFxBrowse').hidden=true;$('gachaFxCount').hidden=true;
@@ -2358,15 +2419,13 @@ function makeRun(groups,online=false,stage=null){
     return{c,skin,level,promoted,rar:unitRarity(c,promoted,level),idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
       fireCd:Math.min(i,5)*0.15,dead:false,ammo:MAG[c.wpn],reloadCd:0};
   });
-  const humans=lineup.filter(p=>p.slot!==CPU_OWNER);
-  const avgCoin=humans.reduce((sum,{name,promoted})=>sum+RCOIN[growthRarity(charOf(name),promoted)],0)/humans.length;
   return{
     allies,online,stage,won:false,reward:null,phase:1,need:stage?.waves[0]??12,kills:0,total:0,coins:0,t:0,
     enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
     controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
     autoMove:Array(COOP_SLOTS).fill(false),autoSkill:Array(COOP_SLOTS).fill(false),
     moves:Array(COOP_SLOTS).fill(null),aim:Array(COOP_SLOTS).fill(null),lastPoint:Array(COOP_SLOTS).fill(null),
-    st:{dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,coinMul:avgCoin,magMul:1,reloadMul:1}
+    st:{dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,magMul:1,reloadMul:1}
   };
 }
 function startMission(){
@@ -2381,7 +2440,7 @@ function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
 
 function offerCards(){
   run.paused=true;soundEvent(run,'card');
-  const pool=CARDS.map((_,i)=>i).filter(i=>!run.challenge||!CARDS[i].skipChallenge),picks=[];
+  const pool=CARDS.map((_,i)=>i).filter(i=>!CARDS[i].retired),picks=[];
   while(picks.length<3&&pool.length)picks.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
   run.cardIds=picks;
   const active=run.online?N.activeSlots():[0];
@@ -2431,8 +2490,8 @@ function showResult(){
   $('overChapterBonus').textContent=(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)}`).join('\n');
   $('overTeacher').textContent=loot?`先生経験値 ＋${loot.teacherXP}`+
     (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
-  $('overTxt').textContent=q?'':`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜撃破コイン ${run.coins}`+
-    (loot?`\n${loot.first?'初回クリア':'再クリア'}報酬：コイン ＋${loot.coins}／学園ポイント ＋${loot.points}／経験値素材 ＋${loot.xp}`:'');
+  $('overTxt').textContent=q?'':`到達フェーズ ${run.phase}｜撃破数 ${run.total}`+
+    (loot?`\n${loot.first?'初回クリア':'再クリア'}報酬：${loot.coins?`コイン ＋${loot.coins}／`:``}学園ポイント ＋${loot.points}／経験値素材 ＋${loot.xp}`:'');
   $('retryBtn').textContent=q?(run.online?(N.role==='host'?'部屋に戻る':'退出してチャレンジへ'):'チャレンジに戻る'):run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
   $('overOv').classList.add('show');
   if(run.won&&run.stage)openStory(run.stage,'outro',null,$('retryBtn'));
@@ -2830,9 +2889,7 @@ function update(dt){
     if(e.hp>0)return true;
     if(e.boss){R.bossDefeated=true;R.total++;return false;}
     R.kills++;R.total++;
-    if(R.challenge)return false;
-    const g=Math.max(1,Math.round(st.coinMul*2*(e.type==='tank'?3:1)));
-    coins+=g;R.coins+=g;pop(e.x,e.y,`+${g}🪙`,'#ffe27a');return false;
+    return false;
   });
   for(const a of R.allies)if(a.hp<=0&&!a.dead){a.dead=true;pop(a.x,a.y-42,'戦闘不能','#ff8080');}
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
@@ -3412,9 +3469,7 @@ Object.assign(N,{
     const priorQ=run?.challenge,priorCoins=run?.coins??0;
     const wasOver=run?.over;this.tick=s.seq;
     if(s.paused&&run?.cardOwner!==s.cardOwner)this.card=null;
-    if(!q&&Number.isSafeInteger(s.coins)&&s.coins>this.coins&&s.coins-this.coins<100000){
-      coins+=s.coins-this.coins;this.coins=s.coins;save();
-    }
+    // 旧ホストが送る撃破コインは受け取らない。チャレンジ報酬は各自のセーブに対して付与する。
     const stage=campaignStage(this.mission);
     // 旧ゲストには通常の tank として表示される。新ゲストは別スプライトと予兆を描画する。
     const configuredBoss=stageBoss(stage);
@@ -3423,12 +3478,12 @@ Object.assign(N,{
     const won=s.over===true&&s.won===true&&(q?q.cleared===CHALLENGE_PHASES.length&&!q.expired:
       !!stage&&s.phase===stage.waves.length&&s.kills>=stage.waves.at(-1));
     if(won&&stage&&!this.missionAward)this.missionAward=creditMission(stage);
-    run={online:true,stage,won,reward:this.missionAward,phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:q?priorCoins:s.coins,over:s.over===true,paused:s.paused===true,
+    run={online:true,stage,won,reward:this.missionAward,phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
       cardOwner:s.cardOwner,cardIds:arr(s.cardIds,3,i=>Number.isInteger(i)&&CARDS[i])?s.cardIds:[],
       st:{magMul:s.magMul,rangeAdd:Math.max(0,s.rangeAdd)},
       allies:s.allies.map(([name,owner,x,hp,maxHp,ammo,reload,dead,skin,y,idx,skillCd,promoted])=>({c:charOf(name),skin,owner,x,y,idx,skillCd,promoted,rar:unitRarity(charOf(name),promoted),hp,maxHp,ammo,reloadCd:reload?1:0,dead})),
       enemies:s.enemies.map(([type,x,y,hp,max,r,engaged,element],i)=>({type,x,y,hp,max,r,engaged,element,boss:i===bossIndex})),
-      bullets:s.bullets.map(([x,y],i)=>({x,y,element:bulletElements[i]})),pops:s.pops.map(([x,y,t,c,life])=>({x,y,t,c,life})),
+      bullets:s.bullets.map(([x,y],i)=>({x,y,element:bulletElements[i]})),pops:s.pops.filter(p=>!/^\+\d+🪙$/.test(p[2])).map(([x,y,t,c,life])=>({x,y,t,c,life})),
       aim:s.focus.map(r=>r?{x:r[0],y:r[1],t:r[2]}:null),controlled:s.control,autoMove:s.autoMove,autoSkill:s.autoSkill,
       cover:s.cover.map(([x,y,w,h,hp,max,temp])=>({x,y,w,h,hp,max,temp})),
       enemyShots:s.enemyShots.map(([x,y,element])=>({x,y,element}))};
@@ -3513,7 +3568,7 @@ function updateHUD(){
   const alive=run.allies.filter(a=>a.hp>0),sum=Math.ceil(alive.reduce((s,a)=>s+a.hp,0));
   const boss=run.enemies.find(e=>e.boss);
   const objective=boss?`${stageBoss(run.stage)?.name??'ボス'} HP ${Math.ceil(boss.hp)}/${Math.ceil(boss.max)}`:`撃破 ${run.kills}/${run.need}`;
-  hud.textContent=(run.challenge?'チャレンジ｜':run.online?'協力｜':'ソロ＋CPU｜')+(run.stage?run.stage.place+'｜':'')+`フェーズ ${run.phase}${run.challenge?'/'+CHALLENGE_PHASES.length:run.stage?'/'+run.stage.waves.length:''}｜${objective}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
+  hud.textContent=(run.challenge?'チャレンジ｜':run.online?'協力｜':'ソロ＋CPU｜')+(run.stage?run.stage.place+'｜':'')+`フェーズ ${run.phase}${run.challenge?'/'+CHALLENGE_PHASES.length:run.stage?'/'+run.stage.waves.length:''}｜${objective}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）${run.challenge?`｜🪙 ${run.coins}`:''}`;
   const group=run.allies.filter(a=>a.owner===mySlot()&&a.hp>0),a=manualUnit(run,mySlot()),box=$('battleUnits');
   const key=group.map(b=>b.idx).join(',')+':'+(a?.idx??'');
   if(box.dataset.selection!==key){
@@ -3622,10 +3677,11 @@ $('saveResetConfirm').onclick=confirmSaveReset;
 $('saveResetCancel').onclick=cancelSaveReset;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('saveResetOv').classList.contains('show'))cancelSaveReset();});
 
-for(const name of ['training','gacha','settings']){
+for(const name of ['training','gacha','achievements','settings']){
   const screen=$(name+'Ov'),entry=$(name+'Btn');
   entry.onclick=()=>{
     if(run||N.mode)return;
+    if(name==='achievements')$('achievementNotice').textContent='';
     $('menuOv').classList.remove('show');screen.classList.add('show');screen.scrollTop=0;
     renderMenu();$(name+'Title').focus?.();
   };
