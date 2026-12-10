@@ -76,6 +76,17 @@ canvas{touch-action:none}
 #audioPanel label{display:grid;grid-template-columns:4em 1fr 3.1em;align-items:center;gap:6px;margin:4px 0;font-size:13px}
 #audioPanel input[type=range]{width:100%;min-width:0;margin:0;padding:0;accent-color:#b4d8ff;touch-action:pan-y}
 #audioPanel output{text-align:right}
+#campaignOv{justify-content:safe center;touch-action:pan-y;overscroll-behavior:contain;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+#campaignList{display:grid;gap:7px;width:min(350px,100%)}
+.campaignStage{text-align:left;min-height:42px}
+.campaignStage:disabled{opacity:.48;cursor:default}
+#missionDetails{width:min(350px,100%);box-sizing:border-box;background:#172540;border:1px solid #465b80;border-radius:12px;padding:12px}
+#missionDetails .info,#missionDetails .note{white-space:pre-line;margin:6px auto 0}
+#netMissionSelect{max-width:100%;font:inherit;color:#eef3ff;background:#182847;border:1px solid #4b6cb7;border-radius:6px;padding:8px}
+#campRetreat,#netExit{z-index:4}
+#campRetreat{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 44px)}
+#radioLine:not(:empty){padding:6px 12px;background:#1b2b52;border-radius:8px}
+#cardOv,#overOv{justify-content:safe center;touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -108,16 +119,34 @@ canvas{touch-action:none}
   <div id="gachaRes" class="info"></div>
   <input id="roomIn" placeholder="ルームコード（任意）" maxlength="16">
   <div class="note">ソロのルームコードは、敵の出現やカード候補の再現に使います。</div>
+  <button class="btn" id="campaignBtn">キャンペーン</button>
   <button class="btn" id="startBtn">ソロ出撃！（CPU援軍3体）</button>
   <button class="btn" id="coopBtn">協力プレイ（最大4人）</button>
 </div>
 
+<section id="campaignOv" class="ov" aria-labelledby="chapterTitle">
+  <h2 id="chapterTitle">第1章　初めての現場実習</h2>
+  <div class="note">街を守る迎撃士を目指す学生たち。今日の授業は、教室の外で始まります。</div>
+  <div class="info" id="campaignStock"></div>
+  <div id="campaignList" aria-label="作戦一覧"></div>
+  <section id="missionDetails" aria-labelledby="missionTitle">
+    <h3 id="missionTitle"></h3>
+    <div class="info" id="missionBrief"></div>
+    <div class="note" id="missionReward"></div>
+  </section>
+  <button class="btn" id="missionSolo">ソロで出撃（CPU援軍3体）</button>
+  <button class="btn" id="missionHost">この作戦の協力部屋を作る</button>
+  <button class="chip" id="missionJoin">フレンド・部屋コードで参加</button>
+  <button class="chip" id="campaignBack">メニューへ</button>
+</section>
 <div id="netOv" class="ov">
   <h2>協力ロビー（最大4人）</h2>
   <label>表示名 <input id="netName" maxlength="16" autocomplete="nickname" placeholder="プレイヤー"></label>
   <div id="netStatus" class="info" role="status"></div>
   <div class="netRow"><button id="hostBtn" class="chip">部屋を作る</button><input id="joinIn" placeholder="部屋コード（8桁）" maxlength="8" inputmode="numeric"><button id="joinBtn" class="chip">参加</button></div>
   <strong id="roomDisplay"></strong><div id="netMembers"></div>
+  <div class="info" id="netMissionLabel"></div>
+  <select id="netMissionSelect" aria-label="協力する作戦" hidden></select>
   <button id="netStart" class="btn" hidden>協力で出撃！</button>
   <h3>フレンド</h3>
   <div class="netRow">自分のコード：<strong id="myFriend"></strong><button id="copyFriend" class="chip">コピー</button></div>
@@ -128,14 +157,17 @@ canvas{touch-action:none}
   <button id="netBack" class="btn">メニューへ</button>
 </div>
 <button id="netExit" class="chip" hidden>協力を終了</button>
+<button id="campRetreat" class="chip" hidden>撤退して作戦一覧へ</button>
 
 <div id="cardOv" class="ov">
   <h3 id="cardTitle">フェーズクリア！強化を1つ選んでください</h3>
+  <div id="radioLine" class="info"></div>
   <div id="cards" class="list" style="flex-direction:column;align-items:center;max-height:none"></div>
 </div>
 
 <div id="overOv" class="ov">
-  <h2>味方全滅…</h2>
+  <h2 id="overTitle">味方全滅…</h2>
+  <div id="missionOutro" class="info"></div>
   <div id="overTxt" class="info"></div>
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
@@ -272,6 +304,82 @@ function loadLimitMap(src,ids,max=LIMIT_MAX){
 }
 function limitHP(c,level=0){return Math.round(c.hp*2*(1+level*LIMIT_HP)*10)/10;}
 function limitDamage(level=0){return 1+level*LIMIT_DMG;}
+// ---- 第1章：迎撃士科の現場実習 ----
+const CAMPAIGN=[
+  {id:'bridge',title:'夕方の橋番',place:'渡り橋',waves:[8,11],pace:1.40,hp:1.0,fast:.18,tank:.08,color:['#34243b','#42252a'],intro:'教官「魔物を倒すことが課題じゃない。最後の便を通すことだ」\n日が暮れる前に、街へ戻る馬車を向こう岸まで通す。',radio:['しずく「先頭の馬車が渡りました。あと一台です！」'],clear:'しずく「最後の馬車も渡り切りました。……ちゃんと守れましたね」',first:[35,5],repeat:[8,1]},
+  {id:'station',title:'連絡所の灯り',place:'旧街道の連絡所',waves:[10,13],pace:1.26,hp:1.13,fast:.35,tank:.09,color:['#152b3b','#193c3b'],intro:'橋を渡った護送隊から連絡が途絶えた。連絡所に明かりを戻し、暗がりで立ち往生した人たちの目印にする。',radio:['ひなた「灯り、点いた！ あとは合図を見つけてもらうだけ！」'],clear:'カナデ「向こうからも灯りが三つ。無事だって、そういう合図です」',first:[45,6],repeat:[10,2]},
+  {id:'gate',title:'帰校の鐘',place:'学園の正門',waves:[12,14,16],pace:1.20,hp:1.27,fast:.23,tank:.21,color:['#202343','#35263f'],intro:'護送隊が学園に着くまであと少し。実習班は正門の外に残り、全員が中に入るまで道を守る。',radio:['ルナ「右の坂から来ます。門までの道、まだ空けておいて」','しずく「最後の人が入ります。まだ閉めないで、私たちも戻ります」'],clear:'教官「全員帰校。今日の実習は合格だ」\n鐘が鳴る。四人はようやく、いつもの放課後に戻った。',first:[60,8],repeat:[12,2]}
+];
+const campaignStage=id=>CAMPAIGN.find(s=>s.id===id)||null;
+const campaignIndex=id=>CAMPAIGN.findIndex(s=>s.id===id);
+function campaignProgress(v){return Number.isSafeInteger(v)?Math.max(0,Math.min(CAMPAIGN.length,v)):0;}
+function campaignAmount(v){return Number.isSafeInteger(v)&&v>0?Math.min(999999,v):0;}
+let campaignSave={cleared:0,academyPoints:0,xpMaterials:0};
+let selectedMission=CAMPAIGN[0].id;
+function creditMission(stage){
+  const index=campaignIndex(stage?.id);
+  if(index<0||index>campaignSave.cleared)return null;
+  const first=index===campaignSave.cleared;
+  const [points,xp]=first?stage.first:stage.repeat;
+  campaignSave.academyPoints=campaignAmount(campaignSave.academyPoints+points);
+  campaignSave.xpMaterials=campaignAmount(campaignSave.xpMaterials+xp);
+  if(first)campaignSave.cleared=index+1;
+  save();
+  return {points,xp,first};
+}
+function showCampaign(){
+  $('menuOv').classList.remove('show');
+  $('campaignOv').classList.add('show');
+  renderCampaign();
+}
+function renderCampaign(){
+  $('campaignStock').textContent=`学園ポイント ${campaignSave.academyPoints} ｜ 経験値素材 ${campaignSave.xpMaterials}`;
+  const current=campaignIndex(selectedMission);
+  if(current<0||current>campaignSave.cleared)selectedMission=CAMPAIGN[0].id;
+  const stage=campaignStage(selectedMission);
+  const list=$('campaignList');list.replaceChildren();
+  for(const [i,s] of CAMPAIGN.entries()){
+    const b=document.createElement('button');b.type='button';b.className='chip campaignStage'+(s===stage?' sel':'');
+    b.textContent='1-'+(i+1)+' '+s.title+'　'+(i<campaignSave.cleared?'クリア済':i>campaignSave.cleared?'未解放':'出撃可');
+    b.disabled=i>campaignSave.cleared;b.setAttribute('aria-pressed',String(s===stage));
+    b.onclick=()=>{selectedMission=s.id;renderCampaign();};
+    list.appendChild(b);
+  }
+  $('missionTitle').textContent=stage.title;
+  $('missionBrief').textContent=stage.intro;
+  const [p,x]=stage.first,[rp,rx]=stage.repeat;
+  $('missionReward').textContent=`${stage.place}｜全${stage.waves.length}フェーズ\n初回：学園ポイント ${p}・経験値素材 ${x}／再クリア：${rp}・${rx}`;
+}
+function afterCampaign(runResult){
+  const stage=runResult?.stage,i=campaignIndex(stage?.id);
+  if(i>=0)selectedMission=runResult.won&&i+1<CAMPAIGN.length&&i+1<=campaignSave.cleared?CAMPAIGN[i+1].id:stage.id;
+  run=null;fightUI(false);
+  $('campRetreat').hidden=true;$('overOv').classList.remove('show');hud.style.display='none';
+  showCampaign();
+}
+function finishMission(){
+  if(!run?.stage||run.over)return;
+  run.won=true;run.over=true;
+  run.reward=creditMission(run.stage);
+  if(run.online)for(const p of N.peers.values())if(p.progress===campaignIndex(run.stage.id))p.progress++;
+  soundEvent(run,'coin');showResult();
+  if(run.online)N.snapshot();
+}
+function renderRoomStage(n){
+  const s=campaignStage(n.mission),isHost=n.role==='host'&&n.mode==='waiting';
+  const pick=$('netMissionSelect'),label=$('netMissionLabel');
+  pick.replaceChildren();pick.hidden=!s||!isHost;
+  label.textContent=s?'キャンペーン：'+s.title+(n.mode==='lobby'?'｜'+s.place:''):'';
+  if(!s||!isHost)return;
+  const common=n.campaignAvailable();
+  for(const [i,m] of CAMPAIGN.entries()){
+    const o=document.createElement('option');o.value=m.id;o.textContent='1-'+(i+1)+' '+m.title+(i>common?'（未解放の参加者あり）':'');
+    o.disabled=i>common;pick.appendChild(o);
+  }
+  pick.value=s.id;
+  if(campaignIndex(s.id)>common)label.textContent+='｜全員が解放済みの作戦を選んでください。';
+}
+
 let coins=300,owned=[...STARTER],party=['レイン'];
 let limitLevels=Object.create(null),limitPieces=Object.create(null);
 try{
@@ -282,10 +390,12 @@ try{
     party=(s.party||party).filter(n=>owned.includes(n)).slice(0,MAX_PARTY);
     limitLevels=loadLimitMap(s.limitLevels,owned);
     limitPieces=loadLimitMap(s.limitPieces,owned,LIMIT_PIECE_MAX);
+    campaignSave={cleared:campaignProgress(s.campaign?.cleared),academyPoints:campaignAmount(s.campaign?.academyPoints),xpMaterials:campaignAmount(s.campaign?.xpMaterials)};
+    selectedMission=CAMPAIGN[Math.min(campaignSave.cleared,CAMPAIGN.length-1)].id;
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
-function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces}));}catch(e){}}
+function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave}));}catch(e){}}
 
 // ---- メニュー ----
 function renderMenu(){
@@ -575,7 +685,7 @@ function drawWeapon(a,muzzle=null,bob=0){
   ctx.restore();
 }
 
-function makeRun(groups,online=false){
+function makeRun(groups,online=false,stage=null){
   const lineup=groups.flatMap(({slot,team,levels})=>team.map(name=>({name,slot,skin:skinOf(charOf(name)),level:validLimit(levels?.[name])})));
   const n=lineup.length;
   const allies=lineup.map(({name,slot,skin,level},i)=>{
@@ -586,7 +696,7 @@ function makeRun(groups,online=false){
   const humans=lineup.filter(p=>p.slot!==CPU_OWNER);
   const avgCoin=humans.reduce((sum,{name})=>sum+RCOIN[charOf(name).rar],0)/humans.length;
   return{
-    allies,online,phase:1,need:12,kills:0,total:0,coins:0,t:0,
+    allies,online,stage,won:false,reward:null,phase:1,need:stage?.waves[0]??12,kills:0,total:0,coins:0,t:0,
     enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
     controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
     moves:Array(COOP_SLOTS).fill(null),aim:Array(COOP_SLOTS).fill(null),lastPoint:Array(COOP_SLOTS).fill(null),
@@ -601,6 +711,14 @@ function startRun(){
   fightUI(true);updateHUD();
   $('menuOv').classList.remove('show');
   hud.style.display='block';AUDIO.arm();
+}
+function startMission(){
+  const stage=campaignStage(selectedMission),team=netParty(party);
+  if(!stage||campaignIndex(stage.id)>campaignSave.cleared||!team.length||run||N.mode)return;
+  reseed('mission-'+stage.id);
+  run=makeRun([{slot:0,team,levels:limitLevels},{slot:CPU_OWNER,team:cpuSupport(team)}],false,stage);
+  $('campaignOv').classList.remove('show');$('campRetreat').hidden=false;
+  fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
 function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
 
@@ -617,6 +735,7 @@ function offerCards(){
 function renderCards(){
   const me=N.role==='guest'?N.slot:0, own=run.cardOwner===me;
   $('cardTitle').textContent=own?'フェーズクリア！強化を1つ選んでください':'フェーズクリア！相手が強化を選んでいます';
+  $('radioLine').textContent=run.stage?.radio[run.phase-1]||'';
   const box=$('cards');box.innerHTML='';
   const phase=run.phase;
   for(const id of run.cardIds){
@@ -635,13 +754,19 @@ function renderCards(){
 function chooseCard(id,owner){
   if(!run||!run.paused||run.cardOwner!==owner||!run.cardIds.includes(id))return;
   CARDS[id].f(run);run.cardCursor=(owner+1)%COOP_SLOTS;
-  run.phase++;run.kills=0;run.need=12+run.phase*3;run.paused=false;
+  run.phase++;run.kills=0;run.need=run.stage?.waves[run.phase-1]??(12+run.phase*3);run.paused=false;
   save();$('cardOv').classList.remove('show');
   if(run.online)N.snapshot();
 }
 function showResult(){
   fightUI(false);
-  $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜獲得コイン ${run.coins}`;
+  $('campRetreat').hidden=true;$('netExit').hidden=true;
+  $('overTitle').textContent=run.won?'作戦クリア！':run.stage?'作戦失敗…':'味方全滅…';
+  $('missionOutro').textContent=run.won?(run.stage?.clear||''):'';
+  const loot=run.reward;
+  $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜獲得コイン ${run.coins}`+
+    (loot?`\n${loot.first?'初回クリア':'再クリア'}報酬：学園ポイント ＋${loot.points}／経験値素材 ＋${loot.xp}`:'');
+  $('retryBtn').textContent=run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
   $('overOv').classList.add('show');
 }
 function gameOver(){run.over=true;soundEvent(run,'over');save();showResult();if(run.online)N.snapshot();}
@@ -896,10 +1021,11 @@ function update(dt){
   for(let i=0;i<COOP_SLOTS;i++){const f=R.aim[i];if(f&&(f.t-=dt)<=0)R.aim[i]=null;}
   R.spawnCd-=dt;
   if(R.spawnCd<=0){
-    R.spawnCd=Math.max(0.5,1.5-0.07*(R.phase-1));
-    const r=rnd(),type=r<0.6?'normal':r<0.85?'fast':'tank';
+    const stage=R.stage,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
+    R.spawnCd=Math.max(.5,((stage?.pace??1.5)-.07*(R.phase-1))/(stage?1+.11*(groupSize-1):1));
+    const r=rnd(),type=stage?(r<stage.tank?'tank':r<stage.tank+stage.fast?'fast':'normal'):(r<.6?'normal':r<.85?'fast':'tank');
     const T={normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}}[type];
-    const sc=1+0.35*(R.phase-1);
+    const sc=(1+0.35*(R.phase-1))*(stage?stage.hp*(1+.16*(groupSize-1)):1);
     R.enemies.push({type,x:14+rnd()*(W-28),y:-20,vy:T.v+R.phase*5,hp:T.hp*sc,max:T.hp*sc,r:T.r,dmg:T.dmg,iv:T.iv,atk:.3,ph:rnd()*6,engaged:false});
   }
 
@@ -982,13 +1108,15 @@ function update(dt){
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
   for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
   R.pops=R.pops.filter(p=>p.life>0);
-  if(R.kills>=R.need&&!R.paused)offerCards();
+  if(R.kills>=R.need&&!R.paused){
+    if(R.stage&&R.phase>=R.stage.waves.length)finishMission();else offerCards();
+  }
 }
 
 // ---- 描画 ----
 function draw(){
   const g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#0b1230');g.addColorStop(1,'#1a0f2a');
+  g.addColorStop(0,run?.stage?.color[0]||'#0b1230');g.addColorStop(1,run?.stage?.color[1]||'#1a0f2a');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   if(!run)return;
 
@@ -1078,7 +1206,7 @@ function draw(){
 }
 
 // ---- 最大4人協力 / PeerJS ----
-const DD_NET='defense-rogue-v4-';
+const DD_NET='defense-rogue-v5-';
 const DD_CODE=/^[0-9]{8}$/;
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 function netStorage(k,value){
@@ -1119,7 +1247,7 @@ const N={
   id:netStorage('dd_friend_code'), friends:new Map(), requests:new Map(), states:new Map(),
   peer:null, room:null, link:null, askLinks:new Set(), opening:null, uiEpoch:0, roomEpoch:0,
   role:null, mode:null, peers:new Map(), roster:[], slot:0, snapAt:0, coins:0, card:null, gameId:null, tick:0,soundSeen:0,
-  busy:false,lastSeen:0,lastPing:0,
+  busy:false,lastSeen:0,lastPing:0,mission:null,missionAward:null,
   init(){
     if(!DD_CODE.test(this.id||'')){this.id=netCode();netStorage('dd_friend_code',this.id);}
     const entries=netStorage('dd_friends');
@@ -1132,7 +1260,7 @@ const N={
   status(t){$('netStatus').textContent=t;},
   show(){
     this.uiEpoch++;this.busy=false;
-    $('menuOv').classList.remove('show');$('netOv').classList.add('show');
+    $('menuOv').classList.remove('show');$('campaignOv').classList.remove('show');$('netOv').classList.add('show');
     this.status('オンラインに接続中…');this.render();
     this.connect().then(()=>{if(!this.mode){this.status('部屋を作るか、フレンドの部屋に参加できます。');this.refresh();}})
       .catch(e=>{this.status(e.message||'接続できませんでした。');this.render();});
@@ -1180,7 +1308,7 @@ const N={
           this.send(c,{t:'reject'});
           setTimeout(()=>c.close(),400);return;
         }
-        const p={slot,link:c,id,name:netName(d.name),party:team,levels:loadLimitMap(d.levels,team),lastSeen:Date.now(),lastPing:0,lastInput:0};
+        const p={slot,link:c,id,name:netName(d.name),party:team,levels:loadLimitMap(d.levels,team),progress:campaignProgress(d.progress),lastSeen:Date.now(),lastPing:0,lastInput:0};
         this.peers.set(slot,p);this.watch(c,p);
         this.send(c,{t:'joined',slot});
         this.broadcastRoster();
@@ -1270,7 +1398,7 @@ const N={
       this.mode='joining';this.role='guest';this.status('部屋に接続中…');
       const c=this.peer.connect(DD_NET+(friend?'f-':'r-')+code,{serialization:'json',reliable:true});
       this.link=c;this.watch(c);
-      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,levels:loadLimitMap(limitLevels,team),name:this.name()});}});
+      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,levels:loadLimitMap(limitLevels,team),progress:campaignSave.cleared,name:this.name()});}});
       this.joinTimer=setTimeout(()=>{if(this.link===c&&this.mode==='joining')this.drop('部屋に入れません。相手が部屋を開いているか確認してください。');},6500);
       this.render();
     });
@@ -1279,7 +1407,7 @@ const N={
   activeSlots(){return [0,...[...this.peers.keys()].sort((a,b)=>a-b)];},
   broadcastRoster(){
     this.roster=[{slot:0,name:this.name()},...[...this.peers.values()].sort((a,b)=>a.slot-b.slot).map(({slot,name})=>({slot,name}))];
-    for(const p of this.peers.values())this.send(p.link,{t:'roster',members:this.roster});
+    for(const p of this.peers.values())this.send(p.link,{t:'roster',members:this.roster,mission:this.mission});
     this.render();
   },
   watch(c,p=null){
@@ -1308,14 +1436,14 @@ const N={
     this.uiEpoch++;this.roomEpoch++;this.busy=false;
     clearTimeout(this.joinTimer);
     const c=this.link;this.link=null;const r=this.room;this.room=null;
-    this.role=this.mode=this.card=this.gameId=null;this.slot=0;this.roster=[];
+    this.role=this.mode=this.card=this.gameId=this.mission=this.missionAward=null;this.slot=0;this.roster=[];
     const guests=[...this.peers.values()];this.peers.clear();
     for(const p of guests)p.link.close();
     if(c)c.close();if(r)r.destroy();
     networkField=false;
     if(run){save();run=null;}resize();
     $('cardOv').classList.remove('show');$('overOv').classList.remove('show');
-    $('netExit').hidden=true;hud.style.display='none';fightUI(false);
+    $('netExit').hidden=true;$('campRetreat').hidden=true;hud.style.display='none';fightUI(false);
     $('netOv').classList[toMenu?'remove':'add']('show');
     $('menuOv').classList[toMenu?'add':'remove']('show');
     if(toMenu)renderMenu();
@@ -1325,6 +1453,10 @@ const N={
     const idle=!this.mode,busy=this.busy||!idle;
     $('hostBtn').disabled=busy;$('joinBtn').disabled=busy;
     $('netStart').hidden=!(this.role==='host'&&this.mode==='waiting'&&this.peers.size>0);
+    const unavailable=this.mission&&campaignIndex(this.mission)>this.campaignAvailable();
+    $('netStart').disabled=!!unavailable;
+    $('netStart').textContent=this.mission?'キャンペーンに協力出撃！':'協力で出撃！';
+    renderRoomStage(this);
     $('roomDisplay').textContent=this.room&&this.mode!=='game'?'部屋コード：'+this.roomCode:'';
     $('netMembers').textContent=(this.mode==='lobby'||this.mode==='waiting')?
       (this.roster.length||1)+'/'+COOP_SLOTS+'人 ｜ '+(this.roster.length?this.roster.map(p=>p.name+(p.slot===this.slot?'（自分）':'')).join(' / '):this.name()):'';
@@ -1346,22 +1478,39 @@ const N={
   }
 };
 Object.assign(N,{
+  campaignAvailable(){return Math.min(campaignSave.cleared,...[...this.peers.values()].map(p=>p.progress));},
+  waitBetweenMissions(){
+    this.gameId=this.card=this.missionAward=null;this.tick=0;
+    run=null;networkField=false;resize();
+    $('cardOv').classList.remove('show');$('overOv').classList.remove('show');$('netExit').hidden=true;
+    hud.style.display='none';fightUI(false);$('netOv').classList.add('show');
+  },
+  resumeCampaignRoom(){
+    if(this.role!=='host'||this.mode!=='game'||!run?.stage||!run.over)return;
+    const next=run.won?CAMPAIGN[campaignIndex(this.mission)+1]:null;
+    if(next&&campaignIndex(next.id)<=this.campaignAvailable())this.mission=next.id;
+    for(const p of this.peers.values())this.send(p.link,{t:'lobbyBack',id:this.gameId});
+    this.mode='waiting';this.waitBetweenMissions();
+    this.status('同じ部屋で次の作戦に進めます。');this.broadcastRoster();
+  },
   launch(){
     if(this.role!=='host'||this.mode!=='waiting'||!this.peers.size)return;
     const local=netParty(party);
     if(!local.length){this.status('出撃キャラを1体以上選んでください。');return;}
     for(const p of [...this.peers.values()])if(!p.link.open)this.loseGuest(p);
     if(!this.peers.size)return;
-    this.mode='game';this.gameId=netCode();this.tick=0;this.snapAt=0;
+    const stage=campaignStage(this.mission);
+    if(stage&&campaignIndex(stage.id)>this.campaignAvailable()){this.status('全員が解放済みの作戦を選んでください。');return;}
+    this.mode='game';this.gameId=netCode();this.tick=0;this.snapAt=0;this.missionAward=null;
     networkField=true;reseed(this.gameId);resize();
     const groups=[{slot:0,team:local,levels:limitLevels},...[...this.peers.values()].sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,team:p.party,levels:p.levels}))];
-    run=makeRun(groups,true);
+    run=makeRun(groups,true,stage);
     this.begin();
-    for(const p of this.peers.values())this.send(p.link,{t:'start',id:this.gameId});
+    for(const p of this.peers.values())this.send(p.link,{t:'start',id:this.gameId,mission:stage?.id??null});
     this.snapshot();
   },
   begin(){
-    $('netOv').classList.remove('show');$('menuOv').classList.remove('show');
+    $('netOv').classList.remove('show');$('menuOv').classList.remove('show');$('campaignOv').classList.remove('show');
     $('netExit').hidden=false;hud.style.display='block';fightUI(true);
     hud.textContent='協力プレイを開始…';
   },
@@ -1376,10 +1525,17 @@ Object.assign(N,{
         this.drop('部屋に参加できません。満員か、出撃済みの可能性があります。');
       }else if(this.mode==='lobby'&&d.t==='roster'&&Array.isArray(d.members)&&d.members.length<=COOP_SLOTS){
         this.roster=d.members.filter(m=>m&&Number.isInteger(m.slot)&&m.slot>=0&&m.slot<COOP_SLOTS)
-          .map(m=>({slot:m.slot,name:netName(m.name)}));this.render();
+          .map(m=>({slot:m.slot,name:netName(m.name)}));
+        this.mission=campaignStage(d.mission)?.id??null;this.render();
       }else if(this.mode==='lobby'&&d.t==='start'&&typeof d.id==='string'&&DD_CODE.test(d.id)){
-        networkField=true;
+        const stage=d.mission==null?null:campaignStage(d.mission);
+        if(d.mission!=null&&(!stage||campaignIndex(stage.id)>campaignSave.cleared)){
+          this.send(this.link,{t:'leave'});this.drop('この作戦は未解放です。先の作戦から順に進めてください。');return;
+        }
+        this.mission=stage?.id??null;this.missionAward=null;networkField=true;
         this.mode='game';this.gameId=d.id;this.tick=-1;this.soundSeen=0;this.coins=0;this.card=null;resize();this.begin();
+      }else if(this.mode==='game'&&d.t==='lobbyBack'&&d.id===this.gameId&&run?.stage&&run.over){
+        this.mode='lobby';this.waitBetweenMissions();this.status('ホストが次の作戦を選んでいます。');this.render();
       }else if(this.mode==='game'&&d.t==='snap'&&d.id===this.gameId){
         this.applySnapshot(d);
       }
@@ -1402,7 +1558,7 @@ Object.assign(N,{
     const R=run;
     const data={
       t:'snap',id:this.gameId,seq:++this.tick,phase:R.phase,need:R.need,kills:R.kills,total:R.total,coins:R.coins,
-      over:R.over,paused:R.paused,cardOwner:R.cardOwner,cardIds:R.cardIds,magMul:R.st.magMul,rangeAdd:R.st.rangeAdd,
+      over:R.over,won:R.won===true,paused:R.paused,cardOwner:R.cardOwner,cardIds:R.cardIds,magMul:R.st.magMul,rangeAdd:R.st.rangeAdd,
       allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead,a.skin,n(a.y),a.idx,Math.floor(a.charge)]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged]),
       bullets:row(R.bullets,48,b=>[n(b.x),n(b.y)]),
@@ -1437,7 +1593,10 @@ Object.assign(N,{
     if(Number.isSafeInteger(s.coins)&&s.coins>this.coins&&s.coins-this.coins<100000){
       coins+=s.coins-this.coins;this.coins=s.coins;save();
     }
-    run={online:true,phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:s.coins,over:s.over===true,paused:s.paused===true,
+    const stage=campaignStage(this.mission);
+    const won=!!stage&&s.over===true&&s.won===true&&s.phase===stage.waves.length&&s.kills>=stage.waves.at(-1);
+    if(won&&!this.missionAward)this.missionAward=creditMission(stage);
+    run={online:true,stage,won,reward:this.missionAward,phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:s.coins,over:s.over===true,paused:s.paused===true,
       cardOwner:s.cardOwner,cardIds:arr(s.cardIds,3,i=>Number.isInteger(i)&&CARDS[i])?s.cardIds:[],
       st:{magMul:s.magMul,rangeAdd:Math.max(0,s.rangeAdd)},
       allies:s.allies.map(([name,owner,x,hp,maxHp,ammo,reload,dead,skin,y,idx,charge])=>({c:charOf(name),skin,owner,x,y,idx,charge,hp,maxHp,ammo,reloadCd:reload?1:0,dead})),
@@ -1499,7 +1658,7 @@ function worldPoint(e){return{x:(e.clientX-viewX)/viewScale,y:(e.clientY-viewY)/
 function updateHUD(){
   if(!run||run.over)return;
   const alive=run.allies.filter(a=>a.hp>0),sum=Math.ceil(alive.reduce((s,a)=>s+a.hp,0));
-  hud.textContent=(run.online?'協力｜':'ソロ＋CPU｜')+`フェーズ ${run.phase}｜撃破 ${run.kills}/${run.need}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
+  hud.textContent=(run.online?'協力｜':'ソロ＋CPU｜')+(run.stage?run.stage.place+'｜':'')+`フェーズ ${run.phase}${run.stage?'/'+run.stage.waves.length:''}｜撃破 ${run.kills}/${run.need}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
   const group=run.allies.filter(a=>a.owner===mySlot()&&a.hp>0),a=manualUnit(run,mySlot()),box=$('battleUnits');
   const key=group.map(b=>b.idx).join(',')+':'+(a?.idx??'');
   if(box.dataset.selection!==key){
@@ -1565,12 +1724,37 @@ function controlPulse(now){
 }
 
 $('startBtn').onclick=startRun;
+$('campaignBtn').onclick=showCampaign;
+$('campaignBack').onclick=()=>{$('campaignOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();};
+$('missionSolo').onclick=startMission;
+$('missionHost').onclick=()=>{
+  const s=campaignStage(selectedMission);
+  if(!s||campaignIndex(s.id)>campaignSave.cleared||N.mode)return;
+  N.mission=s.id;N.show();N.createRoom();
+};
+$('missionJoin').onclick=()=>{N.mission=null;N.show();};
+$('netMissionSelect').onchange=()=>{
+  if(N.role!=='host'||N.mode!=='waiting'||!N.mission)return;
+  const id=$('netMissionSelect').value,i=campaignIndex(id);
+  if(i<0||i>N.campaignAvailable()){N.render();return;}
+  N.mission=id;N.broadcastRoster();
+};
+$('campRetreat').onclick=()=>{
+  if(!run?.stage||run.online||!confirm('この作戦から撤退しますか？'))return;
+  save();$('cardOv').classList.remove('show');afterCampaign(run);
+};
 $('retryBtn').onclick=()=>{
+  if(run?.stage){
+    if(run.online&&N.role==='host'){N.resumeCampaignRoom();return;}
+    const result=run;
+    if(N.mode){N.leave(true);$('menuOv').classList.remove('show');}
+    afterCampaign(result);return;
+  }
   if(N.mode){N.leave(true);return;}
   $('overOv').classList.remove('show');hud.style.display='none';
   run=null;fightUI(false);renderMenu();$('menuOv').classList.add('show');
 };
-$('coopBtn').onclick=()=>N.show();
+$('coopBtn').onclick=()=>{N.mission=null;N.show();};
 $('hostBtn').onclick=()=>N.createRoom();
 $('joinBtn').onclick=()=>N.join($('joinIn').value.trim());
 $('netStart').onclick=()=>N.launch();
