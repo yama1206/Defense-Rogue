@@ -377,6 +377,7 @@ canvas{touch-action:none}
         <button class="btn pull-ten" id="pullLimitedTenBtn" type="button">限定 10連<small>1,000コイン</small></button>
       </div>
       <div class="note gacha-pity" id="limitedPity"></div>
+      <div class="note" id="limitedPityRule">70回天井はピックアップ50％。天井ですり抜けたら次の天井でピックアップ確定。回数と確定状態は次の限定へ引き継ぎます。</div>
       <div class="note" id="limitedOdds"></div>
     </section>
     <div class="screen-card">
@@ -387,7 +388,7 @@ canvas{touch-action:none}
       </div>
       <div class="note gacha-pity" id="gachaPity"></div>
       <div class="note" id="gachaOdds"></div>
-      <div class="note">単発も10連も加算。SR以上・SSRが出ると、それぞれのカウントがリセットされます。常設と各限定は別集計です。限定のSSR確定枠はピックアップと常設SSRが半々です。</div>
+      <div class="note">単発も10連も加算。SR以上・SSRが出ると、それぞれのカウントがリセットされます。常設と限定は別集計です。</div>
       <div class="note">重複：専用ピース＋1。SR・SSRの重複は100コインも返還。</div>
       <div id="gachaRes" class="info" aria-live="polite"></div>
       <div id="rosterMigration" class="note" role="status" hidden></div>
@@ -1057,11 +1058,20 @@ function migrateRoster(s){
 const GACHA_COST=100,GACHA_SSR_PERCENT=5,GACHA_SR_PERCENT=25,GACHA_SR_CAP=10,GACHA_SSR_CAP=70;
 function readGachaPity(raw){
   const result=Object.create(null);
-  if(raw&&typeof raw==='object')for(const [key,counts] of Object.entries(raw)){
-    if(key!=='permanent'&&!/^limited:[a-z0-9-]{1,80}$/.test(key))continue;
+  if(!raw||typeof raw!=='object')return result;
+  function readCounts(counts,limited){
     const count=(n,max)=>Number.isSafeInteger(n)?Math.max(0,Math.min(max-1,n)):0;
-    const ssrMisses=count(counts?.ssrMisses,GACHA_SSR_CAP);
-    result[key]={srMisses:Math.min(ssrMisses,count(counts?.srMisses,GACHA_SR_CAP)),ssrMisses};
+    const ssrMisses=count(counts.ssrMisses,GACHA_SSR_CAP);
+    return {srMisses:Math.min(ssrMisses,count(counts.srMisses,GACHA_SR_CAP)),ssrMisses,
+      featuredNext:limited&&counts.featuredNext===true};
+  }
+  const valid=counts=>!!counts&&typeof counts==='object'&&!Array.isArray(counts);
+  if(valid(raw.permanent))result.permanent=readCounts(raw.permanent,false);
+  if(valid(raw.limited))result.limited=readCounts(raw.limited,true);
+  else{
+    // 旧版で開催済みだった限定は「紅の護衛」だけ。その回数を共通枠へ移す。
+    const legacy=raw['limited:scarlet-escort'];
+    if(valid(legacy))result.limited=readCounts(legacy,true);
   }
   return result;
 }
@@ -1251,7 +1261,9 @@ function renderLimited(now=Date.now()){
   $('limitedOdds').textContent=`SSR 5％（限定 ${shown.rate}％・常設SSR ${GACHA_SSR_PERCENT-shown.rate}％）／SR 25％／R 70％`;
   $('pullLimitedBtn').disabled=!!recruit||!open||coins<GACHA_COST;
   $('pullLimitedTenBtn').disabled=!!recruit||!open||coins<10*GACHA_COST;
-  $('limitedPity').textContent=open?gachaPityText(open):'';
+  $('limitedPity').textContent=gachaPityText(shown)+' ｜ '+
+    (pityCounts(shown).featuredNext?'次の天井：ピックアップ確定':'天井：ピックアップ50％')+
+    (open?'':'（次回へ引き継ぎ）');
 }
 $('gachaOdds').textContent=`排出率：SSR ${GACHA_SSR_PERCENT}％／SR ${GACHA_SR_PERCENT}％／R ${100-GACHA_SSR_PERCENT-GACHA_SR_PERCENT}％`;
 function rollGacha(tierRoll=Math.random(),charRoll=Math.random(),banner=null){
@@ -1260,17 +1272,21 @@ function rollGacha(tierRoll=Math.random(),charRoll=Math.random(),banner=null){
   const pool=GACHA_POOLS[rar];
   return pool[Math.floor(charRoll*pool.length)]||null;
 }
-const pityKey=banner=>banner?'limited:'+banner.id:'permanent';
+const pityKey=banner=>banner?'limited':'permanent';
 function pityCounts(banner){
-  return gachaPity[pityKey(banner)]??{srMisses:0,ssrMisses:0};
+  return gachaPity[pityKey(banner)]??{srMisses:0,ssrMisses:0,featuredNext:false};
 }
 function gachaPityText(banner){
   const counts=pityCounts(banner);
   return `SR以上まで最大 ${GACHA_SR_CAP-counts.srMisses}回 ｜ SSRまで最大 ${GACHA_SSR_CAP-counts.ssrMisses}回`;
 }
+const atSSRPity=counts=>counts.ssrMisses>=GACHA_SSR_CAP-1;
 function rollWithPity(tierRoll,charRoll,banner,counts){
-  if(counts.ssrMisses>=GACHA_SSR_CAP-1)tierRoll*=GACHA_SSR_PERCENT/100;
-  else if(counts.srMisses>=GACHA_SR_CAP-1&&tierRoll>=(GACHA_SSR_PERCENT+GACHA_SR_PERCENT)/100)
+  if(atSSRPity(counts)){
+    if(banner&&(counts.featuredNext||tierRoll<.5))return charOf(banner.character);
+    return rollGacha(0,charRoll,null);
+  }
+  if(counts.srMisses>=GACHA_SR_CAP-1&&tierRoll>=(GACHA_SSR_PERCENT+GACHA_SR_PERCENT)/100)
     tierRoll=GACHA_SSR_PERCENT/100;
   return rollGacha(tierRoll,charRoll,banner);
 }
@@ -1280,11 +1296,14 @@ function pull(limited=false,count=1){
   if(limited&&!banner){renderLimited();return;}
   const results=[],counts={...pityCounts(banner)};
   for(let i=0;i<count;i++){
+    const limitedPity=!!banner&&atSSRPity(counts);
     const c=rollWithPity(Math.random(),Math.random(),banner,counts);
     if(!c)return;
+    // 通常抽選のSSRでは回数だけリセット。確定は次の70回天井でのみ消化する。
+    if(limitedPity)counts.featuredNext=c.name!==banner.character;
     counts.srMisses=c.rar==='R'?counts.srMisses+1:0;
     counts.ssrMisses=c.rar==='SSR'?0:counts.ssrMisses+1;
-    results.push({c});
+    results.push({c,limitedPity,offBannerPity:limitedPity&&counts.featuredNext});
   }
   gachaPity[pityKey(banner)]=counts;
   coins-=count*GACHA_COST;
@@ -1296,7 +1315,8 @@ function pull(limited=false,count=1){
     if(entry.isNew)owned.push(c.name);
     else limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,(limitPieces[c.name]||0)+1);
     refundTotal+=entry.refund;
-    entry.msg=entry.isNew?'新キャラ獲得！':'重複：専用ピース＋1'+(entry.refund?'／'+entry.refund+'コイン返還':'');
+    entry.msg=(entry.isNew?'新キャラ獲得！':'重複：専用ピース＋1'+(entry.refund?'／'+entry.refund+'コイン返還':''))+
+      (entry.offBannerPity?'｜次の天井はピックアップ確定':entry.limitedPity?'｜天井でピックアップ獲得':'');
   }
   coins+=refundTotal;
   save();
@@ -1332,12 +1352,12 @@ function revealRecruit(){
   $('gachaFxSkip').hidden=true;$('gachaFxDone').hidden=false;
   if(batch){
     const counts=['SSR','SR','R'].map(r=>r+' '+recruit.results.filter(x=>x.c.rar===r).length+'体').join(' ／ ');
-    const summary=counts+(recruit.refundTotal?` ｜ ${recruit.refundTotal}コイン返還`:'');
+    const summary=counts+(recruit.refundTotal?` ｜ ${recruit.refundTotal}コイン返還`:'')+(recruit.results.some(x=>x.offBannerPity)?' ｜ 次の天井はピックアップ確定':'');
     $('gachaFxBatchSummary').textContent=summary;
-    for(const {c,isNew,refund} of recruit.results){
+    for(const {c,isNew,refund,limitedPity} of recruit.results){
       const li=document.createElement('li'),rarity=document.createElement('b'),name=document.createElement('strong'),note=document.createElement('small');
       li.className='gacha-batch-card';li.dataset.rarity=c.rar;
-      rarity.textContent=c.rar+(c.limited?' 限定':'');name.textContent=fullDisplayName(c);
+      rarity.textContent=c.rar+(c.limited?' 限定':'')+(limitedPity?' 天井':'');name.textContent=fullDisplayName(c);
       const img=skinThumb(skinOf(c));img.alt='';
       note.textContent=isNew?'新規':'ピース＋1'+(refund?' / 返還':'');
       li.append(rarity,img,name,note);$('gachaFxBatchList').appendChild(li);
