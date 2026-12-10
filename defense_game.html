@@ -291,6 +291,22 @@ canvas{touch-action:none}
 
 .gachaFxFrame[data-step="verify"] .recruit-orbit span:first-child{animation:verifyOrbit .85s ease-in both}
 .gachaFxFrame[data-step="verify"] .recruit-beam{animation:verifyBeam .85s ease-in both}
+/* One light per card; a purple-to-gold upgrade is only a visual reveal. */
+.gachaFxFrame[data-step="opening"]{background:#080713}
+.gachaFxFrame[data-step="opening"] .recruit-orbit{opacity:0}
+.gachaFxFrame[data-step="opening"] .recruit-grid{opacity:.2}
+.recruit-card-light{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#bde6ff;isolation:isolate}
+.gachaFxFrame[data-step="opening"] .recruit-card-light{display:block}
+.gachaFxFrame:is([data-light="sr"],[data-light="upgrade"]) .recruit-card-light{color:#be9aff}
+.gachaFxFrame[data-light="ssr"] .recruit-card-light{color:#ffcf77}
+.recruit-card-light::before,.recruit-card-light::after{content:'';position:absolute;inset:50% auto auto 50%;width:min(68vw,52vh,370px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff9 0 1%,currentColor 2% 5%,transparent 7%),radial-gradient(circle,currentColor 0%,transparent 63%);transform:translate(-50%,-50%) scale(.12);opacity:0}
+.gachaFxFrame[data-step="opening"] .recruit-card-light::before{animation:cardGlow var(--light-ms,540ms) cubic-bezier(.24,.68,.32,1) both}
+.gachaFxFrame[data-light="sr"]{--light-ms:745ms}
+.gachaFxFrame[data-light="ssr"]{--light-ms:910ms}
+.gachaFxFrame[data-step="opening"][data-light="upgrade"] .recruit-card-light::before{animation:cardGlowSwap 1260ms ease-out both}
+.gachaFxFrame[data-step="opening"][data-light="upgrade"] .recruit-card-light::after{color:#ffcf77;animation:cardGlow 690ms cubic-bezier(.24,.68,.32,1) 545ms both}
+@keyframes cardGlow{0%{opacity:0;transform:translate(-50%,-50%) scale(.12)}28%{opacity:.38}70%{opacity:.76}100%{opacity:.93;transform:translate(-50%,-50%) scale(1.12)}}
+@keyframes cardGlowSwap{0%{opacity:0;transform:translate(-50%,-50%) scale(.12)}44%{opacity:.78;transform:translate(-50%,-50%) scale(.86)}100%{opacity:.08;transform:translate(-50%,-50%) scale(1.14)}}
 /* Keep the pre-reveal cue wordless; light washes in from the centre. */
 .recruit-wash{position:absolute;inset:0;z-index:-3;opacity:0;pointer-events:none}
 .gachaFxFrame[data-step="lock"] .recruit-wash{animation:recruitWash 1.35s ease-in-out both}
@@ -459,6 +475,7 @@ canvas{touch-action:none}
     <header class="recruit-header"><h2 id="gachaFxHeading">入隊スキャン</h2><button class="chip" type="button" id="gachaFxSkip">演出をスキップ</button><span id="gachaFxCount" aria-live="polite" hidden></span></header>
     <div class="recruit-center" aria-live="polite" aria-atomic="true">
       <div id="gachaFxScanning">候補生のデータを照合中</div>
+      <div class="recruit-card-light" aria-hidden="true"></div>
       <blockquote id="gachaFxQuote" hidden><p id="gachaFxQuoteLine"></p></blockquote>
       <div id="gachaFxReveal" hidden>
         <div class="recruit-emblem" id="gachaFxStars" aria-hidden="true"></div>
@@ -1483,11 +1500,14 @@ function verifyRecruit(data){
 }
 function lockRecruit(data){
   const frame=$('gachaFxFrame'),cue=recruitCue(data);
-  frame.dataset.step='lock';frame.dataset.rarity=data.c.rar;frame.dataset.cue=cue;
+  frame.dataset.step='lock';
+  const batch=data.results.length===10;
+  frame.dataset.rarity=batch?'SR':data.c.rar;frame.dataset.cue=batch?'sr':cue;
   $('gachaFxScanning').hidden=true;
   if(data.cameo)$('gachaFxDash').hidden=false;
   advanceRecruit(data,'lock',1650,revealRecruit);
 }
+const recruitReducedMotion=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 function openRecruit(){
   const data=recruit,frame=$('gachaFxFrame'),c=data.c;
   frame.dataset.step='scan';frame.dataset.rarity='R';frame.dataset.cue='';
@@ -1504,7 +1524,7 @@ function openRecruit(){
   $('gachaFxSkip').focus?.();
   AUDIO.arm()?.then(()=>{if(recruit===data&&!data.revealed)AUDIO.fx('recruitScan');});
   clearRecruitCameo();
-  if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)revealRecruit();
+  if(recruitReducedMotion())revealRecruit();
   else {
     data.cameo=recruitCameo(data.results);
     if(data.cameo)$('gachaFxMini').src=data.cameo;
@@ -1519,13 +1539,40 @@ function revealRecruit(){
   $('gachaFxScanning').hidden=true;$('gachaFxSkip').hidden=true;
   $('gachaFxBrowse').hidden=!batch;$('gachaFxDone').hidden=batch;
   $('gachaFxCount').hidden=!batch;
-  showRecruitEntry(recruit.results[0]);
+  openRecruitCard();
   if(batch)return;
   const {c,msg}=recruit;
   const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
   badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${fullDisplayName(c)}（${elementLabel(c)}属性／${weaponOf(c).name}）`;
   note.textContent=msg+(unitRarity(c,c.name===promotedStarter,limitLevels[c.name])!==c.rar?`（所持キャラは${unitRarity(c,c.name===promotedStarter,limitLevels[c.name])}昇格済み）`:'')+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
   result.replaceChildren(gachaPortrait(c),detail);
+}
+const CARD_LIGHTS={
+  r:{ms:540},sr:{ms:745},ssr:{ms:910},upgrade:{ms:1260}
+};
+function cardLight(c,batch,random=Math.random){
+  return c.rar==='SSR'&&batch&&random()<.45?'upgrade':c.rar.toLowerCase();
+}
+function openRecruitCard(){
+  const data=recruit,entry=data.results[data.resultIndex],frame=$('gachaFxFrame');
+  if(recruitReducedMotion()){showRecruitEntry(entry);return;}
+  const i=data.resultIndex,batch=data.results.length===10,tone=cardLight(entry.c,batch);
+  data.opening=true;data.inQuote=false;
+  frame.dataset.step='opening';frame.dataset.light=tone;frame.dataset.rarity='R';frame.dataset.cue='';
+  $('gachaFxQuote').hidden=true;$('gachaFxUnveil').hidden=true;
+  $('gachaFxReveal').hidden=true;$('gachaFxDone').hidden=true;
+  $('gachaFxBrowse').hidden=false;$('gachaFxList').hidden=!batch;
+  if(batch)$('gachaFxCount').textContent=`${i+1} / ${data.results.length}`;
+  $('gachaFxNext').hidden=false;$('gachaFxNext').textContent='スキップ';
+  $('gachaFxNext').focus?.({preventScroll:true});
+  data.timer=setTimeout(()=>{
+    if(recruit===data&&data.opening&&!data.showingList&&data.resultIndex===i)finishCardLight();
+  },CARD_LIGHTS[tone].ms);
+}
+function finishCardLight(){
+  if(!recruit?.opening)return;
+  clearTimeout(recruit.timer);recruit.opening=false;
+  showRecruitEntry(recruit.results[recruit.resultIndex]);
 }
 const SSR_RECRUIT_LINES={
   yukari:'先生、ちょっと深呼吸。……よし。私がいるうちは、誰も置いていきませんから。',
@@ -1577,13 +1624,15 @@ function showRecruitCard(entry){
   AUDIO.fx('recruit'+c.rar);
 }
 function nextRecruitResult(){
+  if(recruit?.opening){finishCardLight();return;}
   if(!recruit?.revealed||recruit.inQuote||recruit.showingList||recruit.results.length!==10)return;
   const next=recruit.resultIndex+1;
   if(next===recruit.results.length){showRecruitList();return;}
-  recruit.resultIndex=next;showRecruitEntry(recruit.results[next]);
+  recruit.resultIndex=next;openRecruitCard();
 }
 function showRecruitList(){
   if(!recruit?.revealed||recruit.showingList||recruit.results.length!==10)return;
+  clearTimeout(recruit.timer);recruit.opening=false;
   recruit.showingList=true;recruit.inQuote=false;
   $('gachaFxQuote').hidden=true;$('gachaFxUnveil').hidden=true;
   const frame=$('gachaFxFrame');
@@ -1605,7 +1654,7 @@ function showRecruitList(){
   $('gachaFxDone').focus?.();
 }
 function closeRecruit(){
-  if(!recruit?.revealed||recruit.inQuote||(recruit.results.length===10&&!recruit.showingList))return;
+  if(!recruit?.revealed||recruit.opening||recruit.inQuote||(recruit.results.length===10&&!recruit.showingList))return;
   const batch=recruit.results.length===10;
   const btn=$(recruit.limited?(batch?'pullLimitedTenBtn':'pullLimitedBtn'):(batch?'pullTenBtn':'pullBtn'));
   recruit=null;$('gachaFxOv').hidden=true;$('gachaOv').inert=false;
@@ -1619,10 +1668,10 @@ $('gachaFxList').onclick=showRecruitList;
 $('gachaFxUnveil').onclick=unveilRecruitCard;
 addEventListener('keydown',e=>{
   if(!recruit)return;
-  if(e.key==='Escape'){e.preventDefault();if(!recruit.revealed)revealRecruit();else if(recruit.inQuote)unveilRecruitCard();else if(recruit.results.length===10&&!recruit.showingList)showRecruitList();else closeRecruit();}
+  if(e.key==='Escape'){e.preventDefault();if(!recruit.revealed)revealRecruit();else if(recruit.opening)finishCardLight();else if(recruit.inQuote)unveilRecruitCard();else if(recruit.results.length===10&&!recruit.showingList)showRecruitList();else closeRecruit();}
   if(e.key==='Tab'){
     e.preventDefault();
-    const targets=!recruit.revealed?['gachaFxSkip']:recruit.inQuote?(recruit.results.length===10?['gachaFxUnveil','gachaFxList']:['gachaFxUnveil']):recruit.results.length!==10?['gachaFxDone']:
+    const targets=!recruit.revealed?['gachaFxSkip']:recruit.opening?(recruit.results.length===10?['gachaFxNext','gachaFxList']:['gachaFxNext']):recruit.inQuote?(recruit.results.length===10?['gachaFxUnveil','gachaFxList']:['gachaFxUnveil']):recruit.results.length!==10?['gachaFxDone']:
       recruit.showingList?['gachaFxBatch','gachaFxDone']:$('gachaFxList').hidden?['gachaFxNext']:['gachaFxNext','gachaFxList'];
     const index=targets.findIndex(id=>$(id)===document.activeElement);
     $(targets[index<0?(e.shiftKey?targets.length-1:0):(index+(e.shiftKey?-1:1)+targets.length)%targets.length]).focus?.();
