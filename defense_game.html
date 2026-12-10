@@ -374,6 +374,7 @@ canvas{touch-action:none}
     </section>
     <section class="screen-card" aria-labelledby="guideTitle">
       <h3 id="guideTitle">操作ガイド</h3>
+      <p class="note">弾の色は火が赤、水が青、木が緑。白い芯があるのが味方の弾です。</p>
       <p class="element-guide"><b class="element-fire">火</b>は<b class="element-wood">木</b>に、木は<b class="element-water">水</b>に、水は火に強い。有利×1.25・不利×0.8・同属性×1。</p>
       <p class="note">画面上側はタップ・長押しで手動射撃。離すと自動射撃に戻ります。下側はスワイプで移動。固有スキルは開戦時・使用後に20秒待つと使えます。AUTOは移動と射撃、スキルAUTOは固有スキルをそれぞれお任せできます。</p>
     </section>
@@ -531,9 +532,9 @@ const MAG={HG:12,SMG:30,AR:20,SR:5};
 const RELOAD={HG:1.2,SMG:1.6,AR:2.0,SR:2.8};
 
 const ELEMENTS={
-  fire:{label:'火',color:'#ffa087',fill:'#a83a39',beats:'wood'},
-  water:{label:'水',color:'#9ee3ff',fill:'#2e619c',beats:'fire'},
-  wood:{label:'木',color:'#b7ee9a',fill:'#427538',beats:'water'}
+  fire:{label:'火',color:'#ffa087',shot:'#ff6b64',fill:'#a83a39',beats:'wood'},
+  water:{label:'水',color:'#9ee3ff',shot:'#65c8ff',fill:'#2e619c',beats:'fire'},
+  wood:{label:'木',color:'#b7ee9a',shot:'#8ce47c',fill:'#427538',beats:'water'}
 };
 const ELEMENT_KEYS=['fire','water','wood'];
 const STUDENT_ELEMENTS={
@@ -547,6 +548,7 @@ function elementMultiplier(attack,defence){
   return ELEMENTS[attack].beats===defence?1.25:.8;
 }
 function elementLabel(c){return ELEMENTS[c.element]?.label||'無';}
+function shotColor(element,fallback){return validElement(element)?ELEMENTS[element].shot:fallback;}
 function hitMultiplierText(mult){return mult>1?' 有利':mult<1?' 不利':'';}
 
 // 固有武器・アクティブ・パッシブの調整表（元の4人はセーブ上の名前を保持）。
@@ -1909,10 +1911,14 @@ function draw(){
   }
 
   // 弾
-  ctx.fillStyle='#fff3b0';
-  for(const b of run.bullets){ctx.beginPath();ctx.arc(b.x,b.y,3.5,0,Math.PI*2);ctx.fill();}
+  for(const b of run.bullets){
+    ctx.fillStyle=shotColor(b.element,'#fff3b0');
+    ctx.beginPath();ctx.arc(b.x,b.y,3.6,0,Math.PI*2);ctx.fill();
+    // 敵弾とは違い、味方の弾には白い芯を付ける。
+    ctx.fillStyle='#fffdf0';ctx.beginPath();ctx.arc(b.x,b.y,1.25,0,Math.PI*2);ctx.fill();
+  }
 
-  for(const b of run.enemyShots){ctx.fillStyle=ELEMENTS[b.element]?.color||'#fb735e';ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();}
+  for(const b of run.enemyShots){ctx.fillStyle=shotColor(b.element,'#fb735e');ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();}
   run.aim.forEach((f,i)=>{if(f){ctx.strokeStyle=PLAYER_COLORS[i];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(f.x,f.y,8,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}});
   // ポップアップ
   ctx.font='bold 13px system-ui';ctx.textAlign='center';
@@ -2296,6 +2302,7 @@ Object.assign(N,{
       allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10)]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged,e.element??null]),
       bullets:row(R.bullets,48,b=>[n(b.x),n(b.y)]),
+      bulletElements:row(R.bullets,48,b=>b.element??null),
       pops:row(R.pops.slice(-20),20,p=>[n(p.x),n(p.y),p.t,p.c,n(p.life)]),
       focus:R.aim.map(f),control:R.controlled,autoMove:R.autoMove,autoSkill:R.autoSkill,
       cover:row(R.cover,7,w=>[n(w.x),n(w.y),w.w,w.h,n(w.hp),w.max,w.temp===true]),
@@ -2330,6 +2337,8 @@ Object.assign(N,{
       s.need!==CHALLENGE_PHASES[s.phase-1]||!Number.isSafeInteger(q.cleared)||q.cleared<0||
       q.cleared>s.phase||q.cleared<Math.max(0,s.phase-1)||q.cleared<(run?.challenge?.cleared??0)||
       (q.cleared===s.phase&&s.kills<s.need)||typeof q.expired!=='boolean'||(q.expired&&s.over!==true)))return;
+    // v10の旧ビルドとも同じ部屋に入れるよう、属性は任意の追加項目で同期する。
+    const bulletElements=row(s.bulletElements,s.bullets.length)&&s.bulletElements.every(e=>e===null||validElement(e))?s.bulletElements:[];
     const priorQ=run?.challenge,priorCoins=run?.coins??0;
     const wasOver=run?.over;this.tick=s.seq;
     if(s.paused&&run?.cardOwner!==s.cardOwner)this.card=null;
@@ -2345,7 +2354,7 @@ Object.assign(N,{
       st:{magMul:s.magMul,rangeAdd:Math.max(0,s.rangeAdd)},
       allies:s.allies.map(([name,owner,x,hp,maxHp,ammo,reload,dead,skin,y,idx,skillCd])=>({c:charOf(name),skin,owner,x,y,idx,skillCd,hp,maxHp,ammo,reloadCd:reload?1:0,dead})),
       enemies:s.enemies.map(([type,x,y,hp,max,r,engaged,element])=>({type,x,y,hp,max,r,engaged,element})),
-      bullets:s.bullets.map(([x,y])=>({x,y})),pops:s.pops.map(([x,y,t,c,life])=>({x,y,t,c,life})),
+      bullets:s.bullets.map(([x,y],i)=>({x,y,element:bulletElements[i]})),pops:s.pops.map(([x,y,t,c,life])=>({x,y,t,c,life})),
       aim:s.focus.map(r=>r?{x:r[0],y:r[1],t:r[2]}:null),controlled:s.control,autoMove:s.autoMove,autoSkill:s.autoSkill,
       cover:s.cover.map(([x,y,w,h,hp,max,temp])=>({x,y,w,h,hp,max,temp})),
       enemyShots:s.enemyShots.map(([x,y,element])=>({x,y,element}))};
