@@ -358,7 +358,7 @@ canvas{touch-action:none}
 .element-fire{color:#ffa087}.element-water{color:#9ee3ff}.element-wood{color:#b7ee9a}
 #battleUnits small[class^="element-"]{font-weight:800;line-height:1.05;margin-top:2px}
 .promo-card{border-color:#8c74ae}
-#promoStatus,.rar-UR{color:#f7c1ff;font-weight:800}
+#promoStatus,.rar-SSR{color:#f7c1ff;font-weight:800}
 #promoOv{z-index:8;justify-content:flex-start;touch-action:pan-y;overscroll-behavior:contain}
 #promoOv .screen-inner{max-width:430px}
 #promoChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
@@ -636,12 +636,13 @@ canvas{touch-action:none}
     <section class="screen-card promo-card" aria-labelledby="promoTitle">
       <h3 id="promoTitle">特別推薦状</h3>
       <p id="promoStatus" role="status"></p>
-      <p class="note">1セーブにつき1枚。初期キャラ1人をURに昇格でき、基礎値はSSR相当になります。凸・専用ピース・スキルはそのままです。</p>
+      <p class="note">1セーブにつき1枚。初期キャラ1人をSSRに昇格できます。SSRは0凸から。専用ピースとスキルは引き継ぎます。</p>
       <button type="button" class="chip" id="promoOpen">使うキャラを選ぶ</button>
     </section>
     <details id="limitMenu">
       <summary id="limitSummary">限界突破（凸）</summary>
-      <div class="note">専用ピース1個で1凸。4凸に達するとR→SR→SSR→URへ一段階昇格します。凸数・ガチャ排出枠は変わりません。攻撃は通常弾1発の基礎値です。</div>
+      <div class="note">専用ピースか推薦生の凸素材1個で1凸。章報酬の素材は、推薦状でSSRにしたキャラ専用です。最大4凸までステータスが上がります。レア度とガチャの排出枠は変わりません。攻撃は通常弾1発の基礎値です。</div>
+      <p class="note" id="storyLimitStock"></p>
       <div id="limitList" aria-label="所持キャラの限界突破"></div>
       <div id="limitResult" class="note" aria-live="polite"></div>
     </details>
@@ -652,10 +653,10 @@ canvas{touch-action:none}
   <div class="screen-inner">
     <header class="screen-header"><button type="button" class="chip" id="promoCancel">戻る</button><h2 id="promoDialogTitle" tabindex="-1">特別推薦状を使う</h2></header>
     <section class="screen-card promo-card">
-      <p class="note">初期キャラを1人選んでください。昇格後は別のキャラに変更できません。</p>
+      <p class="note">初期キャラを1人選んでください。凸は0に戻り、昇格後は変更できません。</p>
       <div id="promoChoices" aria-label="昇格できる初期キャラ"></div>
       <div id="promoPreview" class="info" aria-live="polite">キャラを選ぶと昇格後の効果が見られます。</div>
-      <button type="button" class="btn" id="promoApply" disabled>UR昇格を確定する</button>
+      <button type="button" class="btn" id="promoApply" disabled>SSR昇格を確定する</button>
       <p class="note">ガチャの排出枠はRのままです。被った場合は同じキャラの専用ピースになります。</p>
     </section>
   </div>
@@ -782,7 +783,7 @@ canvas{touch-action:none}
 
 <section id="saveResetOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="saveResetTitle" aria-describedby="saveResetHint">
   <h2 id="saveResetTitle" tabindex="-1">セーブデータを削除しますか？</h2>
-  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、特別推薦状の使用状況、キャンペーン・チャレンジ・アチーブメントの進行と報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
+  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、特別推薦状の使用状況、推薦生の凸素材、キャンペーン・チャレンジ・アチーブメントの進行と報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
   <div class="note">別のタブでもゲームを開いている場合は、先に閉じてください。</div>
   <label for="saveResetInput">確認のため「削除」と入力してください。</label>
   <input id="saveResetInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8">
@@ -930,7 +931,7 @@ function cpuSupport(team){
   // 選んでいない武器種を先に補う。所持やセーブには加えない。
   const used=new Set(team.map(name=>charOf(name).wpn));
   const sorted=[...STARTER.filter(n=>!used.has(charOf(n).wpn)),...STARTER.filter(n=>used.has(charOf(n).wpn))];
-  return sorted.slice(0,3);
+  return sorted.slice(0,Math.max(0,MAX_PARTY-team.length));
 }
 
 // ---- 乱数（シード共有型）----
@@ -952,11 +953,10 @@ const WEAPONS={
 };
 // レアリティ補正（初期能力）
 const RARITY_STATS={
-  R:{atk:1,hp:1},SR:{atk:1.15,hp:1.10},SSR:{atk:1.30,hp:1.20},UR:{atk:1.30,hp:1.20}
+  R:{atk:1,hp:1},SR:{atk:1.15,hp:1.10},SSR:{atk:1.30,hp:1.20}
 };
 const RARITY_UP={R:'SR',SR:'SSR'};
 const SSR_LIMIT_STATS={atk:1.45,hp:1.30};
-const LIMIT_RARITY_UP={R:'SR',SR:'SSR',SSR:'UR'};
 const LIMITED_STAT_BONUS=1.12;
 const WEAPON_HP={HG:40,SMG:32,AR:40,SR:36};
 const HP_CHARACTER_WEIGHT=.25;
@@ -1065,11 +1065,8 @@ const CARDS=[
 // name は旧セーブ・協力通信との互換用キー。表示名だけ元の学園少女に合わせる。
 const STARTER=['レイン','ミナ','ヨル','エマ'];
 function validPromotion(name,list=STARTER){return STARTER.includes(name)&&list.includes(name)?name:null;}
-function growthRarity(c,promoted=false){return promoted&&validPromotion(c.name)?'UR':c.rar;}
-function unitRarity(c,promoted=false,level=0){
-  const base=growthRarity(c,promoted);
-  return validLimit(level)===LIMIT_MAX?(LIMIT_RARITY_UP[base]??base):base;
-}
+function growthRarity(c,promoted=false){return promoted&&validPromotion(c.name)?'SSR':c.rar;}
+const unitRarity=growthRarity;
 function limitedStatScale(c){return c.limited?LIMITED_STAT_BONUS:1;}
 const displayName=c=>SCHOOL_SKINS[c.skin]?.label||c.name;
 const edition=c=>c.limited?'限定':'';
@@ -1115,7 +1112,7 @@ const CAMPAIGN=[
   {"id":"keeper","title":"風車守の小屋","place":"丘の中腹","waves":[12,15,17],"pace":1.13,"hp":1.34,"fast":0.35,"tank":0.2,"color":["#322d51","#4a3a48"],"intro":"丘の中腹で風車守を見つけ、予備の灯具を風車へ運ぶ。","first":[80,12],"repeat":[17,3],"clear":"予備の灯具を手に入れた。"},
   {"id":"ridge","title":"灯具を運ぶ尾根","place":"丘の尾根道","waves":[12,16],"pace":1.11,"hp":1.35,"fast":0.41,"tank":0.15,"color":["#37334f","#513d4a"],"intro":"風の強い尾根道を守り、予備の灯具を風車の修理班に届ける。","first":[86,13],"repeat":[18,3],"clear":"灯具を修理班に渡しました。取り付けを始めるそうです。"},
   {"id":"windmill","title":"丘にともる灯","place":"丘の風車","waves":[13,16,18],"pace":1.11,"hp":1.38,"fast":0.37,"tank":0.2,"color":["#302740","#503448"],"intro":"修理班が新しい灯具を取り付ける間、丘の風車を守る。","first":[95,14],"repeat":[20,4],"clear":"風車に灯りが戻り、帰り道が照らされた。"}
-];
+].map(stage=>({...stage,legacyWaves:stage.waves,waves:stage.waves.map(count=>Math.round(count*1.5))}));
 const CAMPAIGN_CHAPTERS=[
   {id:'chapter-1',name:'第1章',title:'初めての現場実習',caption:'今日の授業は、教室の外で始まります。',alt:'夕暮れの実習地と学園の生徒たち',lastStage:'gate',enemyElementRate:0,boss:'rockTortoise'},
   {id:'chapter-2',name:'第2章',title:'水門の向こう',caption:'雨の運河。向こう岸では、帰りを待つ人がいる。',alt:'雨の運河町と水門、濡れた石畳に映る灯り',lastStage:'ferry',enemyElementRate:.08,boss:'canalCatfish',field:'rain',skins:{fast:'streamLizard',tank:'shellGuard'}},
@@ -1164,7 +1161,20 @@ function readCampaignSave(raw){
 let campaignSave=readCampaignSave(),teacherXP=0;
 const missionCleared=(stage,index)=>index<campaignSave.cleared&&!campaignSave.pending.includes(stage.id);
 let selectedMission=CAMPAIGN[0].id;
-const claimedChapters=new Set(),claimedAchievements=new Set();
+const claimedChapters=new Set(),claimedAchievements=new Set(),claimedLimitChapters=new Set();
+let storyLimitMaterials=0;
+const chapterLimitReward=chapter=>chapter.id==='chapter-3'?2:1;
+function creditChapterMaterials(){
+  const awards=[];
+  for(const chapter of CAMPAIGN_CHAPTERS){
+    const idx=campaignIndex(chapter.lastStage);
+    if(idx<0||!missionCleared(CAMPAIGN[idx],idx)||claimedLimitChapters.has(chapter.id))continue;
+    const amount=chapterLimitReward(chapter);
+    claimedLimitChapters.add(chapter.id);storyLimitMaterials+=amount;
+    awards.push({name:chapter.name,amount});
+  }
+  return awards;
+}
 const ACHIEVEMENTS=[
   {id:'mission-1',title:'初めての実習',count:1,coins:300},
   {id:'mission-5',title:'頼れる実習班',count:5,coins:200},
@@ -1239,9 +1249,9 @@ function creditMission(stage){
   teacherXP+=earnedXP;
   const earnedCoins=first?CAMPAIGN_CLEAR_COINS:0;
   coins+=earnedCoins;
-  const chapterBonuses=creditCompletedChapters();
+  const chapterBonuses=creditCompletedChapters(),materialBonuses=creditChapterMaterials();
   save();
-  return {points,xp,first,coins:earnedCoins,teacherXP:earnedXP,chapterBonuses,previousLevel,teacherLevel:teacherProgress().level};
+  return {points,xp,first,coins:earnedCoins,teacherXP:earnedXP,chapterBonuses,materialBonuses,previousLevel,teacherLevel:teacherProgress().level};
 }
 const CHALLENGE_LEVEL=10, CHALLENGE_PHASES=[8,10,12,14,16,18,20,22,24,27];
 const CHALLENGE_PRIZES=[
@@ -1373,7 +1383,7 @@ function renderCampaign(){
   $('chapterName').textContent=chapter.name;
   $('chapterSubtitle').textContent=chapter.title;
   $('chapterCaption').textContent=chapter.caption;
-  $('chapterBonusInfo').textContent=chapter?`${chapter.name} 初クリア報酬：${numJP(CHAPTER_CLEAR_COINS)}コイン＋先生経験値${numJP(CHAPTER_CLEAR_XP)}`+
+  $('chapterBonusInfo').textContent=chapter?`${chapter.name} 初クリア報酬：${numJP(CHAPTER_CLEAR_COINS)}コイン＋先生経験値${numJP(CHAPTER_CLEAR_XP)}＋推薦生の凸素材${chapterLimitReward(chapter)}個`+
     (claimedChapters.has(chapter.id)?'（受取済み）':''):'';
   const list=$('campaignList');list.replaceChildren();
   for(let i=chapterStart(chapterIndex);i<=campaignIndex(chapter.lastStage);i++){
@@ -1624,17 +1634,20 @@ try{
       if(s.claimedAchievements.includes(a.id))claimedAchievements.add(a.id);
     if(Array.isArray(s.claimedChapters))for(const chapter of CAMPAIGN_CHAPTERS)
       if(s.claimedChapters.includes(chapter.id))claimedChapters.add(chapter.id);
+    storyLimitMaterials=campaignAmount(s.storyLimitMaterials);
+    if(Array.isArray(s.claimedLimitChapters))for(const chapter of CAMPAIGN_CHAPTERS)
+      if(s.claimedLimitChapters.includes(chapter.id))claimedLimitChapters.add(chapter.id);
     selectedMission=CAMPAIGN[Math.min(campaignSave.cleared,CAMPAIGN.length-1)].id;
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
-function save(){try{gameStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity}));}catch(e){}}
-const legacyChapterBonuses=creditCompletedChapters();
-if(rosterMigrated||legacyChapterBonuses.length)save();
+function save(){try{gameStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],storyLimitMaterials,claimedLimitChapters:[...claimedLimitChapters],challenge:challengeSave,promotedStarter,gachaPity}));}catch(e){}}
+const legacyChapterBonuses=creditCompletedChapters(),legacyLimitBonuses=creditChapterMaterials();
+if(rosterMigrated||legacyChapterBonuses.length||legacyLimitBonuses.length)save();
 
 let promoSelection=null;
 function renderPromotion(){
-  $('promoStatus').textContent=promotedStarter?`${displayName(charOf(promotedStarter))}はURに昇格済み`:'所持：1枚（未使用）';
+  $('promoStatus').textContent=promotedStarter?`${displayName(charOf(promotedStarter))}はSSRに昇格済み`:'所持：1枚（未使用）';
   $('promoOpen').hidden=!!promotedStarter;
 }
 function renderPromoPreview(){
@@ -1642,7 +1655,7 @@ function renderPromoPreview(){
   $('promoApply').disabled=!c||!!promotedStarter;
   if(!c){$('promoPreview').textContent='キャラを選ぶと昇格後の効果が見られます。';return;}
   const level=limitLevels[c.name]||0;
-  $('promoPreview').textContent=`${displayName(c)}：${unitRarity(c,false,level)} → UR（${level}凸を引き継ぎ）\n最大HP ${limitHP(c,level)} → ${limitHP(c,level,true)}\n基本攻撃 ${shownAttack(c,level)} → ${shownAttack(c,level,true)}`;
+  $('promoPreview').textContent=`${displayName(c)}：${unitRarity(c,false,level)} → SSR（${level}凸 → 0凸）\n最大HP ${limitHP(c,level)} → ${limitHP(c,0,true)}\n基本攻撃 ${shownAttack(c,level)} → ${shownAttack(c,0,true)}`;
 }
 function openPromotion(){
   if(promotedStarter||run||N.mode||!$('trainingOv').classList.contains('show'))return;
@@ -1671,6 +1684,7 @@ function closePromotion(){
 function applyPromotion(){
   if(promotedStarter||!validPromotion(promoSelection,owned)||!$('promoOv').classList.contains('show')||run||N.mode)return;
   promotedStarter=promoSelection;
+  delete limitLevels[promotedStarter];
   save();closePromotion();renderMenu();
 }
 $('promoOpen').onclick=openPromotion;
@@ -1758,7 +1772,8 @@ function renderMenu(){
 }
 function renderLimits(){
   const list=$('limitList'),rows=[];
-  const ready=id=>(limitPieces[id]||0)>0&&(limitLevels[id]||0)<LIMIT_MAX;
+  $('storyLimitStock').textContent=`推薦生の凸素材：${numJP(storyLimitMaterials)}個（章の初クリア報酬）`;
+  const ready=id=>((limitPieces[id]||0)>0||(id===promotedStarter&&storyLimitMaterials>0))&&(limitLevels[id]||0)<LIMIT_MAX;
   const names=[...owned].sort((a,b)=>Number(ready(b))-Number(ready(a)));
   const count=names.filter(ready).length;
   $('limitSummary').textContent=count?'限界突破（'+count+'人が強化可能）':'限界突破（凸）';
@@ -1772,12 +1787,11 @@ function renderLimits(){
     info.append(stats);
     if(level<LIMIT_MAX){
       const next=document.createElement('small');
-      const nextRar=unitRarity(c,promoted,level+1);
-      next.textContent=`${level+1}凸${nextRar!==rar?'・'+nextRar+'昇格':''}：HP ${limitHP(c,level+1,promoted)}／攻撃 ${shownAttack(c,level+1,promoted)}`;
+      next.textContent=`${level+1}凸：HP ${limitHP(c,level+1,promoted)}／攻撃 ${shownAttack(c,level+1,promoted)}`;
       info.append(next);
     }
     button.className='chip';button.type='button';button.disabled=!ready(id);
-    button.textContent=level>=LIMIT_MAX?'最大':'1段階強化';
+    button.textContent=level>=LIMIT_MAX?'最大':pieces||!storyLimitMaterials||id!==promotedStarter?'1段階強化':'推薦生の素材で強化';
     button.setAttribute('aria-label',fullDisplayName(c)+' '+(level>=LIMIT_MAX?'最大':(level+1)+'凸にする'));
     button.onclick=()=>raiseLimit(id);
     row.append(info,button);rows.push(row);
@@ -1787,12 +1801,13 @@ function renderLimits(){
 function raiseLimit(id){
   if(!$('trainingOv').classList.contains('show')||!owned.includes(id))return false;
   const level=limitLevels[id]||0,pieces=limitPieces[id]||0;
-  if(level>=LIMIT_MAX||pieces<1)return false;
+  if(level>=LIMIT_MAX||(pieces<1&&(id!==promotedStarter||storyLimitMaterials<1)))return false;
   limitLevels[id]=level+1;
-  limitPieces[id]=pieces-1;
+  if(pieces>0)limitPieces[id]=pieces-1;
+  else storyLimitMaterials--;
   save();renderMenu();
-  const c=charOf(id),promo=id===promotedStarter,oldRar=unitRarity(c,promo,level),newRar=unitRarity(c,promo,level+1);
-  $('limitResult').textContent=fullDisplayName(c)+'が'+(level+1)+'凸になりました。'+(oldRar!==newRar?newRar+'に昇格！':'');
+  const c=charOf(id);
+  $('limitResult').textContent=fullDisplayName(c)+'が'+(level+1)+'凸になりました。';
   AUDIO.fx('coin');
   return true;
 }
@@ -2421,7 +2436,7 @@ function makeRun(groups,online=false,stage=null){
   });
   return{
     allies,online,stage,won:false,reward:null,phase:1,need:stage?.waves[0]??12,kills:0,total:0,coins:0,t:0,
-    enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
+    enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,spawned:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
     controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
     autoMove:Array(COOP_SLOTS).fill(false),autoSkill:Array(COOP_SLOTS).fill(false),
     moves:Array(COOP_SLOTS).fill(null),aim:Array(COOP_SLOTS).fill(null),lastPoint:Array(COOP_SLOTS).fill(null),
@@ -2473,7 +2488,7 @@ function renderCards(){
 function chooseCard(id,owner){
   if(!run||!run.paused||run.cardOwner!==owner||!run.cardIds.includes(id)||challengeExpired())return;
   CARDS[id].f(run);run.cardCursor=(owner+1)%COOP_SLOTS;
-  run.phase++;run.kills=0;run.need=(run.challenge?CHALLENGE_PHASES:run.stage?.waves)?.[run.phase-1]??(12+run.phase*3);run.paused=false;
+  run.phase++;run.kills=0;run.spawned=0;run.need=(run.challenge?CHALLENGE_PHASES:run.stage?.waves)?.[run.phase-1]??(12+run.phase*3);run.paused=false;
   save();$('cardOv').classList.remove('show');
   if(run.online)N.snapshot();
 }
@@ -2487,7 +2502,7 @@ function showResult(){
     (q.awards.length?`（フェーズ${q.awards.join('・')}）`:'')+(q.expired?'\n獲得済みの報酬は保存されています。次回は新しい月の挑戦になります。':''):'';
   $('missionOutro').textContent=run.won?(run.stage?.clear||''):'';
   const loot=run.reward;
-  $('overChapterBonus').textContent=(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)}`).join('\n');
+  $('overChapterBonus').textContent=[...(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)}`),...(loot?.materialBonuses||[]).map(b=>`${b.name}：推薦生の凸素材 ＋${b.amount}`)].join('\n');
   $('overTeacher').textContent=loot?`先生経験値 ＋${loot.teacherXP}`+
     (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
   $('overTxt').textContent=q?'':`到達フェーズ ${run.phase}｜撃破数 ${run.total}`+
@@ -2799,7 +2814,8 @@ function update(dt){
   for(let i=0;i<COOP_SLOTS;i++){const f=R.aim[i];if(f&&(f.t-=dt)<=0)R.aim[i]=null;}
   const chapter=campaignChapter(R.stage);
   R.spawnCd-=dt;
-  if(R.spawnCd<=0&&!R.bossStarted){
+  if(R.spawnCd<=0&&!R.bossStarted&&(!R.stage||R.spawned<R.need)){
+    R.spawned++;
     const late=R.challenge?Math.max(0,R.phase-5):0;
     const stage=R.challenge?CHALLENGE_FIELD:R.stage,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
     R.spawnCd=Math.max(.5,((stage?.pace??1.5)-.07*(R.phase-1)-.045*late)/(stage?1+.11*(groupSize-1):1));
@@ -2843,12 +2859,17 @@ function update(dt){
       R.enemyShots.push({x:e.x,y:e.y,vx:dx/len*230,vy:dy/len*230,dmg:e.dmg,element:e.element,life:2});soundEvent(R,'enemy');
     }
     // 射撃時だけ歩みを緩め、壁を越えてゆっくりと迫る。
-    e.y+=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1);
+    if(e.breached)e.y=WALL()-18;
+    else e.y+=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1);
   }
   R.enemies=R.enemies.filter(e=>{
     if(e.boss||e.y<WALL()||e.hp<=0)return true;
     for(const a of alive)damageUnit(a,5,e.element);
-    return false;
+    if(!R.stage)return false;
+    // 有限フェーズで突破した敵も倒せるようにし、突破ダメージは一度だけ。
+    e.breached=true;e.y=WALL()-18;
+    pop(e.x,e.y-20,'防衛線突破','#ff8080');
+    return true;
   });
   advanceEnemyBullets(R,dt);
 
@@ -3424,6 +3445,7 @@ Object.assign(N,{
     const R=run;
     const data={
       t:'snap',id:this.gameId,seq:++this.tick,phase:R.phase,need:R.need,kills:R.kills,total:R.total,coins:R.coins,
+      campaignWaveRules:R.stage?1:undefined,
       over:R.over,won:R.won===true,paused:R.paused,cardOwner:R.cardOwner,cardIds:R.cardIds,magMul:R.st.magMul,rangeAdd:R.st.rangeAdd,
       allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10),a.promoted===true]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged,e.element??null]),
@@ -3466,17 +3488,20 @@ Object.assign(N,{
       (q.cleared===s.phase&&s.kills<s.need)||typeof q.expired!=='boolean'||(q.expired&&s.over!==true)))return;
     // v10の旧ビルドとも同じ部屋に入れるよう、属性は任意の追加項目で同期する。
     const bulletElements=row(s.bulletElements,s.bullets.length)&&s.bulletElements.every(e=>e===null||validElement(e))?s.bulletElements:[];
+    // 旧ホストと同じ部屋に入った場合は、その部屋の従来の撃破目標に従う。
+    const stage=campaignStage(this.mission);
+    const waves=s.campaignWaveRules===1?stage?.waves:stage?.legacyWaves;
+    if(stage&&(!Number.isInteger(s.phase)||s.phase<1||s.phase>waves.length||s.need!==waves[s.phase-1]))return;
     const priorQ=run?.challenge,priorCoins=run?.coins??0;
     const wasOver=run?.over;this.tick=s.seq;
     if(s.paused&&run?.cardOwner!==s.cardOwner)this.card=null;
     // 旧ホストが送る撃破コインは受け取らない。チャレンジ報酬は各自のセーブに対して付与する。
-    const stage=campaignStage(this.mission);
     // 旧ゲストには通常の tank として表示される。新ゲストは別スプライトと予兆を描画する。
     const configuredBoss=stageBoss(stage);
     const bossIndex=configuredBoss&&Number.isInteger(s.bossIndex)&&s.bossIndex>=0&&s.bossIndex<s.enemies.length&&
       s.enemies[s.bossIndex][0]==='tank'&&s.enemies[s.bossIndex][7]===(configuredBoss.element??null)?s.bossIndex:-1;
     const won=s.over===true&&s.won===true&&(q?q.cleared===CHALLENGE_PHASES.length&&!q.expired:
-      !!stage&&s.phase===stage.waves.length&&s.kills>=stage.waves.at(-1));
+      !!stage&&s.phase===waves.length&&s.kills>=waves.at(-1));
     if(won&&stage&&!this.missionAward)this.missionAward=creditMission(stage);
     run={online:true,stage,won,reward:this.missionAward,phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
       cardOwner:s.cardOwner,cardIds:arr(s.cardIds,3,i=>Number.isInteger(i)&&CARDS[i])?s.cardIds:[],
@@ -3579,7 +3604,7 @@ function updateHUD(){
       button.className='chip'+(b===a?' sel':'');button.textContent=displayName(b.c);button.type='button';
       button.title=fullDisplayName(b.c)+' '+b.rar+(b.level?' '+b.level+'凸':'');
       button.setAttribute('aria-label',button.title+' '+elementLabel(b.c)+'属性');
-      if(b.rar==='UR')button.classList.add('rar-UR');
+      if(b.rar==='SSR')button.classList.add('rar-SSR');
       const mark=document.createElement('small');mark.className='element-'+b.c.element;mark.textContent=elementLabel(b.c);button.appendChild(mark);
       button.onclick=()=>{dragControl=aimControl=pendingMove=null;sendControl('select',{idx:b.idx});};
       box.appendChild(button);
