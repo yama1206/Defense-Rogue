@@ -550,7 +550,7 @@ canvas{touch-action:none}
     <div class="recruit-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="recruit-beam" aria-hidden="true"></div>
     <div class="recruit-dash" id="gachaFxDash" aria-hidden="true" hidden><img id="gachaFxMini" alt=""></div>
-    <header class="recruit-header"><h2 id="gachaFxHeading">入隊スキャン</h2><button class="chip" type="button" id="gachaFxSkip">演出をスキップ</button><span id="gachaFxCount" aria-live="polite" hidden></span></header>
+    <header class="recruit-header"><h2 id="gachaFxHeading" tabindex="-1">入隊スキャン</h2><button class="chip" type="button" id="gachaFxSkip">演出をスキップ</button><span id="gachaFxCount" aria-live="polite" hidden></span></header>
     <div class="recruit-center" aria-live="polite" aria-atomic="true">
       <div id="gachaFxScanning">候補生のデータを照合中</div>
       <div class="recruit-card-light" aria-hidden="true"></div>
@@ -1641,7 +1641,7 @@ function openRecruit(){
     advanceRecruit(data,'scan',1450,()=>verifyRecruit(data));
   }
 }
-function revealRecruit(){
+function revealRecruit(skip=false){
   if(!recruit||recruit.revealed)return;
   clearTimeout(recruit.timer);recruit.revealed=true;clearRecruitCameo();
   recruit.resultIndex=0;recruit.showingList=false;
@@ -1649,7 +1649,9 @@ function revealRecruit(){
   $('gachaFxScanning').hidden=true;$('gachaFxSkip').hidden=true;
   $('gachaFxBrowse').hidden=!batch;$('gachaFxDone').hidden=batch;
   $('gachaFxCount').hidden=!batch;
-  openRecruitCard();
+  if(skip&&batch){recruit.resultIndex=-1;skipRecruitResults();return;}
+  if(skip&&recruit.c.rar!=='SSR')showRecruitEntry(recruit.results[0]);
+  else openRecruitCard();
   if(batch)return;
   const {c,msg}=recruit;
   const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
@@ -1671,10 +1673,11 @@ function openRecruitCard(){
   frame.dataset.step='opening';frame.dataset.light=tone;frame.dataset.rarity='R';frame.dataset.cue='';
   $('gachaFxQuote').hidden=true;$('gachaFxUnveil').hidden=true;
   $('gachaFxReveal').hidden=true;$('gachaFxDone').hidden=true;
-  $('gachaFxBrowse').hidden=false;$('gachaFxList').hidden=!batch;
+  const ssr=entry.c.rar==='SSR';
+  $('gachaFxBrowse').hidden=ssr;$('gachaFxList').hidden=!batch||ssr;
   if(batch)$('gachaFxCount').textContent=`${i+1} / ${data.results.length}`;
-  $('gachaFxNext').hidden=false;$('gachaFxNext').textContent='スキップ';
-  $('gachaFxNext').focus?.({preventScroll:true});
+  $('gachaFxNext').hidden=ssr;$('gachaFxNext').textContent='スキップ';
+  $(ssr?'gachaFxHeading':'gachaFxNext').focus?.({preventScroll:true});
   data.timer=setTimeout(()=>{
     if(recruit===data&&data.opening&&!data.showingList&&data.resultIndex===i)finishCardLight();
   },CARD_LIGHTS[tone].ms);
@@ -1699,7 +1702,7 @@ function showRecruitEntry(entry){
   frame.dataset.rarity=c.rar;frame.dataset.cue=c.limited?'pickup':'ssr';
   frame.dataset.step='quote';
   $('gachaFxReveal').hidden=true;$('gachaFxDone').hidden=true;
-  $('gachaFxBrowse').hidden=false;$('gachaFxNext').hidden=true;$('gachaFxList').hidden=!batch;
+  $('gachaFxBrowse').hidden=false;$('gachaFxNext').hidden=true;$('gachaFxList').hidden=true;
   if(batch)$('gachaFxCount').textContent=`${recruit.resultIndex+1} / ${recruit.results.length}`;
   $('gachaFxQuoteLine').textContent='「'+quote+'」';
   $('gachaFxQuote').hidden=false;$('gachaFxUnveil').hidden=false;
@@ -1750,16 +1753,33 @@ function showRecruitCard(entry){
   $('gachaFxReveal').hidden=false;
   if(batch){
     $('gachaFxCount').textContent=`${recruit.resultIndex+1} / ${recruit.results.length}`;
-    const last=recruit.resultIndex+1===recruit.results.length;
+    const last=recruit.ssrOnly?nextSSR(recruit.resultIndex+1)===-1:recruit.resultIndex+1===recruit.results.length;
     $('gachaFxNext').textContent=last?'結果一覧へ':'次の結果';
-    $('gachaFxList').hidden=last;
+    $('gachaFxList').hidden=last||!!recruit.ssrOnly;
     $('gachaFxNext').focus?.();
   }else $('gachaFxDone').focus?.();
   AUDIO.fx('recruit'+c.rar);
 }
+function nextSSR(start){
+  return recruit.results.findIndex((entry,i)=>i>=start&&entry.c.rar==='SSR');
+}
+function skipRecruitResults(){
+  if(!recruit?.revealed||recruit.showingList||recruit.inQuote||recruit.results.length!==10)return;
+  const pending=recruit.results[recruit.resultIndex];
+  if(recruit.opening&&pending?.c.rar==='SSR')return;
+  clearTimeout(recruit.timer);
+  recruit.opening=false;recruit.ssrOnly=true;
+  const next=nextSSR(recruit.resultIndex+1);
+  if(next===-1){showRecruitList();return;}
+  recruit.resultIndex=next;openRecruitCard();
+}
 function nextRecruitResult(){
-  if(recruit?.opening){finishCardLight();return;}
+  if(recruit?.opening){
+    if(recruit.results[recruit.resultIndex].c.rar!=='SSR')finishCardLight();
+    return;
+  }
   if(!recruit?.revealed||recruit.inQuote||recruit.showingList||recruit.results.length!==10)return;
+  if(recruit.ssrOnly){skipRecruitResults();return;}
   const next=recruit.resultIndex+1;
   if(next===recruit.results.length){showRecruitList();return;}
   recruit.resultIndex=next;openRecruitCard();
@@ -1795,18 +1815,26 @@ function closeRecruit(){
   $('gachaFxFrame').dataset.step='';
   renderMenu();(btn.disabled?$('gachaBack'):btn).focus?.();
 }
-$('gachaFxSkip').onclick=revealRecruit;
+$('gachaFxSkip').onclick=()=>revealRecruit(true);
 $('gachaFxDone').onclick=closeRecruit;
 $('gachaFxNext').onclick=nextRecruitResult;
-$('gachaFxList').onclick=showRecruitList;
+$('gachaFxList').onclick=skipRecruitResults;
 $('gachaFxUnveil').onclick=unveilRecruitCard;
 addEventListener('keydown',e=>{
   if(!recruit)return;
-  if(e.key==='Escape'){e.preventDefault();if(!recruit.revealed)revealRecruit();else if(recruit.opening)finishCardLight();else if(recruit.inQuote)unveilRecruitCard();else if(recruit.results.length===10&&!recruit.showingList)showRecruitList();else closeRecruit();}
+  if(e.key==='Escape'){
+    e.preventDefault();
+    if(!recruit.revealed)revealRecruit(true);
+    else if(recruit.opening&&recruit.results.length===1)nextRecruitResult();
+    else if(recruit.inQuote)unveilRecruitCard();
+    else if(recruit.results.length===10&&!recruit.showingList)skipRecruitResults();
+    else closeRecruit();
+  }
   if(e.key==='Tab'){
     e.preventDefault();
-    const targets=!recruit.revealed?['gachaFxSkip']:recruit.opening?(recruit.results.length===10?['gachaFxNext','gachaFxList']:['gachaFxNext']):recruit.inQuote?(recruit.results.length===10?['gachaFxUnveil','gachaFxList']:['gachaFxUnveil']):recruit.results.length!==10?['gachaFxDone']:
-      recruit.showingList?['gachaFxBatch','gachaFxDone']:$('gachaFxList').hidden?['gachaFxNext']:['gachaFxNext','gachaFxList'];
+    const targets=!recruit.revealed?['gachaFxSkip']:recruit.showingList?['gachaFxBatch','gachaFxDone']:
+      ['gachaFxUnveil','gachaFxNext','gachaFxList','gachaFxDone'].filter(id=>!$(id).hidden);
+    if(!targets.length)return;
     const index=targets.findIndex(id=>$(id)===document.activeElement);
     $(targets[index<0?(e.shiftKey?targets.length-1:0):(index+(e.shiftKey?-1:1)+targets.length)%targets.length]).focus?.();
   }
