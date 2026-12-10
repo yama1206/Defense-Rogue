@@ -104,6 +104,7 @@ canvas{touch-action:none}
   <div class="note">上をタップ・長押しで手動射撃、離すと自動射撃。下をスワイプで移動。敵にダメージを与えると固有スキルがたまります。</div>
   <button class="btn" id="pullBtn">ガチャ（100コイン）</button>
   <div class="note" id="gachaOdds"></div>
+  <div class="note">重複：専用ピース＋1。SR・SSRの重複は100コインも返還。</div>
   <div id="gachaRes" class="info"></div>
   <input id="roomIn" placeholder="ルームコード（任意）" maxlength="16">
   <div class="note">ソロのルームコードは、敵の出現やカード候補の再現に使います。</div>
@@ -305,7 +306,7 @@ function renderMenu(){
   const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c);return `${fullDisplayName(c)}〔${w.name}／${limitLevels[n]||0}凸〕
   技：${c.active.name}（${c.active.desc}）／常時：${passiveText(c)}`;});
   $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
-  $('pullBtn').disabled=coins<100;
+  $('pullBtn').disabled=coins<GACHA_COST;
   $('startBtn').disabled=party.length===0;
   renderLimits();
 }
@@ -349,7 +350,7 @@ function toggleParty(n){
   }
   save();renderMenu();
 }
-const GACHA_SSR_PERCENT=5,GACHA_SR_PERCENT=25;
+const GACHA_COST=100,GACHA_SSR_PERCENT=5,GACHA_SR_PERCENT=25;
 const GACHA_POOLS=Object.fromEntries(['SSR','SR','R'].map(rar=>[rar,CHARS.filter(c=>c.rar===rar)]));
 $('gachaOdds').textContent=`排出率：SSR ${GACHA_SSR_PERCENT}％／SR ${GACHA_SR_PERCENT}％／R ${100-GACHA_SSR_PERCENT-GACHA_SR_PERCENT}％`;
 function rollGacha(tierRoll=Math.random(),charRoll=Math.random()){
@@ -358,14 +359,16 @@ function rollGacha(tierRoll=Math.random(),charRoll=Math.random()){
   return pool[Math.floor(charRoll*pool.length)]||null;
 }
 function pull(){
-  if(coins<100)return;
+  if(coins<GACHA_COST)return;
   const c=rollGacha();
   if(!c)return;
-  coins-=100;
+  coins-=GACHA_COST;
   let msg;
   if(owned.includes(c.name)){
-    coins+=30;limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,(limitPieces[c.name]||0)+1);
-    msg='重複：専用ピース＋1／30コイン';
+    limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,(limitPieces[c.name]||0)+1);
+    const refund=c.rar==='SR'||c.rar==='SSR'?GACHA_COST:0;
+    coins+=refund;
+    msg='重複：専用ピース＋1'+(refund?'／'+refund+'コイン返還':'');
   }
   else{owned.push(c.name);msg='新キャラ獲得！（タップで出撃メンバーに追加できます）';}
   const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
