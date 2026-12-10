@@ -198,7 +198,7 @@ canvas{touch-action:none}
     </header>
     <div class="screen-card">
       <h3>所持キャラ</h3>
-      <p class="note">タップで出撃メンバーを入れ替えます。最大3体。</p>
+      <p class="note">タップで出撃メンバーを選びます。最大4体。</p>
       <div id="ownList" class="list"></div>
       <div id="charInfo" class="info"></div>
     </div>
@@ -330,7 +330,7 @@ resize();
 const TY=()=>H-112, WALL=()=>H-65, zoneTop=()=>Math.min(TY()-64,Math.max(H*.52,H-275));
 const SPACING=90;   // 味方の初期配置の間隔
 const ENGAGE=170;   // 敵が味方の上で足止めされる距離
-const MAX_PARTY=3, COOP_SLOTS=4, CPU_OWNER=-1;
+const MAX_PARTY=4, COOP_SLOTS=4, CPU_OWNER=-1;
 const PLAYER_COLORS=['#fff3b0','#86e4ff','#9bea8e','#f9a4df'];
 function spacingFor(n){return Math.min(90,(W-60)/Math.max(1,n-1));}
 function cpuSupport(team){
@@ -1381,7 +1381,7 @@ function draw(){
 }
 
 // ---- 最大4人協力 / PeerJS ----
-const DD_NET='defense-rogue-v6-';
+const DD_NET='defense-rogue-v7-';
 const DD_CODE=/^[0-9]{8}$/;
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 function netStorage(k,value){
