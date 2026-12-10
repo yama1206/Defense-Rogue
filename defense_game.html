@@ -402,6 +402,89 @@ canvas{touch-action:none}
  .title-scene::after{background:linear-gradient(0deg,#0a2030ee,transparent 18%,transparent 69%,#10274052 85%,#10274072)}
  #enterAcademy{pointer-events:auto}
 }
+/* The academy directory: title art is shared, so the menu adds no bitmap download. */
+#menuOv.campus-home{
+  background:radial-gradient(ellipse at 80% -20%,#426166 0%,transparent 55%),linear-gradient(148deg,#172f36 0%,#10242b 46%,#0c1b23 100%);
+  color:#f9f1db;overscroll-behavior:contain;
+}
+#menuOv .home-inner{width:min(100%,1030px);gap:12px}
+.campus-mast{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:2px 0 10px;border-bottom:1px solid #ccaf7752}
+.campus-brand{display:flex;align-items:center;gap:8px;min-width:0}
+.campus-crest{width:42px;height:44px;flex:none}
+.campus-crest svg,.campus-id-emblem svg{display:block;width:100%;height:100%}
+.campus-kicker{font-size:10px;font-weight:750;letter-spacing:.12em;color:#d7c491}
+#menuOv #homeTitle{font-size:clamp(25px,6vw,37px);letter-spacing:.06em;line-height:1.12;margin:4px 0 0}
+.campus-wallet{display:flex;align-items:center;gap:6px;padding:6px 9px;flex:none;max-width:46%;color:#ffe2a2;background:#19282a;border:1px solid #cda96666;border-radius:8px}
+.campus-wallet svg{width:20px;height:20px;flex:none}
+.campus-wallet span{min-width:0;display:grid;gap:2px}
+.campus-wallet small{font-size:10px;color:#e2d5b5}
+#coinTxt{font-size:14px;font-variant-numeric:tabular-nums;line-height:1.08;overflow-wrap:anywhere}
+.campus-layout,.campus-directory,.campus-side{display:grid;gap:10px;min-width:0}
+#menuOv .home-nav{gap:8px;margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+#menuOv .home-nav .btn{font-family:inherit;touch-action:manipulation;text-align:left;position:relative;overflow:hidden;min-width:0;isolation:isolate}
+#menuOv .home-nav .btn:focus-visible{outline:2px solid #fff1bf;outline-offset:2px}
+#menuOv .home-nav .btn:active{transform:translateY(1px)}
+#menuOv .home-nav .home-primary{
+  display:flex;align-items:flex-end;justify-content:space-between;grid-column:1/-1;min-height:clamp(125px,21vw,226px);
+  padding:14px;border:1px solid #edcf8dbf;box-shadow:inset 0 0 0 3px #f6dca42c,0 12px 30px #07111555;
+  background:#26404a;color:#fff4d7;border-radius:13px;text-shadow:0 2px 5px #0a161c;
+}
+#campusBanner{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+#menuOv .home-primary::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(0deg,#0e232bee,transparent 76%),linear-gradient(90deg,#0b202bd9,transparent 82%)}
+.campus-primary-copy{display:grid;gap:4px}
+.campus-primary-copy .campus-stop-place{color:#ffe0a0}
+#menuOv .campus-primary-copy strong{font-size:clamp(20px,5vw,34px);line-height:1.06;letter-spacing:.035em}
+#menuOv .campus-primary-copy small{font-size:11px;color:#f4e9d3}
+.campus-primary-arrow{width:35px;height:35px;flex:none;display:grid;place-items:center;border:1px solid #f8dfa799;border-radius:50%;background:#1a2832a3;color:#ffdf9c}
+.campus-primary-arrow svg{width:20px;height:20px}
+#menuOv .campus-stop{
+  display:flex;align-items:center;gap:8px;min-height:68px;padding:8px;border:1px solid #677a7e;border-color:color-mix(in srgb,var(--accent) 48%,#26353a);border-radius:10px;
+  color:#f6efdb;background:#1b3139;background:linear-gradient(132deg,color-mix(in srgb,var(--accent) 15%,#1a2b33),#14262e 76%);box-shadow:inset 0 0 0 2px #ffffff06;
+}
+#menuOv .campus-stop:hover{border-color:var(--accent)}
+.campus-coop{--accent:#99d8d0}.campus-training{--accent:#b7dd94}.campus-gacha{--accent:#f7c995}.campus-challenge{--accent:#d5bded}.campus-settings{--accent:#bfd0da}
+.campus-icon{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:8px;border:1px solid #738892;border-color:color-mix(in srgb,var(--accent) 48%,transparent);background:#0f20279e;color:var(--accent)}
+.campus-icon svg{width:22px;height:22px}
+.campus-stop-copy{min-width:0;display:grid;gap:3px}
+.campus-stop-place{color:var(--accent,#e0c38b);font-size:10px;font-weight:800;line-height:1.15;letter-spacing:.06em}
+#menuOv .campus-stop strong{font-size:clamp(12px,3.6vw,17px);line-height:1.08;overflow-wrap:anywhere}
+#menuOv .campus-stop small{font-size:10px;line-height:1.2;color:#d1dedc}
+#menuOv #challengeBtn[data-locked="true"] small{color:#e0cbec}
+#menuOv #settingsBtn{grid-column:1/-1}
+.campus-id,.campus-home .home-party{
+  min-width:0;text-align:left;padding:11px 12px;border:1px solid #cbad6955;border-radius:10px;background:linear-gradient(120deg,#203a3ddd,#192c33);box-shadow:inset 0 0 0 2px #efce8811;
+}
+.campus-id{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px}
+.campus-id-emblem{width:45px;height:46px;opacity:.85}
+#menuOv .teacher-profile{width:100%;margin:0;line-height:1.14;gap:5px}
+#menuOv .teacher-profile progress{accent-color:#b1d0b1;background:#101e26}
+#menuOv .teacher-profile progress::-webkit-progress-bar{background:#101e26}
+#menuOv .teacher-profile progress::-webkit-progress-value{background:#a3d0ad}
+.campus-home .home-party{display:grid;justify-items:start;gap:6px}
+#campusParty{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:min(100%,260px)}
+.campus-member{border:1px solid var(--unit-border,#b29f7694);display:grid;place-items:center;min-width:0;height:38px;border-radius:7px;overflow:hidden;background:#152934}
+.campus-member[data-element="fire"]{--unit-border:#db887c}.campus-member[data-element="water"]{--unit-border:#7db5d1}.campus-member[data-element="wood"]{--unit-border:#9ac38c}
+.campus-member img{width:100%;height:36px;object-fit:contain}
+.campus-member.vacancy{border-style:dashed;color:#a2aeaa;font-size:16px}
+#menuOv #homeParty{font-size:12px}
+#menuOv #homePartyNames{font-size:10px;line-height:1.27;color:#d4e0de}
+@media(max-width:370px){#menuOv .campus-stop{gap:5px;padding-inline:6px}.campus-icon{width:27px;height:27px}.campus-icon svg{width:18px;height:18px}}
+@media(min-width:420px) and (max-width:719px){.campus-side{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+@media(min-width:720px){
+  #menuOv .home-inner{gap:16px}
+  .campus-layout{grid-template-columns:minmax(0,2.6fr) minmax(192px,1fr);align-items:start;gap:13px}
+  #menuOv .home-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #menuOv #settingsBtn{grid-column:auto}
+  .campus-crest{width:52px;height:54px}
+  #menuOv .campus-stop{min-height:84px;padding-inline:10px}
+  .campus-id,.campus-home .home-party{padding:14px}
+}
+@media(min-width:650px) and (max-height:450px){
+  #menuOv .home-inner{gap:8px}
+  #menuOv .home-nav .home-primary{min-height:98px}
+  .campus-mast{padding-bottom:5px}
+  #menuOv .campus-stop{min-height:55px}
+}
 </style>
 </head>
 <body>
@@ -435,30 +518,75 @@ canvas{touch-action:none}
     <button type="button" id="enterAcademy"><span>学園へ向かう</span><span aria-hidden="true">›</span></button>
   </div>
 </section>
-<section id="menuOv" class="ov app-screen" aria-labelledby="homeTitle">
+<section id="menuOv" class="ov app-screen campus-home" aria-labelledby="homeTitle">
   <div class="screen-inner home-inner">
-    <header class="home-head">
-      <p class="section-kicker">学園メニュー</p>
-      <h2 id="homeTitle" tabindex="-1">迎撃学園</h2>
-      <p id="coinTxt" class="home-coins"></p>
-      <div class="teacher-profile">
-        <strong id="teacherLevel"></strong>
-        <progress id="teacherProgress" aria-label="次の先生レベルまでの経験値" value="0" max="100"></progress>
-        <small id="teacherXPText"></small>
+    <header class="campus-mast">
+      <div class="campus-brand">
+        <span class="campus-crest"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path d="M32 4 50 12v20c0 11-6 20-18 28C20 52 14 43 14 32V12Z" fill="#152b37" stroke="#dbbe7d" stroke-width="2"/>
+<path d="M32 8 46 15v17c0 9-5 17-14 24-9-7-14-15-14-24V15Z" fill="none" stroke="#e5c88c" stroke-opacity=".46"/>
+<path d="M31 28c-9 0-11-8-6-10 3-1 5 1 7 4 2-3 5-5 7-4 5 2 3 10-6 10m3 3c8-6 14 2 9 5-2 1-4 1-7 0 1 4 0 6-2 7-5 2-8-4-5-10m-2 0c3 6 0 12-5 10-2-1-3-3-2-7-3 1-5 1-7 0-5-3 1-11 9-5" fill="#7fbfb0"/>
+<circle cx="32" cy="30" r="2.2" fill="#e8cb8d"/><path d="m32 47 2 3-2 3-2-3Z" fill="#e8cb8d"/>
+</svg></span>
+        <div><p class="campus-kicker">学園メニュー</p><h2 id="homeTitle" tabindex="-1">迎撃学園</h2></div>
       </div>
+      <div class="campus-wallet"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="m12 7 3.5 5-3.5 5-3.5-5Z"/></svg><span><small>所持コイン</small><strong id="coinTxt"></strong></span></div>
     </header>
-    <section class="screen-card home-party" aria-label="出撃メンバー">
-      <strong id="homeParty"></strong>
-      <p id="homePartyNames"></p>
-    </section>
-    <nav class="home-nav" aria-label="メインメニュー">
-      <button class="btn home-primary" id="campaignBtn"><strong>キャンペーン</strong><small>1人・協力で物語を進める</small></button>
-      <button class="btn" id="coopBtn"><strong>協力プレイ</strong><small>最大4人</small></button>
-      <button class="btn" id="trainingBtn"><strong>編成・育成</strong><small>所持キャラと限界突破</small></button>
-      <button class="btn" id="gachaBtn"><strong>ガチャ</strong><small>キャラを迎える</small></button>
-      <button class="btn" id="challengeBtn"><strong>チャレンジ</strong><small id="challengeHomeHint">先生Lv.10で解放</small></button>
-      <button class="btn" id="settingsBtn"><strong>設定</strong><small>音量・操作ガイド・セーブ</small></button>
-    </nav>
+    <div class="campus-layout">
+      <main class="campus-directory" aria-label="学園案内">
+        <nav class="home-nav" aria-label="メインメニュー">
+          <button class="btn home-primary" type="button" id="campaignBtn">
+            <img id="campusBanner" alt="" decoding="async">
+            <span class="campus-primary-copy">
+              <span class="campus-stop-place">実習掲示板</span><strong>キャンペーン</strong>
+              <small>ソロ・協力で物語を進める</small>
+            </span>
+            <span class="campus-primary-arrow"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </button>
+      <button class="btn campus-stop campus-coop" type="button" id="coopBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="2.8"/><path d="M3 20v-2a5.5 5.5 0 0 1 5.5-5.5h1A5.5 5.5 0 0 1 15 18v2m2-15a2.8 2.8 0 0 1 0 5.6m.5 2a5 5 0 0 1 3.5 4.9V20"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">集合広場</span><strong>協力プレイ</strong><small>最大4人で集合</small></span>
+      </button>
+      <button class="btn campus-stop campus-training" type="button" id="trainingBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h6c1.1 0 2 .9 2 2v13c0-1.2-1-2-2-2H4ZM20 5.5h-6c-1.1 0-2 .9-2 2v13c0-1.2 1-2 2-2h6ZM7 9h2m-2 3h2m6-3h2m-2 3h2"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">教室</span><strong>編成・育成</strong><small>出撃準備と限界突破</small></span>
+      </button>
+      <button class="btn campus-stop campus-gacha" type="button" id="gachaBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6m-15 9 4-4m10 4-4-4m1-9v3m-1.5-1.5h3"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">入学受付</span><strong>ガチャ</strong><small>新しい仲間を迎える</small></span>
+      </button>
+      <button class="btn campus-stop campus-challenge" type="button" id="challengeBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20V4h10v16M10 4v3h4V4m-4 8h4m-4 4h4M4 8h3m10 0h3"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">特別演習場</span><strong>チャレンジ</strong><small id="challengeHomeHint">先生Lv.10で解放</small></span>
+      </button>
+      <button class="btn campus-stop campus-settings" type="button" id="settingsBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v5m0 4v7m5-16v9m0 4v3m5-16v3m0 4v9"/><circle cx="7" cy="11" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="17" cy="9" r="2"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">職員室</span><strong>設定</strong><small>音量・操作・セーブ</small></span>
+      </button>
+        </nav>
+      </main>
+      <aside class="campus-side" aria-label="先生と出撃班">
+        <section class="campus-id" aria-label="先生の身分証">
+          <div class="campus-id-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path d="M32 4 50 12v20c0 11-6 20-18 28C20 52 14 43 14 32V12Z" fill="#152b37" stroke="#dbbe7d" stroke-width="2"/>
+<path d="M32 8 46 15v17c0 9-5 17-14 24-9-7-14-15-14-24V15Z" fill="none" stroke="#e5c88c" stroke-opacity=".46"/>
+<path d="M31 28c-9 0-11-8-6-10 3-1 5 1 7 4 2-3 5-5 7-4 5 2 3 10-6 10m3 3c8-6 14 2 9 5-2 1-4 1-7 0 1 4 0 6-2 7-5 2-8-4-5-10m-2 0c3 6 0 12-5 10-2-1-3-3-2-7-3 1-5 1-7 0-5-3 1-11 9-5" fill="#7fbfb0"/>
+<circle cx="32" cy="30" r="2.2" fill="#e8cb8d"/><path d="m32 47 2 3-2 3-2-3Z" fill="#e8cb8d"/>
+</svg></div>
+          <div class="teacher-profile">
+            <p class="campus-kicker">先生の身分証</p>
+            <strong id="teacherLevel"></strong>
+            <progress id="teacherProgress" aria-label="次の先生レベルまでの経験値" value="0" max="100"></progress>
+            <small id="teacherXPText"></small>
+          </div>
+        </section>
+        <section class="home-party" aria-label="出撃メンバー">
+          <strong id="homeParty"></strong>
+          <div id="campusParty" aria-hidden="true"></div>
+          <p id="homePartyNames"></p>
+        </section>
+      </aside>
+    </div>
   </div>
 </section>
 
@@ -1387,8 +1515,10 @@ addEventListener('keydown',e=>{
 function renderMenu(){
   renderPromotion();
   renderTeacher();
-  $('challengeHomeHint').textContent=teacherProgress().level>=CHALLENGE_LEVEL?'月替わりの段階報酬':'先生Lv.10で解放';
-  $('coinTxt').textContent=`所持コイン：${coins} 🪙`;
+  const challengeUnlocked=teacherProgress().level>=CHALLENGE_LEVEL;
+  $('challengeHomeHint').textContent=challengeUnlocked?'月替わりの段階報酬':'先生Lv.10で解放';
+  $('challengeBtn').dataset.locked=String(!challengeUnlocked);
+  $('coinTxt').textContent=numJP(coins);
   $('gachaCoins').textContent=`所持コイン：${GACHA_PREVIEW?coins.toLocaleString('ja-JP'):coins}`;
   if(GACHA_PREVIEW){
     const note=$('gachaPreviewNote'),ended=previewEnded();
@@ -1397,6 +1527,20 @@ function renderMenu(){
   }
   $('homeParty').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}`;
   $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
+  const figures=$('campusParty'),key=JSON.stringify(party);
+  if(figures.dataset.members!==key){
+    figures.dataset.members=key;
+    const slots=Array.from({length:MAX_PARTY},(_,i)=>{
+      const slot=document.createElement('span'),c=charOf(party[i]);
+      slot.className='campus-member'+(c?'':' vacancy');slot.dataset.element=c?.element??'';
+      if(c){const im=skinThumb(c.skin);im.alt='';slot.appendChild(im);}
+      else slot.textContent='＋';
+      return slot;
+    });
+    figures.replaceChildren(...slots);
+  }
+  const art=$('campusBanner'),source=$('titleArt').getAttribute('src');
+  if(source&&!art.getAttribute('src'))art.setAttribute('src',source);
   if(rosterMigrated){
     $('rosterMigration').hidden=false;
     $('rosterMigration').textContent='旧ガチャ版は統合しました。凸・ピースは引き継ぎ、旧SSRは同じ武器種の新SSRに移行しています。';
