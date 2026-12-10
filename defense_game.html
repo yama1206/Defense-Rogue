@@ -93,12 +93,74 @@ canvas{touch-action:none}
 #saveResetConfirm{background:#9e2f43;border-color:#f48093}
 #saveResetError:not(:empty){color:#ffb1bd}
 #saveResetOpen{margin-top:4px}
+/* One scrolling surface per menu; no shrinking or nested crop of the roster. */
+.app-screen,#saveResetOv{
+  align-items:center;justify-content:flex-start;overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;
+  padding:calc(12px + env(safe-area-inset-top,0px))
+    calc(12px + env(safe-area-inset-right,0px))
+    calc(16px + env(safe-area-inset-bottom,0px))
+    calc(12px + env(safe-area-inset-left,0px));
+}
+#menuOv,#saveResetOv{justify-content:flex-start}
+.app-screen>*,#saveResetOv>*{flex:0 0 auto;max-width:100%}
+.screen-inner{width:min(100%,520px);display:grid;gap:12px;align-content:start}
+.screen-inner p{margin:0}
+.screen-inner h2,.screen-inner h3{overflow-wrap:anywhere}
+.screen-inner h3{font-size:15px}
+.screen-header{
+  display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+  min-height:48px;text-align:left;border-bottom:1px solid #2e4162;padding-bottom:7px;
+}
+.screen-header .chip,.settings-save .chip{min-height:44px;padding:6px 12px}
+.screen-card{
+  width:100%;min-width:0;display:grid;gap:9px;justify-items:start;
+  border:1px solid #31466c;border-radius:12px;background:#14223a;padding:12px;text-align:left;
+}
+.screen-card .note,.screen-card .info{max-width:none}
+.home-head{padding:6px 0 4px;text-align:center}
+.home-head h2{font-size:clamp(19px,5.5vw,24px);margin:3px 0 6px}
+.section-kicker{font-size:10px;letter-spacing:.18em;color:#9bb7da;font-weight:700}
+.home-coins{font-size:13px;color:#e1edff}
+.home-party{justify-items:center;text-align:center;gap:4px}
+#homeParty{font-size:13px;color:#f1d887}
+#homePartyNames{font-size:12px;color:#cbd9f0;overflow-wrap:anywhere}
+.home-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.home-nav .btn{min-width:0;min-height:54px;display:grid;align-content:center;gap:3px;padding:7px 8px}
+.home-nav strong{font-size:14px}
+.home-nav small{color:#d3e2fa;font-size:10px;font-weight:400;overflow-wrap:anywhere}
+.home-nav .home-primary{grid-column:1/-1;min-height:64px;background:#345aa5;border-color:#85a7f0}
+#trainingOv #ownList{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:none;
+  max-height:none;overflow:visible;gap:6px;
+}
+#trainingOv .charChip{width:100%;min-width:0;align-content:start;padding:5px 3px 6px;min-height:85px}
+#trainingOv .charChip img{width:100%;max-width:60px;height:54px}
+#trainingOv .charChip small{overflow-wrap:anywhere}
+#trainingOv #charInfo{width:100%;max-width:none;padding-top:6px;border-top:1px solid #31466c;overflow-wrap:anywhere}
+#trainingOv #limitMenu{width:100%;text-align:left}
+#trainingOv #limitMenu>.note{margin:0 10px}
+#trainingOv #limitMenu summary{min-height:44px;padding:10px}
+#trainingOv #limitList{max-height:none;overflow:visible}
+#limitResult:empty,#gachaRes:empty,#saveResetError:empty{display:none}
+#saveResetOv{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+#saveResetOv .info{margin:4px auto}
+#saveResetOv button{min-height:44px}
+#settingsOv #roomIn,#saveResetOv #saveResetInput{font-size:16px;width:min(300px,100%);user-select:text;-webkit-user-select:text}
+.settings-audio label{width:100%;display:grid;grid-template-columns:4em minmax(0,1fr) 3em;align-items:center;gap:7px;font-size:13px;min-height:40px}
+.settings-audio input[type=range]{width:100%;min-width:0;margin:0;padding:0;accent-color:#b4d8ff}
+.settings-audio output{text-align:right}
+.settings-save .chip{border-color:#c26980}
+@media (max-height:470px) and (min-width:560px){
+  .home-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .home-nav .home-primary{grid-column:auto;min-height:54px}
+}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud"></div>
-<button id="audioBtn" class="chip" type="button" aria-expanded="false" aria-controls="audioPanel">音量</button>
+<button id="audioBtn" class="chip" type="button" aria-expanded="false" aria-controls="audioPanel" hidden>音量</button>
 <section id="audioPanel" aria-label="音量設定" hidden>
   <header><strong>音量設定</strong><button id="audioClose" class="chip" type="button">閉じる</button></header>
   <label>BGM <input id="bgmVolume" type="range" min="0" max="100" step="1" value="55"><output id="bgmValue" for="bgmVolume">55%</output></label>
@@ -106,31 +168,92 @@ canvas{touch-action:none}
 </section>
 <div id="battleControls" hidden><div id="battleUnits" aria-label="操作キャラ切替"></div><button id="skillBtn" class="chip" disabled>スキル 0%</button></div>
 
-<div id="menuOv" class="ov show">
-  <h2>迎撃ドール・ディフェンス</h2>
-  <div id="coinTxt"></div>
-  <div>所持キャラ（タップで出撃メンバーに追加・外す。最大3体）</div>
-  <div id="ownList" class="list"></div>
-  <div id="charInfo" class="info"></div>
-  <details id="limitMenu">
-    <summary id="limitSummary">限界突破（凸）</summary>
-    <div class="note">専用ピース1個で1凸。1凸ごとに最大HP＋3％、通常攻撃力＋2％。最大4凸。</div>
-    <div id="limitList" aria-label="所持キャラの限界突破"></div>
-    <div id="limitResult" class="note" aria-live="polite"></div>
-  </details>
-  <div class="note">上をタップ・長押しで手動射撃、離すと自動射撃。下をスワイプで移動。敵にダメージを与えると固有スキルがたまります。</div>
-  <button class="btn" id="pullBtn">ガチャ（100コイン）</button>
-  <div class="note" id="gachaOdds"></div>
-  <div id="rosterMigration" class="note" role="status" hidden></div>
-  <div class="note">重複：専用ピース＋1。SR・SSRの重複は100コインも返還。</div>
-  <div id="gachaRes" class="info"></div>
-  <input id="roomIn" placeholder="ルームコード（任意）" maxlength="16">
-  <div class="note">ソロのルームコードは、敵の出現やカード候補の再現に使います。</div>
-  <button class="btn" id="campaignBtn">キャンペーン</button>
-  <button class="btn" id="startBtn">ソロ出撃！（CPU援軍3体）</button>
-  <button class="btn" id="coopBtn">協力プレイ（最大4人）</button>
-  <button class="chip" id="saveResetOpen">セーブデータ削除</button>
-</div>
+<section id="menuOv" class="ov app-screen show" aria-labelledby="homeTitle">
+  <div class="screen-inner home-inner">
+    <header class="home-head">
+      <p class="section-kicker">DEFENSE ROGUE</p>
+      <h2 id="homeTitle">迎撃ドール・ディフェンス</h2>
+      <p id="coinTxt" class="home-coins"></p>
+    </header>
+    <section class="screen-card home-party" aria-label="出撃メンバー">
+      <strong id="homeParty"></strong>
+      <p id="homePartyNames"></p>
+    </section>
+    <nav class="home-nav" aria-label="メインメニュー">
+      <button class="btn home-primary" id="campaignBtn"><strong>キャンペーン</strong><small>迎撃士の物語を進める</small></button>
+      <button class="btn" id="startBtn"><strong>ソロ出撃</strong><small>CPU援軍3体</small></button>
+      <button class="btn" id="coopBtn"><strong>協力プレイ</strong><small>最大4人</small></button>
+      <button class="btn" id="trainingBtn"><strong>編成・育成</strong><small>所持キャラと限界突破</small></button>
+      <button class="btn" id="gachaBtn"><strong>ガチャ</strong><small>キャラを迎える</small></button>
+      <button class="btn" id="settingsBtn"><strong>設定</strong><small>音量・操作ガイド・セーブ</small></button>
+    </nav>
+  </div>
+</section>
+
+<section id="trainingOv" class="ov app-screen" aria-labelledby="trainingTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="trainingBack" type="button">戻る</button>
+      <h2 id="trainingTitle" tabindex="-1">編成・育成</h2>
+    </header>
+    <div class="screen-card">
+      <h3>所持キャラ</h3>
+      <p class="note">タップで出撃メンバーを入れ替えます。最大3体。</p>
+      <div id="ownList" class="list"></div>
+      <div id="charInfo" class="info"></div>
+    </div>
+    <details id="limitMenu">
+      <summary id="limitSummary">限界突破（凸）</summary>
+      <div class="note">専用ピース1個で1凸。1凸ごとに最大HP＋3％、通常攻撃力＋2％。最大4凸。</div>
+      <div id="limitList" aria-label="所持キャラの限界突破"></div>
+      <div id="limitResult" class="note" aria-live="polite"></div>
+    </details>
+  </div>
+</section>
+
+<section id="gachaOv" class="ov app-screen" aria-labelledby="gachaTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="gachaBack" type="button">戻る</button>
+      <h2 id="gachaTitle" tabindex="-1">ガチャ</h2>
+    </header>
+    <div class="screen-card">
+      <div id="gachaCoins" class="info"></div>
+      <button class="btn" id="pullBtn">ガチャ（100コイン）</button>
+      <div class="note" id="gachaOdds"></div>
+      <div class="note">重複：専用ピース＋1。SR・SSRの重複は100コインも返還。</div>
+      <div id="gachaRes" class="info" aria-live="polite"></div>
+      <div id="rosterMigration" class="note" role="status" hidden></div>
+    </div>
+  </div>
+</section>
+
+<section id="settingsOv" class="ov app-screen" aria-labelledby="settingsTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="settingsBack" type="button">戻る</button>
+      <h2 id="settingsTitle" tabindex="-1">設定</h2>
+    </header>
+    <section class="screen-card settings-audio" aria-labelledby="settingsSoundTitle">
+      <h3 id="settingsSoundTitle">音量</h3>
+      <label>BGM <input id="settings-bgmVolume" type="range" min="0" max="100" step="1" value="55"><output id="settings-bgmValue" for="settings-bgmVolume">55%</output></label>
+      <label>効果音 <input id="settings-seVolume" type="range" min="0" max="100" step="1" value="70"><output id="settings-seValue" for="settings-seVolume">70%</output></label>
+    </section>
+    <section class="screen-card" aria-labelledby="guideTitle">
+      <h3 id="guideTitle">操作ガイド</h3>
+      <p class="note">画面上側はタップ・長押しで手動射撃。離すと自動射撃に戻ります。下側はスワイプで移動。敵にダメージを与えると固有スキルがたまります。</p>
+    </section>
+    <section class="screen-card" aria-labelledby="seedTitle">
+      <h3 id="seedTitle">ソロの再現コード</h3>
+      <label class="note" for="roomIn">同じコードで敵の出現やカード候補を再現できます。</label>
+      <input id="roomIn" placeholder="コード（任意）" maxlength="16" autocomplete="off">
+    </section>
+    <section class="screen-card settings-save" aria-labelledby="saveManageTitle">
+      <h3 id="saveManageTitle">セーブ管理</h3>
+      <button class="chip" id="saveResetOpen">セーブデータ削除</button>
+    </section>
+  </div>
+</section>
 
 <section id="saveResetOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="saveResetTitle" aria-describedby="saveResetHint">
   <h2 id="saveResetTitle" tabindex="-1">セーブデータを削除しますか？</h2>
@@ -439,6 +562,9 @@ if(rosterMigrated)save();
 // ---- メニュー ----
 function renderMenu(){
   $('coinTxt').textContent=`所持コイン：${coins} 🪙`;
+  $('gachaCoins').textContent=`所持コイン：${coins}`;
+  $('homeParty').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}`;
+  $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
   if(rosterMigrated){
     $('rosterMigration').hidden=false;
     $('rosterMigration').textContent='旧ガチャ版は統合しました。凸・ピースは引き継ぎ、旧SSRは同じ武器種の新SSRに移行しています。';
@@ -485,7 +611,7 @@ function renderLimits(){
   list.replaceChildren(...rows);
 }
 function raiseLimit(id){
-  if(!$('menuOv').classList.contains('show')||!owned.includes(id))return false;
+  if(!$('trainingOv').classList.contains('show')||!owned.includes(id))return false;
   const level=limitLevels[id]||0,pieces=limitPieces[id]||0;
   if(level>=LIMIT_MAX||pieces<1)return false;
   limitLevels[id]=level+1;
@@ -551,14 +677,20 @@ const AUDIO={
     let old=null;try{old=JSON.parse(localStorage.getItem('dd_audio')||'null');}catch{}
     for(const k of ['bgm','se'])if(typeof old?.[k]==='number'&&Number.isFinite(old[k]))this.level[k]=clamp(old[k],0,1);
     for(const k of ['bgm','se']){
-      const input=$(k+'Volume');input.value=String(Math.round(this.level[k]*100));
-      $(k+'Value').textContent=input.value+'%';
-      input.oninput=()=>{
-        this.level[k]=clamp(Number(input.value)/100,0,1);
-        $(k+'Value').textContent=input.value+'%';this.mix();
-        try{localStorage.setItem('dd_audio',JSON.stringify(this.level));}catch{}
+      const prefixes=['','settings-'];
+      const sync=()=>{
+        const value=String(Math.round(this.level[k]*100));
+        for(const key of prefixes){$(key+k+'Volume').value=value;$(key+k+'Value').textContent=value+'%';}
       };
-      input.onchange=()=>{if(k==='se')this.fx('coin');};
+      sync();
+      for(const key of prefixes){
+        const input=$(key+k+'Volume');
+        input.oninput=()=>{
+          this.level[k]=clamp(Number(input.value)/100,0,1);sync();this.mix();
+          try{localStorage.setItem('dd_audio',JSON.stringify(this.level));}catch{}
+        };
+        input.onchange=()=>{if(k==='se')this.fx('coin');};
+      }
     }
   },
   arm(){
@@ -1696,7 +1828,10 @@ function sendControl(kind,extra={}){
   if(N.role==='guest')N.send(N.link,{t:'control',id:N.gameId,kind,...extra});
   else applyControl(0,{kind,...extra});
 }
-function fightUI(on){$('battleControls').hidden=!on;if(!on){dragControl=aimControl=pendingMove=null;}}
+function fightUI(on){
+  $('battleControls').hidden=!on;$('audioBtn').hidden=!on;
+  if(!on){dragControl=aimControl=pendingMove=null;openSoundPanel(false);}
+}
 function worldPoint(e){return{x:(e.clientX-viewX)/viewScale,y:(e.clientY-viewY)/viewScale};}
 function updateHUD(){
   if(!run||run.over)return;
@@ -1769,14 +1904,14 @@ function saveResetReady(){
   return $('saveResetOv').classList.contains('show')&&$('saveResetInput').value.trim()==='削除'&&!run&&!N.mode;
 }
 function openSaveReset(){
-  if(run||N.mode)return;
+  if(run||N.mode||!$('settingsOv').classList.contains('show'))return;
   $('saveResetInput').value='';$('saveResetError').textContent='';$('saveResetConfirm').disabled=true;
-  $('menuOv').classList.remove('show');$('saveResetOv').classList.add('show');
+  $('settingsOv').classList.remove('show');$('saveResetOv').classList.add('show');
   $('saveResetTitle').focus?.();
 }
 function cancelSaveReset(){
   $('saveResetInput').value='';$('saveResetConfirm').disabled=true;
-  $('saveResetOv').classList.remove('show');$('menuOv').classList.add('show');$('saveResetOpen').focus?.();
+  $('saveResetOv').classList.remove('show');$('settingsOv').classList.add('show');$('saveResetOpen').focus?.();
 }
 function confirmSaveReset(){
   if(!saveResetReady())return;
@@ -1801,6 +1936,18 @@ $('saveResetConfirm').onclick=confirmSaveReset;
 $('saveResetCancel').onclick=cancelSaveReset;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('saveResetOv').classList.contains('show'))cancelSaveReset();});
 
+for(const name of ['training','gacha','settings']){
+  const screen=$(name+'Ov'),entry=$(name+'Btn');
+  entry.onclick=()=>{
+    if(run||N.mode)return;
+    $('menuOv').classList.remove('show');screen.classList.add('show');screen.scrollTop=0;
+    renderMenu();$(name+'Title').focus?.();
+  };
+  $(name+'Back').onclick=()=>{
+    screen.classList.remove('show');$('menuOv').classList.add('show');
+    renderMenu();entry.focus?.();
+  };
+}
 $('startBtn').onclick=startRun;
 $('campaignBtn').onclick=showCampaign;
 $('campaignBack').onclick=()=>{$('campaignOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();};
