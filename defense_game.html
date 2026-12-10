@@ -153,7 +153,7 @@ canvas{touch-action:none}
 .settings-save .chip{border-color:#c26980}
 @media (max-height:470px) and (min-width:560px){
   .home-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .home-nav .home-primary{grid-column:span 2;min-height:54px}
+  .home-nav .home-primary{grid-column:auto;min-height:54px}
 }
 #storyOv{z-index:9;position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:0;background:#07101e;overflow:hidden;touch-action:manipulation}
 #storyOv.show{display:flex}
@@ -191,6 +191,17 @@ canvas{touch-action:none}
 #overTeacher:empty,#overChapterBonus:empty{display:none}
 #chapterBonusInfo{margin:0;color:#fce3a2}
 #overChapterBonus{color:#ffe8ac;background:#3d3025;border:1px solid #b99c59;border-radius:8px;max-width:min(92vw,460px);padding:8px 12px;margin:0;white-space:pre-line;line-height:1.5;font-size:14px;font-weight:700}
+#challengeOv{align-items:center;justify-content:flex-start;touch-action:pan-y}
+#challengeOv .screen-inner{max-width:460px}
+#challengeStatus{color:#ffe1a3;font-size:14px}
+#challengeRewards{margin:0;padding:0;width:100%;list-style:none;display:grid;gap:6px}
+#challengeRewards li{display:grid;grid-template-columns:1fr auto;gap:3px 6px;align-items:center;padding:6px 7px;border-top:1px solid #435371;line-height:1.35}
+#challengeRewards li strong{font-size:13px}#challengeRewards li span{grid-row:2;color:#cfe0ff;font-size:12px}
+#challengeRewards li small{grid-column:2;grid-row:1 / 3;color:#b2c3da;font-size:11px}
+#challengeRewards li .claimed{color:#a8efc9}
+#challengeStart{width:100%;min-width:0;min-height:44px}
+#challengeCardNote:empty,#overChallenge:empty{display:none}
+#challengeCardNote,#overChallenge{color:#ffe3a3;text-align:center;white-space:pre-line;font-size:13px}
 </style>
 </head>
 <body>
@@ -225,6 +236,7 @@ canvas{touch-action:none}
       <button class="btn" id="coopBtn"><strong>協力プレイ</strong><small>最大4人</small></button>
       <button class="btn" id="trainingBtn"><strong>編成・育成</strong><small>所持キャラと限界突破</small></button>
       <button class="btn" id="gachaBtn"><strong>ガチャ</strong><small>キャラを迎える</small></button>
+      <button class="btn" id="challengeBtn"><strong>チャレンジ</strong><small id="challengeHomeHint">先生Lv.10で解放</small></button>
       <button class="btn" id="settingsBtn"><strong>設定</strong><small>音量・操作ガイド・セーブ</small></button>
     </nav>
   </div>
@@ -292,13 +304,32 @@ canvas{touch-action:none}
 
 <section id="saveResetOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="saveResetTitle" aria-describedby="saveResetHint">
   <h2 id="saveResetTitle" tabindex="-1">セーブデータを削除しますか？</h2>
-  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、キャンペーン進行と報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
+  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、キャンペーンとチャレンジの進行・報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
   <div class="note">別のタブでもゲームを開いている場合は、先に閉じてください。</div>
   <label for="saveResetInput">確認のため「削除」と入力してください。</label>
   <input id="saveResetInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8">
   <div id="saveResetError" class="note" role="alert"></div>
   <button class="btn" id="saveResetConfirm" disabled>削除して最初から</button>
   <button class="chip" id="saveResetCancel">キャンセル</button>
+</section>
+
+<section id="challengeOv" class="ov app-screen" aria-labelledby="challengeTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="challengeBack" type="button">戻る</button>
+      <h2 id="challengeTitle" tabindex="-1">月替わりチャレンジ</h2>
+    </header>
+    <section class="screen-card" aria-label="開催状況">
+      <strong id="challengeStatus"></strong>
+      <div id="challengeMonth" class="note"></div>
+      <p class="note">1人とCPU援軍で全10フェーズに挑戦。毎回フェーズ1から始まり、節目をクリアすると報酬がその場でもらえます。月内は各段階につき1回。途中で負けても獲得済みの報酬は残ります。</p>
+    </section>
+    <section class="screen-card" aria-labelledby="challengeRewardsTitle">
+      <h3 id="challengeRewardsTitle">今月のクリア報酬</h3>
+      <ul id="challengeRewards"></ul>
+    </section>
+    <button class="btn" id="challengeStart" type="button">チャレンジに出撃</button>
+  </div>
 </section>
 
 <section id="campaignOv" class="ov" aria-labelledby="chapterTitle">
@@ -350,6 +381,7 @@ canvas{touch-action:none}
 
 <div id="cardOv" class="ov">
   <h3 id="cardTitle">フェーズクリア！強化を1つ選んでください</h3>
+  <p id="challengeCardNote"></p>
   <div id="radioLine" class="info" hidden></div>
   <div id="cards" class="list" style="flex-direction:column;align-items:center;max-height:none"></div>
 </div>
@@ -359,6 +391,7 @@ canvas{touch-action:none}
   <div id="missionOutro" class="info"></div>
   <div id="overTxt" class="info"></div>
   <strong id="overTeacher"></strong>
+  <p id="overChallenge"></p>
   <p id="overChapterBonus" role="status"></p>
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
@@ -465,7 +498,7 @@ const CARDS=[
   {t:'全体ヒール +10',d:'生きている味方全員を回復し、最大HPも増える',f:R=>{for(const a of R.allies){if(a.hp>0){a.maxHp+=10;a.hp=Math.min(a.maxHp,a.hp+10);}}}},
   {t:'貫通弾',d:'弾が敵を貫き通す',f:R=>{R.st.pierce=true;}},
   {t:'爆発弾 +1',d:'着弾点の周囲に爆風',f:R=>{R.st.splash+=1;}},
-  {t:'コイン獲得 +30%',d:'撃破時のコインが増える',f:R=>{R.st.coinMul*=1.3;}},
+  {skipChallenge:true,t:'コイン獲得 +30%',d:'撃破時のコインが増える',f:R=>{R.st.coinMul*=1.3;}},
   {t:'マガジン +30%',d:'次のリロード以降、弾数が増える',f:R=>{R.st.magMul*=1.3;}},
   {t:'リロード短縮 -25%',d:'リロード時間が短くなる',f:R=>{R.st.reloadMul*=0.75;}}
 ];
@@ -507,10 +540,10 @@ let campaignSave={cleared:0,academyPoints:0,xpMaterials:0},teacherXP=0;
 let selectedMission=CAMPAIGN[0].id;
 const claimedChapters=new Set();
 const CAMPAIGN_CLEAR_COINS=100,TEACHER_CLEAR_XP=100;
+const TEACHER_LEVEL_XP=1000;
 function teacherProgress(total=teacherXP){
-  let level=1,xp=campaignAmount(total),need=100;
-  while(xp>=need){xp-=need;level++;need+=50;}
-  return {level,xp,need};
+  const xp=campaignAmount(total);
+  return {level:1+Math.floor(xp/TEACHER_LEVEL_XP),xp:xp%TEACHER_LEVEL_XP,need:TEACHER_LEVEL_XP};
 }
 function renderTeacher(){
   const p=teacherProgress(),level=`先生 Lv.${p.level}`;
@@ -546,6 +579,89 @@ function creditMission(stage){
   save();
   return {points,xp,first,coins:CAMPAIGN_CLEAR_COINS,teacherXP:earnedXP,chapterBonuses,previousLevel,teacherLevel:teacherProgress().level};
 }
+const CHALLENGE_LEVEL=10, CHALLENGE_PHASES=[8,10,12,14,16,18,20,22,24,27];
+const CHALLENGE_PRIZES=[
+  {phase:3,coins:100,xp:3},{phase:5,coins:250,xp:5},{phase:8,coins:500,xp:8},{phase:10,coins:750,xp:12}
+];
+const CHALLENGE_FIELD={pace:1.48,hp:.92,fast:.24,tank:.13,color:['#241a40','#152f42']};
+let challengeSave={month:null,best:0};
+function japanChallengeMonth(now=Date.now()){
+  const d=new Date(now+9*60*60*1000);
+  return d.getUTCFullYear()*12+d.getUTCMonth();
+}
+function rewardMonth(){return Math.max(challengeSave.month??0,japanChallengeMonth());}
+function readChallengeSave(v){
+  return Number.isSafeInteger(v?.month)&&v.month>=24000&&v.month<=120000
+    ?{month:v.month,best:Number.isSafeInteger(v.best)?Math.max(0,Math.min(CHALLENGE_PHASES.length,v.best)):0}
+    :{month:null,best:0};
+}
+function monthText(month){return `${Math.floor(month/12)}年${month%12+1}月`;}
+function renderChallenge(){
+  const month=rewardMonth(),teacher=teacherProgress(),unlocked=teacher.level>=CHALLENGE_LEVEL;
+  const best=challengeSave.month===month?challengeSave.best:0;
+  $('challengeMonth').textContent=`${monthText(month)}の演習｜次回更新 ${monthText(month+1)}1日 00:00（日本時間）`;
+  const xpLeft=Math.max(0,(CHALLENGE_LEVEL-1)*TEACHER_LEVEL_XP-teacherXP);
+  $('challengeStatus').textContent=unlocked?`今月の到達記録：${best} / ${CHALLENGE_PHASES.length} フェーズクリア`:
+    `先生Lv.${CHALLENGE_LEVEL}で解放｜現在 Lv.${teacher.level}・あと ${numJP(xpLeft)} XP`;
+  $('challengeStart').disabled=!unlocked;
+  $('challengeStart').textContent=unlocked?'チャレンジに出撃':'先生Lv.10で解放';
+  const table=$('challengeRewards');table.replaceChildren();
+  for(const prize of CHALLENGE_PRIZES){
+    const row=document.createElement('li'),title=document.createElement('strong'),amount=document.createElement('span'),status=document.createElement('small');
+    title.textContent=`フェーズ ${prize.phase} クリア`;
+    amount.textContent=`${numJP(prize.coins)}コイン ＋ 経験値素材 ${prize.xp}`;
+    status.textContent=best>=prize.phase?'受取済み':'未達成';
+    status.className=best>=prize.phase?'claimed':'';
+    row.append(title,amount,status);table.appendChild(row);
+  }
+}
+function showChallenge(){
+  if(run||N.mode)return;
+  $('menuOv').classList.remove('show');$('challengeOv').classList.add('show');
+  renderChallenge();$('challengeTitle').focus?.();
+}
+function startChallenge(){
+  if(run||N.mode||teacherProgress().level<CHALLENGE_LEVEL)return;
+  const team=netParty(party);
+  if(!team.length)return;
+  const month=rewardMonth();
+  if(challengeSave.month!==month){challengeSave={month,best:0};save();}
+  reseed('challenge-'+month);
+  run=makeRun([{slot:0,team,levels:limitLevels},{slot:CPU_OWNER,team:cpuSupport(team)}]);
+  run.challenge={month,cleared:0,awards:[],xp:0,expired:false};
+  run.need=CHALLENGE_PHASES[0];
+  $('challengeOv').classList.remove('show');$('campRetreat').textContent='チャレンジから撤退';$('campRetreat').hidden=false;
+  fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
+}
+function afterChallenge(){
+  run=null;fightUI(false);
+  $('cardOv').classList.remove('show');$('overOv').classList.remove('show');
+  $('campRetreat').hidden=true;hud.style.display='none';
+  showChallenge();
+}
+function challengeExpired(){
+  if(!run?.challenge||run.over||rewardMonth()===run.challenge.month)return false;
+  run.challenge.expired=true;run.paused=false;$('cardOv').classList.remove('show');gameOver();
+  return true;
+}
+function challengePhaseClear(R){
+  if(R!==run||!R.challenge||R.over||R.paused||R.kills<R.need||challengeExpired())return;
+  const q=R.challenge;
+  q.cleared=R.phase;
+  if(R.phase>challengeSave.best){
+    challengeSave.best=R.phase;
+    const prize=CHALLENGE_PRIZES.find(p=>p.phase===R.phase);
+    if(prize){
+      const actualXP=Math.min(prize.xp,999999-campaignSave.xpMaterials);
+      coins+=prize.coins;R.coins+=prize.coins;campaignSave.xpMaterials+=actualXP;
+      q.awards.push(prize.phase);q.xp+=actualXP;soundEvent(R,'coin');
+    }
+    save();
+  }
+  if(R.phase===CHALLENGE_PHASES.length){R.won=true;gameOver();}
+  else offerCards();
+}
+
 function showCampaign(){
   $('menuOv').classList.remove('show');
   $('campaignOv').classList.add('show');
@@ -754,19 +870,21 @@ try{
     campaignSave={cleared:campaignProgress(s.campaign?.cleared),academyPoints:campaignAmount(s.campaign?.academyPoints),xpMaterials:campaignAmount(s.campaign?.xpMaterials)};
     const minimumTeacherXP=campaignSave.cleared*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
+    challengeSave=readChallengeSave(s.challenge);
     if(Array.isArray(s.claimedChapters))for(const chapter of CAMPAIGN_CHAPTERS)
       if(s.claimedChapters.includes(chapter.id))claimedChapters.add(chapter.id);
     selectedMission=CAMPAIGN[Math.min(campaignSave.cleared,CAMPAIGN.length-1)].id;
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
-function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters]}));}catch(e){}}
+function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],challenge:challengeSave}));}catch(e){}}
 const legacyChapterBonuses=creditCompletedChapters();
 if(rosterMigrated||legacyChapterBonuses.length)save();
 
 // ---- メニュー ----
 function renderMenu(){
   renderTeacher();
+  $('challengeHomeHint').textContent=teacherProgress().level>=CHALLENGE_LEVEL?'月替わりの段階報酬':'先生Lv.10で解放';
   $('coinTxt').textContent=`所持コイン：${coins} 🪙`;
   $('gachaCoins').textContent=`所持コイン：${coins}`;
   $('homeParty').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}`;
@@ -1088,14 +1206,14 @@ function startMission(){
   if(!stage||campaignIndex(stage.id)>campaignSave.cleared||!team.length||run||N.mode)return;
   reseed('mission-'+stage.id);
   run=makeRun([{slot:0,team,levels:limitLevels},{slot:CPU_OWNER,team:cpuSupport(team)}],false,stage);
-  $('campaignOv').classList.remove('show');$('campRetreat').hidden=false;
+  $('campaignOv').classList.remove('show');$('campRetreat').textContent='撤退して作戦一覧へ';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
 function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
 
 function offerCards(){
   run.paused=true;soundEvent(run,'card');
-  const pool=CARDS.map((_,i)=>i),picks=[];
+  const pool=CARDS.map((_,i)=>i).filter(i=>!run.challenge||!CARDS[i].skipChallenge),picks=[];
   while(picks.length<3&&pool.length)picks.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
   run.cardIds=picks;
   const active=run.online?N.activeSlots():[0];
@@ -1107,6 +1225,9 @@ function renderCards(){
   const me=N.role==='guest'?N.slot:0, own=run.cardOwner===me;
   $('cardTitle').textContent=own?'フェーズクリア！強化を1つ選んでください':'フェーズクリア！相手が強化を選んでいます';
   showCampaignRadio();
+  const milestone=run.challenge&&CHALLENGE_PRIZES.find(p=>p.phase===run.phase);
+  $('challengeCardNote').textContent=run.challenge?`フェーズ ${run.phase} / ${CHALLENGE_PHASES.length} クリア`+
+    (milestone?(run.challenge.awards.includes(run.phase)?`｜報酬：${milestone.coins}コイン＋経験値素材${milestone.xp}`:'｜今月の報酬は受取済み'):''):'';
   const box=$('cards');box.innerHTML='';
   const phase=run.phase;
   for(const id of run.cardIds){
@@ -1123,24 +1244,28 @@ function renderCards(){
   $('cardOv').classList.add('show');
 }
 function chooseCard(id,owner){
-  if(!run||!run.paused||run.cardOwner!==owner||!run.cardIds.includes(id))return;
+  if(!run||!run.paused||run.cardOwner!==owner||!run.cardIds.includes(id)||challengeExpired())return;
   CARDS[id].f(run);run.cardCursor=(owner+1)%COOP_SLOTS;
-  run.phase++;run.kills=0;run.need=run.stage?.waves[run.phase-1]??(12+run.phase*3);run.paused=false;
+  run.phase++;run.kills=0;run.need=(run.challenge?CHALLENGE_PHASES:run.stage?.waves)?.[run.phase-1]??(12+run.phase*3);run.paused=false;
   save();$('cardOv').classList.remove('show');
   if(run.online)N.snapshot();
 }
 function showResult(){
   fightUI(false);
   $('campRetreat').hidden=true;$('netExit').hidden=true;
-  $('overTitle').textContent=run.won?'作戦クリア！':run.stage?'作戦失敗…':'味方全滅…';
+  const q=run.challenge;
+  $('overTitle').textContent=q?(q.expired?'報酬期間が切り替わりました':run.won?'チャレンジ制覇！':'チャレンジ終了'):
+    run.won?'作戦クリア！':run.stage?'作戦失敗…':'味方全滅…';
+  $('overChallenge').textContent=q?`クリアしたフェーズ：${q.cleared} / ${CHALLENGE_PHASES.length}\n今回の報酬：${numJP(run.coins)}コイン・経験値素材 ${q.xp}`+
+    (q.awards.length?`（フェーズ${q.awards.join('・')}）`:'')+(q.expired?'\n獲得済みの報酬は保存されています。次回は新しい月の挑戦になります。':''):'';
   $('missionOutro').textContent=run.won?(run.stage?.clear||''):'';
   const loot=run.reward;
   $('overChapterBonus').textContent=(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)}`).join('\n');
   $('overTeacher').textContent=loot?`先生経験値 ＋${loot.teacherXP}`+
     (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
-  $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜撃破コイン ${run.coins}`+
+  $('overTxt').textContent=q?'':`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜撃破コイン ${run.coins}`+
     (loot?`\n${loot.first?'初回クリア':'再クリア'}報酬：コイン ＋${loot.coins}／学園ポイント ＋${loot.points}／経験値素材 ＋${loot.xp}`:'');
-  $('retryBtn').textContent=run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
+  $('retryBtn').textContent=q?'チャレンジに戻る':run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
   $('overOv').classList.add('show');
   if(run.won&&run.stage)openStory(run.stage,'outro',null,$('retryBtn'));
 }
@@ -1396,12 +1521,14 @@ function update(dt){
   for(let i=0;i<COOP_SLOTS;i++){const f=R.aim[i];if(f&&(f.t-=dt)<=0)R.aim[i]=null;}
   R.spawnCd-=dt;
   if(R.spawnCd<=0){
-    const stage=R.stage,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
-    R.spawnCd=Math.max(.5,((stage?.pace??1.5)-.07*(R.phase-1))/(stage?1+.11*(groupSize-1):1));
-    const r=rnd(),type=stage?(r<stage.tank?'tank':r<stage.tank+stage.fast?'fast':'normal'):(r<.6?'normal':r<.85?'fast':'tank');
+    const late=R.challenge?Math.max(0,R.phase-5):0;
+    const stage=R.challenge?CHALLENGE_FIELD:R.stage,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
+    R.spawnCd=Math.max(.5,((stage?.pace??1.5)-.07*(R.phase-1)-.045*late)/(stage?1+.11*(groupSize-1):1));
+    const tankShare=(stage?.tank??0)+.024*late;
+    const r=rnd(),type=stage?(r<tankShare?'tank':r<tankShare+stage.fast?'fast':'normal'):(r<.6?'normal':r<.85?'fast':'tank');
     const T={normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}}[type];
-    const sc=(1+0.35*(R.phase-1))*(stage?stage.hp*(1+.16*(groupSize-1)):1);
-    R.enemies.push({type,x:14+rnd()*(W-28),y:-20,vy:T.v+R.phase*5,hp:T.hp*sc,max:T.hp*sc,r:T.r,dmg:T.dmg,iv:T.iv,atk:.3,ph:rnd()*6,engaged:false});
+    const sc=(1+0.35*(R.phase-1))*(stage?stage.hp*(1+.16*(groupSize-1)):1)*(1+.08*late);
+    R.enemies.push({type,x:14+rnd()*(W-28),y:-20,vy:T.v+R.phase*5,hp:T.hp*sc,max:T.hp*sc,r:T.r,dmg:T.dmg*(1+.16*late),iv:T.iv,atk:.3,ph:rnd()*6,engaged:false});
   }
 
   // キャラ同士の押し合いは行わない。操作中の1体だけスワイプを優先する。
@@ -1476,6 +1603,7 @@ function update(dt){
   R.enemies=R.enemies.filter(e=>{
     if(e.hp>0)return true;
     R.kills++;R.total++;
+    if(R.challenge)return false;
     const g=Math.max(1,Math.round(st.coinMul*2*(e.type==='tank'?3:1)));
     coins+=g;R.coins+=g;pop(e.x,e.y,`+${g}🪙`,'#ffe27a');return false;
   });
@@ -1484,14 +1612,16 @@ function update(dt){
   for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
   R.pops=R.pops.filter(p=>p.life>0);
   if(R.kills>=R.need&&!R.paused){
-    if(R.stage&&R.phase>=R.stage.waves.length)finishMission();else offerCards();
+    if(R.challenge)challengePhaseClear(R);
+    else if(R.stage&&R.phase>=R.stage.waves.length)finishMission();else offerCards();
   }
 }
 
 // ---- 描画 ----
 function draw(){
   const g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,run?.stage?.color[0]||'#0b1230');g.addColorStop(1,run?.stage?.color[1]||'#1a0f2a');
+  const colors=run?.challenge?CHALLENGE_FIELD.color:run?.stage?.color;
+  g.addColorStop(0,colors?.[0]||'#0b1230');g.addColorStop(1,colors?.[1]||'#1a0f2a');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   if(!run)return;
 
@@ -2040,7 +2170,7 @@ function worldPoint(e){return{x:(e.clientX-viewX)/viewScale,y:(e.clientY-viewY)/
 function updateHUD(){
   if(!run||run.over)return;
   const alive=run.allies.filter(a=>a.hp>0),sum=Math.ceil(alive.reduce((s,a)=>s+a.hp,0));
-  hud.textContent=(run.online?'協力｜':'ソロ＋CPU｜')+(run.stage?run.stage.place+'｜':'')+`フェーズ ${run.phase}${run.stage?'/'+run.stage.waves.length:''}｜撃破 ${run.kills}/${run.need}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
+  hud.textContent=(run.challenge?'チャレンジ｜':run.online?'協力｜':'ソロ＋CPU｜')+(run.stage?run.stage.place+'｜':'')+`フェーズ ${run.phase}${run.challenge?'/'+CHALLENGE_PHASES.length:run.stage?'/'+run.stage.waves.length:''}｜撃破 ${run.kills}/${run.need}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）｜🪙 ${run.coins}`;
   const group=run.allies.filter(a=>a.owner===mySlot()&&a.hp>0),a=manualUnit(run,mySlot()),box=$('battleUnits');
   const key=group.map(b=>b.idx).join(',')+':'+(a?.idx??'');
   if(box.dataset.selection!==key){
@@ -2152,6 +2282,11 @@ for(const name of ['training','gacha','settings']){
     renderMenu();entry.focus?.();
   };
 }
+$('challengeBtn').onclick=showChallenge;
+$('challengeStart').onclick=startChallenge;
+$('challengeBack').onclick=()=>{
+  $('challengeOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();$('challengeBtn').focus?.();
+};
 $('campaignBtn').onclick=showCampaign;
 $('campaignBack').onclick=()=>{$('campaignOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();};
 $('missionSolo').onclick=()=>{
@@ -2172,10 +2307,11 @@ $('netMissionSelect').onchange=()=>{
   N.mission=id;N.broadcastRoster();
 };
 $('campRetreat').onclick=()=>{
-  if(!run?.stage||run.online||!confirm('この作戦から撤退しますか？'))return;
-  save();$('cardOv').classList.remove('show');afterCampaign(run);
+  if(!run||(!run.stage&&!run.challenge)||run.online||!confirm('この作戦から撤退しますか？'))return;
+  save();$('cardOv').classList.remove('show');if(run.challenge)afterChallenge();else afterCampaign(run);
 };
 $('retryBtn').onclick=()=>{
+  if(run?.challenge){afterChallenge();return;}
   if(run?.stage){
     if(run.online&&N.role==='host'){N.resumeCampaignRoom();return;}
     const result=run;
@@ -2203,7 +2339,13 @@ function frame(now){
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
   if(run&&!run.paused&&!run.over&&N.role!=='guest'){update(dt);updateHUD();}
   controlPulse(now);N.pulse(now);AUDIO.tick(run&&!run.over?'battle':'menu');
-  if(now>=refreshAt){refreshAt=now+5500;if($('netOv').classList.contains('show')&&!N.mode)N.refresh();}
+  if(now>=refreshAt){
+    refreshAt=now+5500;if($('netOv').classList.contains('show')&&!N.mode)N.refresh();
+    challengeExpired();
+    if($('challengeOv').classList.contains('show')&&$('challengeOv').dataset.month!==String(rewardMonth())){
+      $('challengeOv').dataset.month=String(rewardMonth());renderChallenge();
+    }
+  }
   draw();requestAnimationFrame(frame);
 }
 addEventListener('resize',()=>{
