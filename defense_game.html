@@ -486,10 +486,14 @@ canvas{touch-action:none}
   #menuOv .campus-stop{min-height:55px}
 }
 /* Mirror only Kanade's head on the academy directory. Coordinates follow her 109x173 idle sprite. */
-#campusParty .campus-kanade-portrait{position:relative;display:block;width:22.683px;height:36px;flex:none}
-#campusParty .campus-kanade-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
-#campusParty .campus-kanade-body{clip-path:polygon(0 50.3%,31% 50.3%,41% 47.4%,59% 47.4%,69% 50.3%,100% 50.3%,100% 100%,0 100%)}
-#campusParty .campus-kanade-head{transform:scaleX(-1);clip-path:polygon(0 0,100% 0,100% 50.3%,69% 50.3%,59% 47.4%,41% 47.4%,31% 50.3%,0 50.3%)}
+.kanade-right-portrait{position:relative;display:block;height:var(--kanade-portrait-height);aspect-ratio:109/173;flex:none}
+#campusParty{--kanade-portrait-height:36px}
+#ownList{--kanade-portrait-height:54px}
+#promoChoices{--kanade-portrait-height:50px}
+#promoChoices .kanade-right-portrait{justify-self:center}
+:is(#campusParty,#ownList,#promoChoices) .kanade-right-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+:is(#campusParty,#ownList,#promoChoices) .kanade-right-body{clip-path:polygon(0 50.3%,31% 50.3%,41% 47.4%,59% 47.4%,69% 50.3%,100% 50.3%,100% 100%,0 100%)}
+:is(#campusParty,#ownList,#promoChoices) .kanade-right-head{transform:scaleX(-1);clip-path:polygon(0 0,100% 0,100% 50.3%,69% 50.3%,59% 47.4%,41% 47.4%,31% 50.3%,0 50.3%)}
 </style>
 </head>
 <body>
@@ -1488,7 +1492,7 @@ function openPromotion(){
     if(!owned.includes(name))continue;
     const c=charOf(name),button=document.createElement('button'),label=document.createElement('span');
     button.type='button';button.className='chip';button.setAttribute('aria-pressed','false');
-    label.textContent=displayName(c);button.append(skinThumb(c.skin),label);
+    label.textContent=displayName(c);button.append(rightFacingThumb(c.skin),label);
     button.onclick=()=>{
       promoSelection=name;
       for(const b of list.children){b.className='chip'+(b===button?' sel':'');b.setAttribute('aria-pressed',String(b===button));}
@@ -1517,6 +1521,16 @@ addEventListener('keydown',e=>{
 });
 
 // ---- メニュー ----
+// The other roster sprites already face right. Keep Kanade’s pose and mirror only her head.
+function rightFacingThumb(id){
+  const body=skinThumb(id);
+  if(id!=='kanade')return body;
+  const portrait=document.createElement('span'),head=skinThumb(id);
+  portrait.className='kanade-right-portrait';
+  body.className='kanade-right-body';head.className='kanade-right-head';head.alt='';
+  portrait.append(body,head);
+  return portrait;
+}
 function renderMenu(){
   renderPromotion();
   renderTeacher();
@@ -1539,13 +1553,10 @@ function renderMenu(){
       const slot=document.createElement('span'),c=charOf(party[i]);
       slot.className='campus-member'+(c?'':' vacancy');slot.dataset.element=c?.element??'';
       if(c){
-        const im=skinThumb(c.skin);im.alt='';
-        if(c.skin==='kanade'){
-          const portrait=document.createElement('span'),head=skinThumb(c.skin);
-          portrait.className='campus-kanade-portrait';
-          im.className='campus-kanade-body';head.className='campus-kanade-head';head.alt='';
-          portrait.append(im,head);slot.appendChild(portrait);
-        }else slot.appendChild(im);
+        const im=rightFacingThumb(c.skin);
+        if(im.children.length)im.children[0].alt='';
+        else im.alt='';
+        slot.appendChild(im);
       }
       else slot.textContent='＋';
       return slot;
@@ -1570,7 +1581,7 @@ function renderMenu(){
     tag.className='rar-'+effectiveRarity;
     tag.textContent=[edition(c),effectiveRarity,weaponOf(c).short,limitLevels[n]?limitLevels[n]+'凸':''].filter(Boolean).join('・');
     const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性';
-    b.append(skinThumb(skinOf(c)),label,tag,element);
+    b.append(rightFacingThumb(c.skin),label,tag,element);
     b.onclick=()=>toggleParty(n);
     list.appendChild(b);
   }
