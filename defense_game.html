@@ -243,7 +243,25 @@ canvas{touch-action:none}
 .recruit-emblem,.recruit-rarity{color:var(--accent);text-shadow:0 0 18px var(--accent);font-weight:900}
 .recruit-emblem{letter-spacing:.28em;font-size:18px;line-height:1.15}
 .recruit-rarity{font-size:15px;letter-spacing:.12em;padding:1px 8px;border:1px solid var(--accent);border-radius:6px;background:#181822}
-#gachaFxArt{height:100%;min-height:0;width:min(76%,320px);object-fit:contain;filter:drop-shadow(0 0 18px #0b1226aa)}
+/* Reserve the lower-right of the artwork row for the chibi, not the text or buttons. */
+.recruit-result-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(54px,21vw,116px);align-items:stretch;width:100%;height:100%;min-height:0;padding-inline:clamp(6px,3vw,20px);gap:clamp(3px,1.6vw,10px)}
+#gachaFxArt{display:block;justify-self:center;height:100%;max-height:100%;min-height:0;width:min(100%,320px);object-fit:contain;filter:drop-shadow(0 0 18px #0b1226aa)}
+.recruit-result-mini{position:relative;align-self:end;justify-self:end;aspect-ratio:144/176;width:min(100%,20vh);max-height:100%;pointer-events:none;isolation:isolate;--mini-beam:#bde7ff;--mini-loop:3.2s}
+.recruit-result-mini[data-element="fire"]{--mini-beam:#ffc095}
+.recruit-result-mini[data-element="water"]{--mini-beam:#9ddaff}
+.recruit-result-mini[data-element="wood"]{--mini-beam:#b9f398}
+.recruit-result-mini img,.recruit-result-mini canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;transform-origin:50% 96%;filter:drop-shadow(0 4px 4px #060a15aa)}
+.recruit-result-mini canvas,.recruit-result-mini .mini-spark{visibility:hidden}
+.gachaFxFrame[data-step="result"] .recruit-result-mini[data-ready="yes"] img{animation:miniIdleLoop var(--mini-loop) ease-in-out infinite,miniIdleShow var(--mini-loop) steps(1,end) infinite}
+.gachaFxFrame[data-step="result"] .recruit-result-mini[data-ready="yes"] canvas{animation:miniAimShow var(--mini-loop) steps(1,end) infinite,miniRecoilLoop var(--mini-loop) linear infinite}
+.gachaFxFrame[data-step="result"] .recruit-result-mini[data-ready="yes"] .mini-spark{visibility:visible;animation:miniSparkLoop var(--mini-loop) linear infinite}
+.mini-spark{position:absolute;left:83%;bottom:64%;width:16%;height:12%;opacity:0;transform-origin:left bottom;clip-path:polygon(0 60%,28% 40%,80% 0,58% 43%,100% 52%,42% 68%,58% 92%,15% 76%);background:var(--mini-beam);filter:drop-shadow(0 0 3px var(--mini-beam))}
+@keyframes miniIdleLoop{0%,28%,55%,100%{transform:translateY(0)}14%,42%{transform:translateY(-2px) scaleY(1.018)}}
+@keyframes miniIdleShow{0%,91%,100%{visibility:visible}63%{visibility:hidden}}
+@keyframes miniAimShow{0%,91%,100%{visibility:hidden}63%{visibility:visible}}
+@keyframes miniRecoilLoop{0%,70%,76%,81%,88%,100%{transform:none}71%,82%{transform:translate(-2px,1px) rotate(-3deg)}}
+@keyframes miniSparkLoop{0%,70%,74%,81%,85%,100%{opacity:0;transform:translate(0,0) scale(.58)}71%,82%{opacity:.78;transform:translate(1px,-1px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){#gachaFxOv .recruit-result-mini .mini-spark{display:none}}
 #gachaFxName{font-size:clamp(20px,6vw,30px);margin:0;text-shadow:0 2px 8px #060812}
 #gachaFxDetails,#gachaFxOutcome{font-size:clamp(11px,3.4vw,14px);margin:0;overflow-wrap:anywhere}
 #gachaFxDetails{color:#dde8f9}#gachaFxOutcome{color:var(--accent)}
@@ -480,7 +498,14 @@ canvas{touch-action:none}
       <div id="gachaFxReveal" hidden>
         <div class="recruit-emblem" id="gachaFxStars" aria-hidden="true"></div>
         <div class="recruit-rarity" id="gachaFxRarity"></div>
-        <img id="gachaFxArt" alt="">
+        <div class="recruit-result-stage">
+          <img id="gachaFxArt" alt="">
+          <div class="recruit-result-mini" id="gachaResultMini" aria-hidden="true">
+            <img id="gachaResultIdle" alt="">
+            <canvas id="gachaResultFire" width="144" height="176" aria-hidden="true"></canvas>
+            <span class="mini-spark"></span>
+          </div>
+        </div>
         <h3 id="gachaFxName"></h3>
         <p id="gachaFxDetails"></p>
         <strong id="gachaFxOutcome"></strong>
@@ -1599,6 +1624,29 @@ function unveilRecruitCard(){
   if(!recruit?.inQuote)return;
   showRecruitCard(recruit.results[recruit.resultIndex]);
 }
+// Results reuse the same transparent idle and firing artwork as battle.
+function showRecruitMini(c){
+  const mini=$('gachaResultMini'),idle=$('gachaResultIdle'),fire=$('gachaResultFire');
+  mini.dataset.skin=c.skin;mini.dataset.element=c.element??'';mini.dataset.ready='no';
+  idle.src=SCHOOL_SKINS[c.skin].src;
+  if(recruitReducedMotion())return;
+  const paint=()=>{
+    if(mini.dataset.skin!==c.skin)return;
+    const frame=poseFrame({skin:c.skin,c},'fire');
+    if(!frame)return;
+    const {img,x,y,w,h}=frame,ctx=fire.getContext('2d');
+    if(!ctx)return;
+    const scale=Math.min((fire.width-14)/w,(fire.height-10)/h),dw=w*scale,dh=h*scale;
+    ctx.clearRect(0,0,fire.width,fire.height);
+    ctx.drawImage(img,x,y,w,h,(fire.width-dw)*.54,fire.height-dh-3,dw,dh);
+    mini.dataset.ready='yes';
+  };
+  paint();
+  if(mini.dataset.ready==='yes')return;
+  const key=REDRAWN_POSES[c.skin]||c.skin==='tsubasa'?c.skin+'-fire':POSE_ROSTER.includes(c.skin)?'fire':'starter';
+  const pending=POSE_CACHE[key];
+  pending?.addEventListener?.('load',paint,{once:true});
+}
 function showRecruitCard(entry){
   const {c,msg,pickedUpSR}=entry,frame=$('gachaFxFrame');
   const batch=recruit.results.length===10;
@@ -1608,6 +1656,7 @@ function showRecruitCard(entry){
   frame.dataset.step='result';
   const art=$('gachaFxArt'),src=gachaArt(c);
   if(art.getAttribute('src')!==src)art.src=src;
+  showRecruitMini(c);
   $('gachaFxStars').textContent='★'.repeat(c.rar==='SSR'?5:c.rar==='SR'?4:3);
   $('gachaFxRarity').textContent=c.rar+(c.limited?'　限定':pickedUpSR?'　ピックアップ':'');
   $('gachaFxName').textContent=fullDisplayName(c);
