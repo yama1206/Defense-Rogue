@@ -247,6 +247,15 @@ canvas{touch-action:none}
 @keyframes arrival{0%{transform:translateY(10px) scale(.96);opacity:.25}100%{transform:none;opacity:1}}
 @media(max-height:450px){.gachaFxFrame{padding-block:6px;gap:2px}#gachaFxReveal{gap:2px}#gachaFxDone{min-height:33px;padding:5px 12px}#gachaFxName{font-size:19px}}
 
+
+.limited-sr{display:grid;gap:5px;margin:4px 0 8px}
+.limited-sr h4{font-size:13px;margin:0;color:#e3c4ff}
+.limited-sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+.limited-sr-list li{display:flex;gap:5px;align-items:center;min-width:0;padding:4px;border:1px solid #b995e066;border-radius:8px;background:#211b31}
+.limited-sr-list img{width:clamp(25px,9vw,38px);height:43px;object-fit:contain;flex-shrink:0}
+.limited-sr-list strong,.limited-sr-list small{display:block;overflow-wrap:anywhere}
+.limited-sr-list strong{font-size:clamp(10px,3vw,14px);line-height:1.15}
+.limited-sr-list small{font-size:10px;color:#e0c4f2;margin-top:3px}
 .gacha-pull-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gacha-pull-buttons .btn{min-width:0;width:100%;min-height:52px;margin:0;padding:6px 4px;font-size:14px}
 .gacha-pull-buttons small{display:block;font-size:11px}
@@ -383,6 +392,11 @@ canvas{touch-action:none}
     <section class="screen-card limited-card" aria-labelledby="limitedTitle">
       <div class="limited-head"><img id="limitedArt" alt=""><div><span class="limited-kicker">期間限定ピックアップ</span><h3 id="limitedTitle"></h3><span id="limitedWindow" class="note"></span></div></div>
       <div class="note" id="limitedSkill"></div>
+      <div class="limited-sr" id="limitedSR" hidden>
+        <h4>SRピックアップ</h4>
+        <ul class="limited-sr-list" id="limitedSRList"></ul>
+        <div class="note" id="limitedSROdds"></div>
+      </div>
       <div class="gacha-pull-buttons">
         <button class="btn" id="pullLimitedBtn" type="button">限定 1回<small>100コイン</small></button>
         <button class="btn pull-ten" id="pullLimitedTenBtn" type="button">限定 10連<small>1,000コイン</small></button>
@@ -1253,7 +1267,8 @@ function toggleParty(n){
 }
 const GACHA_POOLS=Object.fromEntries(['SSR','SR','R'].map(rar=>[rar,CHARS.filter(c=>c.rar===rar&&!c.limited)]));
 const LIMITED_BANNERS=[
-  {id:'scarlet-escort',character:'橘つばさ',title:'紅の護衛',rate:2.5,
+  {id:'scarlet-escort',character:'橘つばさ',title:'紅の護衛',rate:2.5,srPickupShare:.75,
+   srPickup:[{name:'栗原こむぎ',role:'遮蔽物を修復'},{name:'春野まひる',role:'味方のHPを回復'}],
    from:Date.parse('2026-12-10T00:00:00+09:00'),until:Date.parse('2026-12-25T00:00:00+09:00')}
 ];
 const JST_DATE=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric'});
@@ -1262,6 +1277,25 @@ function activeBanner(now=Date.now()){return LIMITED_BANNERS.find(b=>now>=b.from
 function shownBanner(now=Date.now()){
   return activeBanner(now)||LIMITED_BANNERS.find(b=>b.from>now)||LIMITED_BANNERS.at(-1);
 }
+function featuredSRPool(banner){
+  return (banner?.srPickup??[]).map(x=>charOf(x.name)).filter(c=>c?.rar==='SR'&&!c.limited);
+}
+function renderLimitedSR(banner){
+  const panel=$('limitedSR'),list=$('limitedSRList'),featured=featuredSRPool(banner);
+  panel.hidden=!featured.length;
+  if(panel.dataset.banner===banner.id)return;
+  panel.dataset.banner=banner.id;
+  list.replaceChildren();
+  const totalPct=banner.srPickupShare*100;
+  for(const c of featured){
+    const item=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),role=document.createElement('small');
+    const img=skinThumb(c.skin);img.alt='';
+    name.textContent=fullDisplayName(c);
+    role.textContent=banner.srPickup.find(x=>x.name===c.name).role;
+    info.append(name,role);item.append(img,info);list.appendChild(item);
+  }
+  $('limitedSROdds').textContent=featured.length?`SRを引いたとき合計${totalPct}％（通常抽選では各${GACHA_SR_PERCENT*banner.srPickupShare/featured.length}％）`:'';
+}
 function renderLimited(now=Date.now()){
   const open=activeBanner(now),shown=shownBanner(now),c=charOf(shown.character);
   const img=$('limitedArt');if(img.dataset.skin!==c.skin){img.src=SCHOOL_SKINS[c.skin].src;img.alt=displayName(c);img.dataset.skin=c.skin;}
@@ -1269,6 +1303,7 @@ function renderLimited(now=Date.now()){
   $('limitedWindow').textContent=`${JST_DATE.format(shown.from)}〜${JST_DATE.format(shown.until-1)} 23:59（日本時間）`+
     (open?'':now<shown.from?'｜開催前':'｜終了');
   $('limitedSkill').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}：${c.active.desc}｜限定補正：最大HP・基本攻撃＋${Math.round((LIMITED_STAT_BONUS-1)*100)}％`;
+  renderLimitedSR(shown);
   $('limitedOdds').textContent=`SSR 5％（限定 ${shown.rate}％・常設SSR ${GACHA_SSR_PERCENT-shown.rate}％）／SR 25％／R 70％`;
   $('pullLimitedBtn').disabled=!!recruit||!open||coins<GACHA_COST;
   $('pullLimitedTenBtn').disabled=!!recruit||!open||coins<10*GACHA_COST;
@@ -1281,6 +1316,17 @@ function rollGacha(tierRoll=Math.random(),charRoll=Math.random(),banner=null){
   if(banner&&tierRoll<banner.rate/100)return charOf(banner.character);
   const rar=tierRoll<GACHA_SSR_PERCENT/100?'SSR':tierRoll<(GACHA_SSR_PERCENT+GACHA_SR_PERCENT)/100?'SR':'R';
   const pool=GACHA_POOLS[rar];
+  if(rar==='SR'&&banner){
+    const featured=featuredSRPool(banner);
+    const other=pool.filter(c=>!featured.includes(c));
+    const share=banner.srPickupShare;
+    if(featured.length&&other.length&&share>0&&share<1){
+      const high=charRoll<share;
+      const group=high?featured:other;
+      const index=high?charRoll/share:(charRoll-share)/(1-share);
+      return group[Math.min(group.length-1,Math.floor(index*group.length))];
+    }
+  }
   return pool[Math.floor(charRoll*pool.length)]||null;
 }
 const pityKey=banner=>banner?'limited':'permanent';
@@ -1314,7 +1360,8 @@ function pull(limited=false,count=1){
     if(limitedPity)counts.featuredNext=c.name!==banner.character;
     counts.srMisses=c.rar==='R'?counts.srMisses+1:0;
     counts.ssrMisses=c.rar==='SSR'?0:counts.ssrMisses+1;
-    results.push({c,limitedPity,offBannerPity:limitedPity&&counts.featuredNext});
+    const pickedUpSR=c.rar==='SR'&&banner?.srPickup?.some(x=>x.name===c.name);
+    results.push({c,limitedPity,offBannerPity:limitedPity&&counts.featuredNext,pickedUpSR});
   }
   gachaPity[pityKey(banner)]=counts;
   coins-=count*GACHA_COST;
@@ -1387,7 +1434,7 @@ function openRecruit(){
 function revealRecruit(){
   if(!recruit||recruit.revealed)return;
   clearTimeout(recruit.timer);recruit.revealed=true;
-  const {c,msg}=recruit;
+  const {c,msg,pickedUpSR}=recruit;
   const frame=$('gachaFxFrame');
   frame.dataset.rarity=c.rar;frame.dataset.cue=recruitCue(recruit).tone;frame.dataset.step='result';
   const batch=recruit.results.length===10;
@@ -1399,10 +1446,10 @@ function revealRecruit(){
     const counts=['SSR','SR','R'].map(r=>r+' '+recruit.results.filter(x=>x.c.rar===r).length+'体').join(' ／ ');
     const summary=counts+(recruit.refundTotal?` ｜ ${recruit.refundTotal}コイン返還`:'')+(recruit.results.some(x=>x.offBannerPity)?' ｜ 次の天井はピックアップ確定':'');
     $('gachaFxBatchSummary').textContent=summary;
-    for(const {c,isNew,refund,limitedPity} of recruit.results){
+    for(const {c,isNew,refund,limitedPity,pickedUpSR} of recruit.results){
       const li=document.createElement('li'),rarity=document.createElement('b'),name=document.createElement('strong'),note=document.createElement('small');
       li.className='gacha-batch-card';li.dataset.rarity=c.rar;
-      rarity.textContent=c.rar+(c.limited?' 限定':'')+(limitedPity?' 天井':'');name.textContent=fullDisplayName(c);
+      rarity.textContent=c.rar+(c.limited?' 限定':pickedUpSR?' PU':'')+(limitedPity?' 天井':'');name.textContent=fullDisplayName(c);
       const img=gachaPortrait(c);
       note.textContent=isNew?'新規':'ピース＋1'+(refund?' / 返還':'');
       li.append(rarity,img,name,note);$('gachaFxBatchList').appendChild(li);
@@ -1414,7 +1461,7 @@ function revealRecruit(){
     return;
   }
   $('gachaFxStars').textContent='★'.repeat(c.rar==='SSR'?5:c.rar==='SR'?4:3);
-  $('gachaFxRarity').textContent=c.rar+(c.limited?'　限定':'');
+  $('gachaFxRarity').textContent=c.rar+(c.limited?'　限定':pickedUpSR?'　ピックアップ':'');
   $('gachaFxName').textContent=fullDisplayName(c);
   $('gachaFxDetails').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}`;
   $('gachaFxOutcome').textContent=msg;
