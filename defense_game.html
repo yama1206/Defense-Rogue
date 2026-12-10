@@ -1102,7 +1102,7 @@ function renderCampaign(){
     list.appendChild(b);
   }
   $('missionTitle').textContent=stage.title;
-  $('missionBrief').textContent=stage.intro+(stageBoss(stage)?'\n最終フェーズ後にボス「'+stageBoss(stage).name+'」が出現。':'');
+  $('missionBrief').textContent=stage.intro;
   const [p,x]=stage.first,[rp,rx]=stage.repeat;
   $('missionReward').textContent=`${stage.place}｜全${stage.waves.length}フェーズ\n毎回クリアで ${CAMPAIGN_CLEAR_COINS} コイン・先生経験値 ＋${TEACHER_CLEAR_XP}\n初回：学園ポイント ${p}・経験値素材 ${x}／再クリア：${rp}・${rx}`;
 }
