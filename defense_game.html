@@ -188,7 +188,9 @@ canvas{touch-action:none}
 .teacher-profile progress::-webkit-progress-value{background:#84caf3}
 .teacher-profile small{font-size:10px;color:#c2d5ed}
 #campaignTeacher,#overTeacher{color:#ffe1a3}
-#overTeacher:empty{display:none}
+#overTeacher:empty,#overChapterBonus:empty{display:none}
+#chapterBonusInfo{margin:0;color:#fce3a2}
+#overChapterBonus{color:#ffe8ac;background:#3d3025;border:1px solid #b99c59;border-radius:8px;max-width:min(92vw,460px);padding:8px 12px;margin:0;white-space:pre-line;line-height:1.5;font-size:14px;font-weight:700}
 </style>
 </head>
 <body>
@@ -304,6 +306,7 @@ canvas{touch-action:none}
   <div class="note">あなたは、迎撃士を目指す学生たちの先生。今日の授業は、教室の外で始まります。</div>
   <strong id="campaignTeacher"></strong>
   <div class="info" id="campaignStock"></div>
+  <p class="note" id="chapterBonusInfo"></p>
   <div id="campaignList" aria-label="作戦一覧"></div>
   <section id="missionDetails" aria-labelledby="missionTitle">
     <h3 id="missionTitle"></h3>
@@ -356,6 +359,7 @@ canvas{touch-action:none}
   <div id="missionOutro" class="info"></div>
   <div id="overTxt" class="info"></div>
   <strong id="overTeacher"></strong>
+  <p id="overChapterBonus" role="status"></p>
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
@@ -492,12 +496,16 @@ const CAMPAIGN=[
   {id:'station',title:'連絡所の灯り',place:'旧街道の連絡所',waves:[10,13],pace:1.26,hp:1.13,fast:.35,tank:.09,color:['#152b3b','#193c3b'],intro:'橋を渡った護送隊から連絡が途絶えた。連絡所に明かりを戻し、暗がりで立ち往生した人たちの目印にする。',radio:['ひなた「灯り、点いた！ あとは合図を見つけてもらうだけ！」'],clear:'カナデ「向こうからも灯りが三つ。無事だって、そういう合図です」',first:[45,6],repeat:[10,2]},
   {id:'gate',title:'帰校の鐘',place:'学園の正門',waves:[12,14,16],pace:1.20,hp:1.27,fast:.23,tank:.21,color:['#202343','#35263f'],intro:'護送隊が学園に着くまであと少し。実習班は正門の外に残り、全員が中に入るまで道を守る。',radio:['ルナ「右の坂から来ます。門までの道、まだ空けておいて」','しずく「最後の人が入ります。まだ閉めないで、私たちも戻ります」'],clear:'先生「全員帰校。今日の実習は合格だ」\n鐘が鳴る。四人はようやく、いつもの放課後に戻った。',first:[60,8],repeat:[12,2]}
 ];
+const CAMPAIGN_CHAPTERS=[{id:'chapter-1',name:'第1章',lastStage:'gate'}];
+const CHAPTER_CLEAR_COINS=1000,CHAPTER_CLEAR_XP=1000;
+const numJP=n=>n.toLocaleString('ja-JP');
 const campaignStage=id=>CAMPAIGN.find(s=>s.id===id)||null;
 const campaignIndex=id=>CAMPAIGN.findIndex(s=>s.id===id);
 function campaignProgress(v){return Number.isSafeInteger(v)?Math.max(0,Math.min(CAMPAIGN.length,v)):0;}
 function campaignAmount(v){return Number.isSafeInteger(v)&&v>0?Math.min(999999,v):0;}
 let campaignSave={cleared:0,academyPoints:0,xpMaterials:0},teacherXP=0;
 let selectedMission=CAMPAIGN[0].id;
+const claimedChapters=new Set();
 const CAMPAIGN_CLEAR_COINS=100,TEACHER_CLEAR_XP=100;
 function teacherProgress(total=teacherXP){
   let level=1,xp=campaignAmount(total),need=100;
@@ -511,6 +519,17 @@ function renderTeacher(){
   $('teacherXPText').textContent=`次のレベルまで ${p.need-p.xp} XP`;
   $('campaignTeacher').textContent=`${level}｜次のレベルまで ${p.need-p.xp} XP`;
 }
+function creditCompletedChapters(){
+  const bonuses=[];
+  for(const chapter of CAMPAIGN_CHAPTERS){
+    const finalIndex=campaignIndex(chapter.lastStage);
+    if(finalIndex<0||campaignSave.cleared<=finalIndex||claimedChapters.has(chapter.id))continue;
+    const xp=Math.min(CHAPTER_CLEAR_XP,999999-teacherXP);
+    teacherXP+=xp;coins+=CHAPTER_CLEAR_COINS;claimedChapters.add(chapter.id);
+    bonuses.push({name:chapter.name,coins:CHAPTER_CLEAR_COINS,xp});
+  }
+  return bonuses;
+}
 function creditMission(stage){
   const index=campaignIndex(stage?.id);
   if(index<0||index>campaignSave.cleared)return null;
@@ -523,8 +542,9 @@ function creditMission(stage){
   const earnedXP=Math.min(TEACHER_CLEAR_XP,999999-teacherXP);
   teacherXP+=earnedXP;
   coins+=CAMPAIGN_CLEAR_COINS;
+  const chapterBonuses=creditCompletedChapters();
   save();
-  return {points,xp,first,coins:CAMPAIGN_CLEAR_COINS,teacherXP:earnedXP,previousLevel,teacherLevel:teacherProgress().level};
+  return {points,xp,first,coins:CAMPAIGN_CLEAR_COINS,teacherXP:earnedXP,chapterBonuses,previousLevel,teacherLevel:teacherProgress().level};
 }
 function showCampaign(){
   $('menuOv').classList.remove('show');
@@ -537,6 +557,9 @@ function renderCampaign(){
   const current=campaignIndex(selectedMission);
   if(current<0||current>campaignSave.cleared)selectedMission=CAMPAIGN[0].id;
   const stage=campaignStage(selectedMission);
+  const chapter=CAMPAIGN_CHAPTERS.find(c=>campaignIndex(c.lastStage)>=campaignIndex(stage.id));
+  $('chapterBonusInfo').textContent=chapter?`${chapter.name} 初クリア報酬：${numJP(CHAPTER_CLEAR_COINS)}コイン＋先生経験値${numJP(CHAPTER_CLEAR_XP)}`+
+    (claimedChapters.has(chapter.id)?'（受取済み）':''):'';
   const list=$('campaignList');list.replaceChildren();
   for(const [i,s] of CAMPAIGN.entries()){
     const b=document.createElement('button');b.type='button';b.className='chip campaignStage'+(s===stage?' sel':'');
@@ -731,12 +754,15 @@ try{
     campaignSave={cleared:campaignProgress(s.campaign?.cleared),academyPoints:campaignAmount(s.campaign?.academyPoints),xpMaterials:campaignAmount(s.campaign?.xpMaterials)};
     const minimumTeacherXP=campaignSave.cleared*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
+    if(Array.isArray(s.claimedChapters))for(const chapter of CAMPAIGN_CHAPTERS)
+      if(s.claimedChapters.includes(chapter.id))claimedChapters.add(chapter.id);
     selectedMission=CAMPAIGN[Math.min(campaignSave.cleared,CAMPAIGN.length-1)].id;
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
-function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP}));}catch(e){}}
-if(rosterMigrated)save();
+function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters]}));}catch(e){}}
+const legacyChapterBonuses=creditCompletedChapters();
+if(rosterMigrated||legacyChapterBonuses.length)save();
 
 // ---- メニュー ----
 function renderMenu(){
@@ -1109,6 +1135,7 @@ function showResult(){
   $('overTitle').textContent=run.won?'作戦クリア！':run.stage?'作戦失敗…':'味方全滅…';
   $('missionOutro').textContent=run.won?(run.stage?.clear||''):'';
   const loot=run.reward;
+  $('overChapterBonus').textContent=(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)}`).join('\n');
   $('overTeacher').textContent=loot?`先生経験値 ＋${loot.teacherXP}`+
     (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
   $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜撃破コイン ${run.coins}`+
