@@ -325,7 +325,7 @@ canvas{touch-action:none}
     </section>
     <details id="limitMenu">
       <summary id="limitSummary">限界突破（凸）</summary>
-      <div class="note">専用ピース1個で1凸、最大4凸。R4凸はSR無凸、SR4凸はSSR無凸に近い基礎値になります。攻撃は通常弾1発の基礎値です（パッシブ・属性補正前）。</div>
+      <div class="note">専用ピース1個で1凸。4凸に達するとR→SR→SSR→URへ一段階昇格します。凸数・ガチャ排出枠は変わりません。攻撃は通常弾1発の基礎値です。</div>
       <div id="limitList" aria-label="所持キャラの限界突破"></div>
       <div id="limitResult" class="note" aria-live="polite"></div>
     </details>
@@ -559,6 +559,8 @@ const RARITY_STATS={
 };
 const RARITY_UP={R:'SR',SR:'SSR'};
 const SSR_LIMIT_STATS={atk:1.45,hp:1.30};
+const LIMIT_RARITY_UP={R:'SR',SR:'SSR',SSR:'UR'};
+const LIMITED_STAT_BONUS=1.12;
 const WEAPON_HP={HG:40,SMG:32,AR:40,SR:36};
 const HP_CHARACTER_WEIGHT=.25;
 const RCOIN={R:1.0,SR:1.2,SSR:1.5,UR:1.5};
@@ -650,7 +652,12 @@ const CARDS=[
 // name は旧セーブ・協力通信との互換用キー。表示名だけ元の学園少女に合わせる。
 const STARTER=['レイン','ミナ','ヨル','エマ'];
 function validPromotion(name,list=STARTER){return STARTER.includes(name)&&list.includes(name)?name:null;}
-function unitRarity(c,promoted=false){return promoted&&validPromotion(c.name)?'UR':c.rar;}
+function growthRarity(c,promoted=false){return promoted&&validPromotion(c.name)?'UR':c.rar;}
+function unitRarity(c,promoted=false,level=0){
+  const base=growthRarity(c,promoted);
+  return validLimit(level)===LIMIT_MAX?(LIMIT_RARITY_UP[base]??base):base;
+}
+function limitedStatScale(c){return c.limited?LIMITED_STAT_BONUS:1;}
 const displayName=c=>SCHOOL_SKINS[c.skin]?.label||c.name;
 const edition=c=>c.limited?'限定':STARTER.includes(c.name)?'初期':'';
 const fullDisplayName=c=>edition(c)?displayName(c)+'（'+edition(c)+'）':displayName(c);
@@ -667,16 +674,16 @@ function loadLimitMap(src,ids,max=LIMIT_MAX){
 }
 // 4凸で上のレア度の0凸倍率に到達。HPは武器種を基準に、キャラ固有の差も少し残す。
 function rarityStat(c,level,key,promoted=false){
-  const rar=unitRarity(c,promoted),current=RARITY_STATS[rar][key],cap=(RARITY_STATS[RARITY_UP[rar]]??SSR_LIMIT_STATS)[key];
+  const rar=growthRarity(c,promoted),current=RARITY_STATS[rar][key],cap=(RARITY_STATS[RARITY_UP[rar]]??SSR_LIMIT_STATS)[key];
   const rank=validLimit(level);
   return rank===LIMIT_MAX?cap:current+(cap-current)*rank/LIMIT_MAX;
 }
 function limitHP(c,level=0,promoted=false){
   const reference=WEAPON_HP[c.wpn];
   const baseline=reference+(c.hp*2-reference)*HP_CHARACTER_WEIGHT;
-  return Math.round(baseline*rarityStat(c,level,'hp',promoted)*10)/10;
+  return Math.round(baseline*rarityStat(c,level,'hp',promoted)*limitedStatScale(c)*10)/10;
 }
-function baseAttack(c,level=0,promoted=false){return weaponOf(c).dmg*rarityStat(c,level,'atk',promoted);}
+function baseAttack(c,level=0,promoted=false){return weaponOf(c).dmg*rarityStat(c,level,'atk',promoted)*limitedStatScale(c);}
 const shownAttack=(c,level,promoted)=>Number(baseAttack(c,level,promoted).toFixed(2));
 // ---- 第1章：迎撃士科の現場実習 ----
 const CAMPAIGN=[
@@ -1055,7 +1062,7 @@ function renderPromoPreview(){
   $('promoApply').disabled=!c||!!promotedStarter;
   if(!c){$('promoPreview').textContent='キャラを選ぶと昇格後の効果が見られます。';return;}
   const level=limitLevels[c.name]||0;
-  $('promoPreview').textContent=`${displayName(c)}：R → UR（${level}凸を引き継ぎ）\n最大HP ${limitHP(c,level)} → ${limitHP(c,level,true)}\n基本攻撃 ${shownAttack(c,level)} → ${shownAttack(c,level,true)}`;
+  $('promoPreview').textContent=`${displayName(c)}：${unitRarity(c,false,level)} → UR（${level}凸を引き継ぎ）\n最大HP ${limitHP(c,level)} → ${limitHP(c,level,true)}\n基本攻撃 ${shownAttack(c,level)} → ${shownAttack(c,level,true)}`;
 }
 function openPromotion(){
   if(promotedStarter||run||N.mode||!$('trainingOv').classList.contains('show'))return;
@@ -1114,13 +1121,15 @@ function renderMenu(){
     b.setAttribute('aria-pressed',String(party.includes(n)));
     const label=document.createElement('span'),tag=document.createElement('small');
     label.className='char-name';label.textContent=displayName(c);
-    tag.textContent=[edition(c),unitRarity(c,n===promotedStarter),weaponOf(c).short,limitLevels[n]?limitLevels[n]+'凸':''].filter(Boolean).join('・');
+    const effectiveRarity=unitRarity(c,n===promotedStarter,limitLevels[n]);
+    tag.className='rar-'+effectiveRarity;
+    tag.textContent=[edition(c),effectiveRarity,weaponOf(c).short,limitLevels[n]?limitLevels[n]+'凸':''].filter(Boolean).join('・');
     const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性';
     b.append(skinThumb(skinOf(c)),label,tag,element);
     b.onclick=()=>toggleParty(n);
     list.appendChild(b);
   }
-  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c),rank=limitLevels[n]||0,promoted=n===promotedStarter;return `${fullDisplayName(c)}〔${unitRarity(c,promoted)}／${elementLabel(c)}属性／${w.name}／${rank}凸〕
+  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c),rank=limitLevels[n]||0,promoted=n===promotedStarter;return `${fullDisplayName(c)}〔${unitRarity(c,promoted,rank)}／${elementLabel(c)}属性／${w.name}／${rank}凸〕
   最大HP ${limitHP(c,rank,promoted)}／基本攻撃 ${shownAttack(c,rank,promoted)}
   技：${c.active.name}（${c.active.desc}）／常時：${passiveText(c)}`;});
   $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
@@ -1137,12 +1146,14 @@ function renderLimits(){
     const c=charOf(id),level=limitLevels[id]||0,pieces=limitPieces[id]||0,promoted=id===promotedStarter;
     const row=document.createElement('div'),info=document.createElement('span'),stats=document.createElement('small'),button=document.createElement('button');
     row.className='limitRow';
-    info.textContent=fullDisplayName(c)+' '+unitRarity(c,promoted)+' '+level+'凸';
+    const rar=unitRarity(c,promoted,level);
+    info.textContent=fullDisplayName(c)+' '+rar+' '+level+'凸';
     stats.textContent='ピース '+pieces+'個｜最大HP '+limitHP(c,level,promoted)+'／基本攻撃 '+shownAttack(c,level,promoted);
     info.append(stats);
     if(level<LIMIT_MAX){
       const next=document.createElement('small');
-      next.textContent=`${level+1}凸：HP ${limitHP(c,level+1,promoted)}／攻撃 ${shownAttack(c,level+1,promoted)}`;
+      const nextRar=unitRarity(c,promoted,level+1);
+      next.textContent=`${level+1}凸${nextRar!==rar?'・'+nextRar+'昇格':''}：HP ${limitHP(c,level+1,promoted)}／攻撃 ${shownAttack(c,level+1,promoted)}`;
       info.append(next);
     }
     button.className='chip';button.type='button';button.disabled=!ready(id);
@@ -1160,7 +1171,8 @@ function raiseLimit(id){
   limitLevels[id]=level+1;
   limitPieces[id]=pieces-1;
   save();renderMenu();
-  $('limitResult').textContent=fullDisplayName(charOf(id))+'が'+(level+1)+'凸になりました。';
+  const c=charOf(id),promo=id===promotedStarter,oldRar=unitRarity(c,promo,level),newRar=unitRarity(c,promo,level+1);
+  $('limitResult').textContent=fullDisplayName(c)+'が'+(level+1)+'凸になりました。'+(oldRar!==newRar?newRar+'に昇格！':'');
   AUDIO.fx('coin');
   return true;
 }
@@ -1190,7 +1202,7 @@ function renderLimited(now=Date.now()){
   $('limitedTitle').textContent=`${shown.title}｜SSR ${displayName(c)}`;
   $('limitedWindow').textContent=`${JST_DATE.format(shown.from)}〜${JST_DATE.format(shown.until-1)} 23:59（日本時間）`+
     (open?'':now<shown.from?'｜開催前':'｜終了');
-  $('limitedSkill').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}：${c.active.desc}`;
+  $('limitedSkill').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}：${c.active.desc}｜限定補正：最大HP・基本攻撃＋${Math.round((LIMITED_STAT_BONUS-1)*100)}％`;
   $('limitedOdds').textContent=`SSR 5％（限定 ${shown.rate}％・常設SSR ${GACHA_SSR_PERCENT-shown.rate}％）／SR 25％／R 70％`;
   $('pullLimitedBtn').disabled=!!recruit||!open||coins<GACHA_COST;
 }
@@ -1249,7 +1261,7 @@ function revealRecruit(){
   $('gachaFxDone').focus?.();
   const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
   badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${fullDisplayName(c)}（${elementLabel(c)}属性／${weaponOf(c).name}）`;
-  note.textContent=msg+(c.name===promotedStarter?'（所持キャラはUR昇格済み）':'')+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
+  note.textContent=msg+(unitRarity(c,c.name===promotedStarter,limitLevels[c.name])!==c.rar?`（所持キャラは${unitRarity(c,c.name===promotedStarter,limitLevels[c.name])}昇格済み）`:'')+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
   result.replaceChildren(skinThumb(skinOf(c)),detail);
   AUDIO.fx('recruit'+c.rar);
 }
@@ -1488,11 +1500,11 @@ function makeRun(groups,online=false,stage=null){
   const n=lineup.length;
   const allies=lineup.map(({name,slot,skin,level,promoted},i)=>{
     const c=charOf(name),maxHp=limitHP(c,level,promoted);
-    return{c,skin,level,promoted,rar:unitRarity(c,promoted),idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
+    return{c,skin,level,promoted,rar:unitRarity(c,promoted,level),idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
       fireCd:Math.min(i,5)*0.15,dead:false,ammo:MAG[c.wpn],reloadCd:0};
   });
   const humans=lineup.filter(p=>p.slot!==CPU_OWNER);
-  const avgCoin=humans.reduce((sum,{name,promoted})=>sum+RCOIN[unitRarity(charOf(name),promoted)],0)/humans.length;
+  const avgCoin=humans.reduce((sum,{name,promoted})=>sum+RCOIN[growthRarity(charOf(name),promoted)],0)/humans.length;
   return{
     allies,online,stage,won:false,reward:null,phase:1,need:stage?.waves[0]??12,kills:0,total:0,coins:0,t:0,
     enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
@@ -2034,7 +2046,7 @@ function draw(){
 }
 
 // ---- 最大4人協力 / PeerJS ----
-const DD_NET='defense-rogue-v12-';
+const DD_NET='defense-rogue-v13-';
 const DD_CODE=/^[0-9]{8}$/;
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 function netStorage(k,value){
@@ -2478,7 +2490,7 @@ Object.assign(N,{
       }
     }
     if(arr(s.levels,COOP_SLOTS*MAX_PARTY,r=>row(r,2)&&Number.isInteger(r[0])&&r[1]===validLimit(r[1]))){
-      const levels=new Map(s.levels);for(const a of run.allies)a.level=levels.get(a.idx)||0;
+      const levels=new Map(s.levels);for(const a of run.allies){a.level=levels.get(a.idx)||0;a.rar=unitRarity(a.c,a.promoted,a.level);}
     }
     takeSounds(s.sounds);
     if(run.over){if(!wasOver)showResult();$('cardOv').classList.remove('show');}
@@ -2550,9 +2562,9 @@ function updateHUD(){
     for(const b of group){
       const button=document.createElement('button');
       button.className='chip'+(b===a?' sel':'');button.textContent=displayName(b.c);button.type='button';
-      button.title=fullDisplayName(b.c)+(b.promoted?' UR':'')+(b.level?' '+b.level+'凸':'');
+      button.title=fullDisplayName(b.c)+' '+b.rar+(b.level?' '+b.level+'凸':'');
       button.setAttribute('aria-label',button.title+' '+elementLabel(b.c)+'属性');
-      if(b.promoted)button.classList.add('rar-UR');
+      if(b.rar==='UR')button.classList.add('rar-UR');
       const mark=document.createElement('small');mark.className='element-'+b.c.element;mark.textContent=elementLabel(b.c);button.appendChild(mark);
       button.onclick=()=>{dragControl=aimControl=pendingMove=null;sendControl('select',{idx:b.idx});};
       box.appendChild(button);
