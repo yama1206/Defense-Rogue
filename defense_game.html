@@ -250,6 +250,16 @@ canvas{touch-action:none}
 .element-guide{color:#daeafc;font-size:12px;line-height:1.5}
 .element-fire{color:#ffa087}.element-water{color:#9ee3ff}.element-wood{color:#b7ee9a}
 #battleUnits small[class^="element-"]{font-weight:800;line-height:1.05;margin-top:2px}
+.promo-card{border-color:#8c74ae}
+#promoStatus,.rar-UR{color:#f7c1ff;font-weight:800}
+#promoOv{z-index:8;justify-content:flex-start;touch-action:pan-y;overscroll-behavior:contain}
+#promoOv .screen-inner{max-width:430px}
+#promoChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
+#promoChoices button{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:4px;min-width:0;min-height:64px;text-align:left;overflow-wrap:anywhere}
+#promoChoices button img{width:42px;height:50px;object-fit:contain}
+#promoOpen,#promoApply{min-height:44px}
+#promoApply{width:100%;min-width:0}
+#promoPreview{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -307,12 +317,31 @@ canvas{touch-action:none}
       <div id="ownList" class="list"></div>
       <div id="charInfo" class="info"></div>
     </div>
+    <section class="screen-card promo-card" aria-labelledby="promoTitle">
+      <h3 id="promoTitle">特別推薦状</h3>
+      <p id="promoStatus" role="status"></p>
+      <p class="note">1セーブにつき1枚。初期キャラ1人をURに昇格でき、基礎値はSSR相当になります。凸・専用ピース・スキルはそのままです。</p>
+      <button type="button" class="chip" id="promoOpen">使うキャラを選ぶ</button>
+    </section>
     <details id="limitMenu">
       <summary id="limitSummary">限界突破（凸）</summary>
       <div class="note">専用ピース1個で1凸、最大4凸。R4凸はSR無凸、SR4凸はSSR無凸に近い基礎値になります。攻撃は通常弾1発の基礎値です（パッシブ・属性補正前）。</div>
       <div id="limitList" aria-label="所持キャラの限界突破"></div>
       <div id="limitResult" class="note" aria-live="polite"></div>
     </details>
+  </div>
+</section>
+
+<section id="promoOv" class="ov app-screen" role="dialog" aria-modal="true" aria-labelledby="promoDialogTitle">
+  <div class="screen-inner">
+    <header class="screen-header"><button type="button" class="chip" id="promoCancel">戻る</button><h2 id="promoDialogTitle" tabindex="-1">特別推薦状を使う</h2></header>
+    <section class="screen-card promo-card">
+      <p class="note">初期キャラを1人選んでください。昇格後は別のキャラに変更できません。</p>
+      <div id="promoChoices" aria-label="昇格できる初期キャラ"></div>
+      <div id="promoPreview" class="info" aria-live="polite">キャラを選ぶと昇格後の効果が見られます。</div>
+      <button type="button" class="btn" id="promoApply" disabled>UR昇格を確定する</button>
+      <p class="note">ガチャの排出枠はRのままです。被った場合は同じキャラの専用ピースになります。</p>
+    </section>
   </div>
 </section>
 
@@ -387,7 +416,7 @@ canvas{touch-action:none}
 
 <section id="saveResetOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="saveResetTitle" aria-describedby="saveResetHint">
   <h2 id="saveResetTitle" tabindex="-1">セーブデータを削除しますか？</h2>
-  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、キャンペーンとチャレンジの進行・報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
+  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、特別推薦状の使用状況、キャンペーンとチャレンジの進行・報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
   <div class="note">別のタブでもゲームを開いている場合は、先に閉じてください。</div>
   <label for="saveResetInput">確認のため「削除」と入力してください。</label>
   <input id="saveResetInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8">
@@ -526,13 +555,13 @@ const WEAPONS={
 };
 // レアリティ補正（初期能力・コイン獲得量）
 const RARITY_STATS={
-  R:{atk:1,hp:1},SR:{atk:1.15,hp:1.10},SSR:{atk:1.30,hp:1.20}
+  R:{atk:1,hp:1},SR:{atk:1.15,hp:1.10},SSR:{atk:1.30,hp:1.20},UR:{atk:1.30,hp:1.20}
 };
 const RARITY_UP={R:'SR',SR:'SSR'};
 const SSR_LIMIT_STATS={atk:1.45,hp:1.30};
 const WEAPON_HP={HG:40,SMG:32,AR:40,SR:36};
 const HP_CHARACTER_WEIGHT=.25;
-const RCOIN={R:1.0,SR:1.2,SSR:1.5};
+const RCOIN={R:1.0,SR:1.2,SSR:1.5,UR:1.5};
 // 武器種ごとのマガジン弾数とリロード時間（秒）
 const MAG={HG:12,SMG:30,AR:20,SR:5};
 const RELOAD={HG:1.2,SMG:1.6,AR:2.0,SR:2.8};
@@ -620,6 +649,8 @@ const CARDS=[
 // 初期所持：武器種ごとのR（計4体）。残りはガチャで入手
 // name は旧セーブ・協力通信との互換用キー。表示名だけ元の学園少女に合わせる。
 const STARTER=['レイン','ミナ','ヨル','エマ'];
+function validPromotion(name,list=STARTER){return STARTER.includes(name)&&list.includes(name)?name:null;}
+function unitRarity(c,promoted=false){return promoted&&validPromotion(c.name)?'UR':c.rar;}
 const displayName=c=>SCHOOL_SKINS[c.skin]?.label||c.name;
 const edition=c=>c.limited?'限定':STARTER.includes(c.name)?'初期':'';
 const fullDisplayName=c=>edition(c)?displayName(c)+'（'+edition(c)+'）':displayName(c);
@@ -635,18 +666,18 @@ function loadLimitMap(src,ids,max=LIMIT_MAX){
   return result;
 }
 // 4凸で上のレア度の0凸倍率に到達。HPは武器種を基準に、キャラ固有の差も少し残す。
-function rarityStat(c,level,key){
-  const current=RARITY_STATS[c.rar][key],cap=(RARITY_STATS[RARITY_UP[c.rar]]??SSR_LIMIT_STATS)[key];
+function rarityStat(c,level,key,promoted=false){
+  const rar=unitRarity(c,promoted),current=RARITY_STATS[rar][key],cap=(RARITY_STATS[RARITY_UP[rar]]??SSR_LIMIT_STATS)[key];
   const rank=validLimit(level);
   return rank===LIMIT_MAX?cap:current+(cap-current)*rank/LIMIT_MAX;
 }
-function limitHP(c,level=0){
+function limitHP(c,level=0,promoted=false){
   const reference=WEAPON_HP[c.wpn];
   const baseline=reference+(c.hp*2-reference)*HP_CHARACTER_WEIGHT;
-  return Math.round(baseline*rarityStat(c,level,'hp')*10)/10;
+  return Math.round(baseline*rarityStat(c,level,'hp',promoted)*10)/10;
 }
-function baseAttack(c,level=0){return weaponOf(c).dmg*rarityStat(c,level,'atk');}
-const shownAttack=(c,level)=>Number(baseAttack(c,level).toFixed(2));
+function baseAttack(c,level=0,promoted=false){return weaponOf(c).dmg*rarityStat(c,level,'atk',promoted);}
+const shownAttack=(c,level,promoted)=>Number(baseAttack(c,level,promoted).toFixed(2));
 // ---- 第1章：迎撃士科の現場実習 ----
 const CAMPAIGN=[
   {id:'bridge',title:'夕方の橋番',place:'渡り橋',waves:[8,11],pace:1.40,hp:1.0,fast:.18,tank:.08,color:['#34243b','#42252a'],intro:'先生「魔物を倒すことが課題じゃない。最後の便を通すことだ」\n日が暮れる前に、街へ戻る馬車を向こう岸まで通す。',radio:['しずく「先頭の馬車が渡りました。あと一台です！」'],clear:'しずく「最後の馬車も渡り切りました。……ちゃんと守れましたね」',first:[35,5],repeat:[8,1]},
@@ -748,7 +779,7 @@ function startChallenge(){
   if(run||N.mode||teacherProgress().level<CHALLENGE_LEVEL)return;
   const team=netParty(party);
   if(!team.length)return;
-  run=makeChallengeRun([{slot:0,team,levels:limitLevels},{slot:CPU_OWNER,team:cpuSupport(team)}],false,rewardMonth());
+  run=makeChallengeRun([{slot:0,team,levels:limitLevels,promo:promotedStarter},{slot:CPU_OWNER,team:cpuSupport(team)}],false,rewardMonth());
   $('challengeOv').classList.remove('show');$('campRetreat').textContent='チャレンジから撤退';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
@@ -986,7 +1017,7 @@ function migrateRoster(s){
   }
   return {owned:nextOwned,party:nextParty,ranks,pieces,migrated:changes.length>0};
 }
-let coins=300,owned=[...STARTER],party=['レイン'];
+let coins=300,owned=[...STARTER],party=['レイン'],promotedStarter=null;
 let limitLevels=Object.create(null),limitPieces=Object.create(null),rosterMigrated=false;
 try{
   const rawSave=localStorage.getItem('dd_save');
@@ -995,6 +1026,7 @@ try{
     coins=s.coins??coins;
     const m=migrateRoster(s);
     owned=m.owned;party=m.party;limitLevels=m.ranks;limitPieces=m.pieces;rosterMigrated=m.migrated;
+    promotedStarter=validPromotion(s.promotedStarter,owned);
     if(rosterMigrated)try{
       const key='dd_save_pre_unique_roster';
       if(!localStorage.getItem(key))localStorage.setItem(key,rawSave);
@@ -1009,12 +1041,61 @@ try{
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
-function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],challenge:challengeSave}));}catch(e){}}
+function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],challenge:challengeSave,promotedStarter}));}catch(e){}}
 const legacyChapterBonuses=creditCompletedChapters();
 if(rosterMigrated||legacyChapterBonuses.length)save();
 
+let promoSelection=null;
+function renderPromotion(){
+  $('promoStatus').textContent=promotedStarter?`${displayName(charOf(promotedStarter))}はURに昇格済み`:'所持：1枚（未使用）';
+  $('promoOpen').hidden=!!promotedStarter;
+}
+function renderPromoPreview(){
+  const c=promoSelection&&charOf(promoSelection);
+  $('promoApply').disabled=!c||!!promotedStarter;
+  if(!c){$('promoPreview').textContent='キャラを選ぶと昇格後の効果が見られます。';return;}
+  const level=limitLevels[c.name]||0;
+  $('promoPreview').textContent=`${displayName(c)}：R → UR（${level}凸を引き継ぎ）\n最大HP ${limitHP(c,level)} → ${limitHP(c,level,true)}\n基本攻撃 ${shownAttack(c,level)} → ${shownAttack(c,level,true)}`;
+}
+function openPromotion(){
+  if(promotedStarter||run||N.mode||!$('trainingOv').classList.contains('show'))return;
+  promoSelection=null;
+  const list=$('promoChoices');list.replaceChildren();
+  for(const name of STARTER){
+    if(!owned.includes(name))continue;
+    const c=charOf(name),button=document.createElement('button'),label=document.createElement('span');
+    button.type='button';button.className='chip';button.setAttribute('aria-pressed','false');
+    label.textContent=displayName(c);button.append(skinThumb(c.skin),label);
+    button.onclick=()=>{
+      promoSelection=name;
+      for(const b of list.children){b.className='chip'+(b===button?' sel':'');b.setAttribute('aria-pressed',String(b===button));}
+      renderPromoPreview();
+    };
+    list.appendChild(button);
+  }
+  renderPromoPreview();
+  $('trainingOv').inert=true;$('promoOv').classList.add('show');
+  $('promoDialogTitle').focus?.();
+}
+function closePromotion(){
+  $('promoOv').classList.remove('show');$('trainingOv').inert=false;promoSelection=null;
+  (promotedStarter?$('trainingTitle'):$('promoOpen')).focus?.();
+}
+function applyPromotion(){
+  if(promotedStarter||!validPromotion(promoSelection,owned)||!$('promoOv').classList.contains('show')||run||N.mode)return;
+  promotedStarter=promoSelection;
+  save();closePromotion();renderMenu();
+}
+$('promoOpen').onclick=openPromotion;
+$('promoCancel').onclick=closePromotion;
+$('promoApply').onclick=applyPromotion;
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('promoOv').classList.contains('show')){e.preventDefault();closePromotion();}
+});
+
 // ---- メニュー ----
 function renderMenu(){
+  renderPromotion();
   renderTeacher();
   $('challengeHomeHint').textContent=teacherProgress().level>=CHALLENGE_LEVEL?'月替わりの段階報酬':'先生Lv.10で解放';
   $('coinTxt').textContent=`所持コイン：${coins} 🪙`;
@@ -1033,14 +1114,14 @@ function renderMenu(){
     b.setAttribute('aria-pressed',String(party.includes(n)));
     const label=document.createElement('span'),tag=document.createElement('small');
     label.className='char-name';label.textContent=displayName(c);
-    tag.textContent=[edition(c),c.rar,weaponOf(c).short,limitLevels[n]?limitLevels[n]+'凸':''].filter(Boolean).join('・');
+    tag.textContent=[edition(c),unitRarity(c,n===promotedStarter),weaponOf(c).short,limitLevels[n]?limitLevels[n]+'凸':''].filter(Boolean).join('・');
     const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性';
     b.append(skinThumb(skinOf(c)),label,tag,element);
     b.onclick=()=>toggleParty(n);
     list.appendChild(b);
   }
-  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c),rank=limitLevels[n]||0;return `${fullDisplayName(c)}〔${elementLabel(c)}属性／${w.name}／${rank}凸〕
-  最大HP ${limitHP(c,rank)}／基本攻撃 ${shownAttack(c,rank)}
+  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c),rank=limitLevels[n]||0,promoted=n===promotedStarter;return `${fullDisplayName(c)}〔${unitRarity(c,promoted)}／${elementLabel(c)}属性／${w.name}／${rank}凸〕
+  最大HP ${limitHP(c,rank,promoted)}／基本攻撃 ${shownAttack(c,rank,promoted)}
   技：${c.active.name}（${c.active.desc}）／常時：${passiveText(c)}`;});
   $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
   $('pullBtn').disabled=!!recruit||coins<GACHA_COST;renderLimited();
@@ -1053,15 +1134,15 @@ function renderLimits(){
   const count=names.filter(ready).length;
   $('limitSummary').textContent=count?'限界突破（'+count+'人が強化可能）':'限界突破（凸）';
   for(const id of names){
-    const c=charOf(id),level=limitLevels[id]||0,pieces=limitPieces[id]||0;
+    const c=charOf(id),level=limitLevels[id]||0,pieces=limitPieces[id]||0,promoted=id===promotedStarter;
     const row=document.createElement('div'),info=document.createElement('span'),stats=document.createElement('small'),button=document.createElement('button');
     row.className='limitRow';
-    info.textContent=fullDisplayName(c)+' '+level+'凸';
-    stats.textContent='ピース '+pieces+'個｜最大HP '+limitHP(c,level)+'／基本攻撃 '+shownAttack(c,level);
+    info.textContent=fullDisplayName(c)+' '+unitRarity(c,promoted)+' '+level+'凸';
+    stats.textContent='ピース '+pieces+'個｜最大HP '+limitHP(c,level,promoted)+'／基本攻撃 '+shownAttack(c,level,promoted);
     info.append(stats);
     if(level<LIMIT_MAX){
       const next=document.createElement('small');
-      next.textContent=`${level+1}凸：HP ${limitHP(c,level+1)}／攻撃 ${shownAttack(c,level+1)}`;
+      next.textContent=`${level+1}凸：HP ${limitHP(c,level+1,promoted)}／攻撃 ${shownAttack(c,level+1,promoted)}`;
       info.append(next);
     }
     button.className='chip';button.type='button';button.disabled=!ready(id);
@@ -1168,7 +1249,7 @@ function revealRecruit(){
   $('gachaFxDone').focus?.();
   const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
   badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${fullDisplayName(c)}（${elementLabel(c)}属性／${weaponOf(c).name}）`;
-  note.textContent=msg+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
+  note.textContent=msg+(c.name===promotedStarter?'（所持キャラはUR昇格済み）':'')+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
   result.replaceChildren(skinThumb(skinOf(c)),detail);
   AUDIO.fx('recruit'+c.rar);
 }
@@ -1403,15 +1484,15 @@ function drawWeapon(a,muzzle=null,bob=0){
 }
 
 function makeRun(groups,online=false,stage=null){
-  const lineup=groups.flatMap(({slot,team,levels})=>team.map(name=>({name,slot,skin:skinOf(charOf(name)),level:validLimit(levels?.[name])})));
+  const lineup=groups.flatMap(({slot,team,levels,promo})=>team.map(name=>({name,slot,skin:skinOf(charOf(name)),level:validLimit(levels?.[name]),promoted:slot!==CPU_OWNER&&promo===name&&!!validPromotion(name)})));
   const n=lineup.length;
-  const allies=lineup.map(({name,slot,skin,level},i)=>{
-    const c=charOf(name),maxHp=limitHP(c,level);
-    return{c,skin,level,idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
+  const allies=lineup.map(({name,slot,skin,level,promoted},i)=>{
+    const c=charOf(name),maxHp=limitHP(c,level,promoted);
+    return{c,skin,level,promoted,rar:unitRarity(c,promoted),idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
       fireCd:Math.min(i,5)*0.15,dead:false,ammo:MAG[c.wpn],reloadCd:0};
   });
   const humans=lineup.filter(p=>p.slot!==CPU_OWNER);
-  const avgCoin=humans.reduce((sum,{name})=>sum+RCOIN[charOf(name).rar],0)/humans.length;
+  const avgCoin=humans.reduce((sum,{name,promoted})=>sum+RCOIN[unitRarity(charOf(name),promoted)],0)/humans.length;
   return{
     allies,online,stage,won:false,reward:null,phase:1,need:stage?.waves[0]??12,kills:0,total:0,coins:0,t:0,
     enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
@@ -1425,7 +1506,7 @@ function startMission(){
   const stage=campaignStage(selectedMission),team=netParty(party);
   if(!stage||campaignIndex(stage.id)>campaignSave.cleared||!team.length||run||N.mode)return;
   reseed('mission-'+stage.id);
-  run=makeRun([{slot:0,team,levels:limitLevels},{slot:CPU_OWNER,team:cpuSupport(team)}],false,stage);
+  run=makeRun([{slot:0,team,levels:limitLevels,promo:promotedStarter},{slot:CPU_OWNER,team:cpuSupport(team)}],false,stage);
   $('campaignOv').classList.remove('show');$('campRetreat').textContent='撤退して作戦一覧へ';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
@@ -1810,7 +1891,7 @@ function update(dt){
     if(a.ammo<=0||(!aim&&canEarlyReload(a,R,range))){startReload(a);continue;}
     if(aim)a.gunAngle=Math.atan2(aim.y-(a.y-15),aim.x-a.x);
     if(a.fireCd>0)continue;
-    const damage=baseAttack(a.c,a.level)*trait(a,'dmg')*st.dmgMul;
+    const damage=baseAttack(a.c,a.level,a.promoted)*trait(a,'dmg')*st.dmgMul;
     const targets=aim?[]:R.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-a.x,e.y-a.y)<=range);
     // 手動入力がない間だけ、操作キャラは最寄りの射程内の敵に射撃する。
     const target=aim?null:direct?nearest(targets,a.x,a.y):pickTarget(a.c.wpn,targets,a.x,range,damage,pending,a.y,a.c.element);
@@ -1953,7 +2034,7 @@ function draw(){
 }
 
 // ---- 最大4人協力 / PeerJS ----
-const DD_NET='defense-rogue-v11-';
+const DD_NET='defense-rogue-v12-';
 const DD_CODE=/^[0-9]{8}$/;
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 function netStorage(k,value){
@@ -2059,7 +2140,7 @@ const N={
           this.send(c,{t:'reject',reason:'teacher-level'});
           setTimeout(()=>c.close(),400);return;
         }
-        const p={slot,link:c,id,name:netName(d.name),party:team,levels:loadLimitMap(d.levels,team),progress:campaignProgress(d.progress),lastSeen:Date.now(),lastPing:0,lastInput:0};
+        const p={slot,link:c,id,name:netName(d.name),party:team,levels:loadLimitMap(d.levels,team),promo:validPromotion(d.promo,team),progress:campaignProgress(d.progress),lastSeen:Date.now(),lastPing:0,lastInput:0};
         this.peers.set(slot,p);this.watch(c,p);
         this.send(c,{t:'joined',slot});
         this.broadcastRoster();
@@ -2150,7 +2231,7 @@ const N={
       this.mode='joining';this.role='guest';this.status('部屋に接続中…');
       const c=this.peer.connect(DD_NET+(friend?'f-':'r-')+code,{serialization:'json',reliable:true});
       this.link=c;this.watch(c);
-      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,levels:loadLimitMap(limitLevels,team),progress:campaignSave.cleared,teacherLevel:teacherProgress().level,name:this.name()});}});
+      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,levels:loadLimitMap(limitLevels,team),promo:validPromotion(promotedStarter,team),progress:campaignSave.cleared,teacherLevel:teacherProgress().level,name:this.name()});}});
       this.joinTimer=setTimeout(()=>{if(this.link===c&&this.mode==='joining')this.drop('部屋に入れません。相手が部屋を開いているか確認してください。');},6500);
       this.render();
     });
@@ -2259,7 +2340,7 @@ Object.assign(N,{
     if(stage&&campaignIndex(stage.id)>this.campaignAvailable()){this.status('全員が解放済みの作戦を選んでください。');return;}
     this.mode='game';this.gameId=netCode();this.tick=0;this.snapAt=0;this.missionAward=null;
     networkField=true;reseed(this.gameId);resize();
-    const groups=[{slot:0,team:local,levels:limitLevels},...[...this.peers.values()].sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,team:p.party,levels:p.levels}))];
+    const groups=[{slot:0,team:local,levels:limitLevels,promo:promotedStarter},...[...this.peers.values()].sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,team:p.party,levels:p.levels,promo:p.promo}))];
     this.challengeMonth=this.challenge?rewardMonth():null;
     run=this.challenge?makeChallengeRun(groups,true,this.challengeMonth):makeRun(groups,true,stage);
     this.begin();
@@ -2322,7 +2403,7 @@ Object.assign(N,{
     const data={
       t:'snap',id:this.gameId,seq:++this.tick,phase:R.phase,need:R.need,kills:R.kills,total:R.total,coins:R.coins,
       over:R.over,won:R.won===true,paused:R.paused,cardOwner:R.cardOwner,cardIds:R.cardIds,magMul:R.st.magMul,rangeAdd:R.st.rangeAdd,
-      allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10)]),
+      allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10),a.promoted===true]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged,e.element??null]),
       bullets:row(R.bullets,48,b=>[n(b.x),n(b.y)]),
       bulletElements:row(R.bullets,48,b=>b.element??null),
@@ -2345,7 +2426,7 @@ Object.assign(N,{
     const row=(r,n)=>Array.isArray(r)&&r.length===n;
     if(!Number.isSafeInteger(s.seq)||s.seq<=this.tick||
       ![s.phase,s.need,s.kills,s.total,s.coins,s.magMul,s.rangeAdd].every(num)||
-      !arr(s.allies,COOP_SLOTS*MAX_PARTY,r=>row(r,12)&&r.slice(9).every(num)&&r[11]>=0&&r[11]<=SKILL_COOLDOWN&&typeof r[0]==='string'&&charOf(r[0])&&r.slice(1,6).every(num)&&r[4]>0&&validSkin(r[8]))||
+      !arr(s.allies,COOP_SLOTS*MAX_PARTY,r=>row(r,13)&&r.slice(9,12).every(num)&&typeof r[12]==='boolean'&&(!r[12]||!!validPromotion(r[0]))&&r[11]>=0&&r[11]<=SKILL_COOLDOWN&&typeof r[0]==='string'&&charOf(r[0])&&r.slice(1,6).every(num)&&r[4]>0&&validSkin(r[8]))||
       !arr(s.enemies,96,r=>row(r,8)&&(r[7]===null||validElement(r[7]))&&['tank','normal','fast'].includes(r[0])&&r.slice(1,6).every(num)&&r[4]>0&&r[5]>0&&r[5]<=30)||
       !arr(s.bullets,48,r=>row(r,2)&&r.every(num))||
       !arr(s.pops,20,r=>row(r,5)&&num(r[0])&&num(r[1])&&typeof r[2]==='string'&&r[2].length<=24&&typeof r[3]==='string'&&/^#[0-9a-f]{3,6}$/i.test(r[3])&&num(r[4]))||
@@ -2375,7 +2456,7 @@ Object.assign(N,{
     run={online:true,stage,won,reward:this.missionAward,phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:q?priorCoins:s.coins,over:s.over===true,paused:s.paused===true,
       cardOwner:s.cardOwner,cardIds:arr(s.cardIds,3,i=>Number.isInteger(i)&&CARDS[i])?s.cardIds:[],
       st:{magMul:s.magMul,rangeAdd:Math.max(0,s.rangeAdd)},
-      allies:s.allies.map(([name,owner,x,hp,maxHp,ammo,reload,dead,skin,y,idx,skillCd])=>({c:charOf(name),skin,owner,x,y,idx,skillCd,hp,maxHp,ammo,reloadCd:reload?1:0,dead})),
+      allies:s.allies.map(([name,owner,x,hp,maxHp,ammo,reload,dead,skin,y,idx,skillCd,promoted])=>({c:charOf(name),skin,owner,x,y,idx,skillCd,promoted,rar:unitRarity(charOf(name),promoted),hp,maxHp,ammo,reloadCd:reload?1:0,dead})),
       enemies:s.enemies.map(([type,x,y,hp,max,r,engaged,element])=>({type,x,y,hp,max,r,engaged,element})),
       bullets:s.bullets.map(([x,y],i)=>({x,y,element:bulletElements[i]})),pops:s.pops.map(([x,y,t,c,life])=>({x,y,t,c,life})),
       aim:s.focus.map(r=>r?{x:r[0],y:r[1],t:r[2]}:null),controlled:s.control,autoMove:s.autoMove,autoSkill:s.autoSkill,
@@ -2469,8 +2550,9 @@ function updateHUD(){
     for(const b of group){
       const button=document.createElement('button');
       button.className='chip'+(b===a?' sel':'');button.textContent=displayName(b.c);button.type='button';
-      button.title=fullDisplayName(b.c)+(b.level?' '+b.level+'凸':'');
+      button.title=fullDisplayName(b.c)+(b.promoted?' UR':'')+(b.level?' '+b.level+'凸':'');
       button.setAttribute('aria-label',button.title+' '+elementLabel(b.c)+'属性');
+      if(b.promoted)button.classList.add('rar-UR');
       const mark=document.createElement('small');mark.className='element-'+b.c.element;mark.textContent=elementLabel(b.c);button.appendChild(mark);
       button.onclick=()=>{dragControl=aimControl=pendingMove=null;sendControl('select',{idx:b.idx});};
       box.appendChild(button);
