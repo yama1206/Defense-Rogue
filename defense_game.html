@@ -524,7 +524,7 @@ canvas{touch-action:none}
         <button class="btn pull-ten" id="pullLimitedTenBtn" type="button">限定 10連<small>1,000コイン</small></button>
       </div>
       <div class="note gacha-pity" id="limitedPity"></div>
-      <div class="note" id="limitedPityRule">70回天井でのピックアップ率は50％。対象外なら次の天井では100％。天井までの回数とこの状態は次の限定へ引き継ぎます。</div>
+      <div class="note" id="limitedPityRule">SSRが出たときのピックアップ率は50％。恒常SSRが出たら、次の限定ガチャのSSRはピックアップが確定します。天井までの回数と確定状態は次の限定ガチャへ引き継ぎます。</div>
       <div class="note" id="limitedOdds"></div>
     </section>
     <div class="screen-card">
@@ -1497,11 +1497,13 @@ function renderLimited(now=Date.now()){
     (open?'':now<shown.from?'｜開催前':'｜終了');
   $('limitedSkill').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}：${c.active.desc}｜限定補正：最大HP・基本攻撃＋${Math.round((LIMITED_STAT_BONUS-1)*100)}％`;
   renderLimitedSR(shown);
-  $('limitedOdds').textContent=`SSR 5％（限定 ${shown.rate}％・常設SSR ${GACHA_SSR_PERCENT-shown.rate}％）／SR 25％／R 70％`;
+  const guaranteed=pityCounts(shown).featuredNext;
+  const featuredRate=guaranteed?GACHA_SSR_PERCENT:shown.rate;
+  $('limitedOdds').textContent=`通常抽選：SSR ${GACHA_SSR_PERCENT}％（限定 ${featuredRate}％・恒常SSR ${GACHA_SSR_PERCENT-featuredRate}％）／SR ${GACHA_SR_PERCENT}％／R ${100-GACHA_SSR_PERCENT-GACHA_SR_PERCENT}％`;
   $('pullLimitedBtn').disabled=!!recruit||previewEnded()||!open||coins<GACHA_COST;
   $('pullLimitedTenBtn').disabled=!!recruit||previewEnded()||!open||coins<10*GACHA_COST;
   $('limitedPity').textContent=gachaPityText(shown)+' ｜ '+
-    (pityCounts(shown).featuredNext?'次の天井：ピックアップ100％':'天井：ピックアップ50％')+
+    (guaranteed?'次のSSR：ピックアップ100％':'SSR獲得時：ピックアップ50％')+
     (open?'':'（次回へ引き継ぎ）');
 }
 $('gachaOdds').textContent=`排出率：SSR ${GACHA_SSR_PERCENT}％／SR ${GACHA_SR_PERCENT}％／R ${100-GACHA_SSR_PERCENT-GACHA_SR_PERCENT}％`;
@@ -1538,7 +1540,8 @@ function rollWithPity(tierRoll,charRoll,banner,counts){
   }
   if(counts.srMisses>=GACHA_SR_CAP-1&&tierRoll>=(GACHA_SSR_PERCENT+GACHA_SR_PERCENT)/100)
     tierRoll=GACHA_SSR_PERCENT/100;
-  return rollGacha(tierRoll,charRoll,banner);
+  const c=rollGacha(tierRoll,charRoll,banner);
+  return banner&&counts.featuredNext&&c?.rar==='SSR'?charOf(banner.character):c;
 }
 function pull(limited=false,count=1){
   if(previewEnded()){renderMenu();return;}
@@ -1550,8 +1553,8 @@ function pull(limited=false,count=1){
     const limitedPity=!!banner&&atSSRPity(counts);
     const c=rollWithPity(Math.random(),Math.random(),banner,counts);
     if(!c)return;
-    // 通常抽選のSSRでは回数だけリセット。確定は次の70回天井でのみ消化する。
-    if(limitedPity)counts.featuredNext=c.name!==banner.character;
+    // 天井・通常抽選のどちらでも、限定枠のSSRだけが確定を付与・消化する。
+    if(banner&&c.rar==='SSR')counts.featuredNext=c.name!==banner.character;
     counts.srMisses=c.rar==='R'?counts.srMisses+1:0;
     counts.ssrMisses=c.rar==='SSR'?0:counts.ssrMisses+1;
     const pickedUpSR=c.rar==='SR'&&banner?.srPickup?.some(x=>x.name===c.name);
