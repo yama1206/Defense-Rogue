@@ -496,7 +496,7 @@ canvas{touch-action:none}
 #promoApply{width:100%;min-width:0}
 #promoPreview{white-space:pre-line}
 /* Academy gateway and chapter-one jacket */
-.academy-title.ov{z-index:8;isolation:isolate;overflow:hidden;padding:0;gap:0;background:#112a35;color:#fff5dd;justify-content:flex-end;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif}
+.academy-title.ov{cursor:pointer;touch-action:manipulation;z-index:8;isolation:isolate;overflow:hidden;padding:0;gap:0;background:#112a35;color:#fff5dd;justify-content:flex-end;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif}
 .title-scene,.title-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .title-scene img{object-fit:cover;object-position:50% 50%}
 .title-scene::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0a2030 0%,#0b2330ee 13%,#0b233060 35%,transparent 56%)}
@@ -507,7 +507,7 @@ canvas{touch-action:none}
 #titleWordmark{margin:0;line-height:1.04;font-size:clamp(31px,9.6vw,62px);font-weight:900;letter-spacing:.035em;text-shadow:0 2px 0 #544637,0 4px 14px #000b}
 #titleWordmark span{display:block}
 .title-tagline{font-size:12px;letter-spacing:.15em;color:#e1f2ed;margin:11px 0 17px;text-shadow:0 1px 3px #000}
-#enterAcademy{display:inline-grid;grid-template-columns:1fr auto;align-items:center;gap:14px;width:min(100%,288px);min-height:54px;padding:0 18px;border:1px solid #fff1c2;outline-offset:4px;border-radius:9px;background:linear-gradient(130deg,#fff0c6,#dbad60);box-shadow:inset 0 0 0 3px #67462335,0 6px 20px #0a121c99;color:#272318;text-align:center;font:800 16px system-ui,sans-serif;letter-spacing:.07em;cursor:pointer;touch-action:manipulation}
+#enterAcademy{display:inline-grid;grid-template-columns:1fr auto;align-items:center;gap:14px;width:min(100%,345px);min-height:54px;padding:0 18px;border:1px solid #fff1c2;outline-offset:4px;border-radius:9px;background:linear-gradient(130deg,#fff0c6,#dbad60);box-shadow:inset 0 0 0 3px #67462335,0 6px 20px #0a121c99;color:#272318;text-align:center;font:800 16px system-ui,sans-serif;letter-spacing:.07em;cursor:pointer;touch-action:manipulation}
 #enterAcademy span:last-child{font-size:24px;line-height:1}
 #enterAcademy:hover{background:linear-gradient(130deg,#fff7e0,#edc57e)}
 #enterAcademy:active{transform:translateY(1px)}
@@ -661,7 +661,7 @@ canvas{touch-action:none}
     <h1 id="titleWordmark">迎撃学園</h1>
     <p class="title-tagline">今日も、学園から。</p>
     </header>
-    <button type="button" id="enterAcademy"><span>学園へ向かう</span><span aria-hidden="true">›</span></button>
+    <button type="button" id="enterAcademy"><span>タップして学園へ向かう</span><span aria-hidden="true">›</span></button>
   </div>
 </section>
 <section id="menuOv" class="ov app-screen campus-home" aria-labelledby="homeTitle">
@@ -4427,14 +4427,16 @@ addEventListener('resize',()=>{
     run.bullets=[];run.enemyShots=[];
   }
 });
-$('enterAcademy').onclick=()=>{
+function enterCampus(){
   const title=$('titleOv'),home=$('menuOv');
   if(!title.classList.contains('show')||GACHA_PREVIEW)return;
   title.classList.remove('show');
   home.classList.add('show');
   home.scrollTop=0;
   $('homeTitle').focus?.({preventScroll:true});
-};
+}
+$('enterAcademy').onclick=enterCampus;
+$('titleOv').onclick=enterCampus;
 if(!GACHA_PREVIEW)N.init();
 setupSound();
 renderMenu();
