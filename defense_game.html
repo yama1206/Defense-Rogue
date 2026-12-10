@@ -220,8 +220,10 @@ canvas{touch-action:none}
 #gachaPreviewNote{padding:8px 10px;border:1px solid #ddbb71;border-radius:9px;background:#3a2c1d;color:#ffe6b3}
 #gachaFxOv{position:fixed;inset:0;z-index:10;background:#070c18;display:grid;place-items:center;touch-action:manipulation}
 .gachaFxFrame{--accent:#8ddcff;position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;width:min(100%,720px);height:min(100%,680px);overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#2e4161,#0d162c 68%);padding:calc(env(safe-area-inset-top,0px) + 16px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(14px,env(safe-area-inset-left,0px))}
-.gachaFxFrame[data-rarity="SR"]{--accent:#d6b0ff;background:radial-gradient(ellipse at 50% 50%,#50386e,#17142f 68%)}
-.gachaFxFrame[data-rarity="SSR"]{--accent:#ffe09a;background:radial-gradient(ellipse at 50% 50%,#6c462a,#201833 68%)}
+.gachaFxFrame[data-rarity="SR"]{--accent:#d6b0ff}
+.gachaFxFrame[data-rarity="SR"][data-step="result"]{background:radial-gradient(ellipse at 50% 50%,#50386e,#17142f 68%)}
+.gachaFxFrame[data-rarity="SSR"]{--accent:#ffe09a}
+.gachaFxFrame[data-rarity="SSR"][data-step="result"]{background:radial-gradient(ellipse at 50% 50%,#6c462a,#201833 68%)}
 .recruit-header{display:flex;align-items:center;justify-content:space-between;gap:4px;z-index:1}
 .recruit-header h2{font-size:clamp(15px,5vw,20px);text-align:left;margin:0;letter-spacing:.08em}
 .recruit-header .chip{min-height:39px;flex:none}
@@ -279,14 +281,25 @@ canvas{touch-action:none}
 
 .gachaFxFrame[data-step="verify"] .recruit-orbit span:first-child{animation:verifyOrbit .85s ease-in both}
 .gachaFxFrame[data-step="verify"] .recruit-beam{animation:verifyBeam .85s ease-in both}
-.gachaFxFrame[data-step="lock"] #gachaFxScanning{color:var(--accent);font-size:clamp(19px,5.5vw,32px);font-weight:800;letter-spacing:.09em;padding:10px 22px;border:1px solid var(--accent);box-shadow:0 0 30px color-mix(in srgb,var(--accent),transparent 55%);animation:gachaLockIn .38s ease-out both}
-.gachaFxFrame[data-step="lock"] .recruit-orbit{border:2px solid var(--accent);box-shadow:0 0 25px var(--accent);animation:gachaLockRing .9s ease-out both}
-.gachaFxFrame[data-cue="pickup"]{--accent:#ffe09a;background:radial-gradient(ellipse at 50% 48%,#82495a,#1b1534 72%)}
-.gachaFxFrame[data-cue="pickup"][data-step="lock"] .recruit-orbit{border:3px double #ffe5b7;box-shadow:0 0 40px #ffbb91,inset 0 0 24px #ed91c5}
+/* Keep the pre-reveal cue wordless; light washes in from the centre. */
+.recruit-wash{position:absolute;inset:0;z-index:-3;opacity:0;pointer-events:none}
+.gachaFxFrame[data-step="lock"] .recruit-wash{animation:recruitWash 1.35s ease-in-out both}
+.gachaFxFrame[data-step="lock"][data-cue="sr"] .recruit-wash{background:radial-gradient(ellipse at center,#624584,#19142e 72%)}
+.gachaFxFrame[data-step="lock"][data-cue="ssr"] .recruit-wash{background:radial-gradient(ellipse at center,#77512e,#21182d 72%)}
+.gachaFxFrame[data-step="lock"][data-cue="pickup"] .recruit-wash{background:radial-gradient(ellipse at center,#80505c,#211833 72%)}
+.gachaFxFrame[data-cue="pickup"]{--accent:#ffda9b}
+.gachaFxFrame[data-cue="pickup"][data-step="result"]{background:radial-gradient(ellipse at 50% 48%,#82495a,#1b1534 72%)}
+.gachaFxFrame[data-step="lock"] .recruit-orbit{border-color:var(--accent);box-shadow:0 0 28px -5px var(--accent);transition:border-color 1.15s ease-in-out,box-shadow 1.25s ease-in-out;animation:gachaLockRing 1.65s ease-out both}
+.gachaFxFrame[data-step="lock"] .recruit-orbit span{transition:border-color 1.15s ease-in-out}
+.recruit-dash{position:absolute;inset:58% 0 auto;z-index:2;pointer-events:none;--mini-size:clamp(62px,min(22vw,20vh),120px)}
+.gachaFxFrame[data-step="lock"] .recruit-dash:not([hidden]){animation:recruitFlyby 1.05s linear .44s both}
+.recruit-dash img{position:absolute;right:100%;top:0;width:var(--mini-size);height:var(--mini-size);object-fit:contain;filter:drop-shadow(0 0 8px #ffe4ad90);animation:recruitHop .25s ease-in-out infinite alternate}
 @keyframes verifyOrbit{from{transform:scale(.96);opacity:.55}to{transform:scale(.76);opacity:1}}
 @keyframes verifyBeam{0%{top:65%;opacity:0}65%{opacity:.5}100%{top:50%;opacity:.85}}
-@keyframes gachaLockIn{from{transform:scale(.83);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes gachaLockRing{from{transform:scale(.72);opacity:.75}to{transform:scale(1.12);opacity:.25}}
+@keyframes recruitWash{from{opacity:0}to{opacity:1}}
+@keyframes recruitFlyby{from{transform:translateX(0)}to{transform:translateX(calc(100% + var(--mini-size)))}}
+@keyframes recruitHop{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+@keyframes gachaLockRing{0%{transform:translate(-50%,-50%) scale(.92);opacity:.64}65%{opacity:.92}100%{transform:translate(-50%,-50%) scale(1.045);opacity:.75}}
 @media(prefers-reduced-motion:reduce){#gachaFxOv *{animation:none!important}}
 .element-guide{color:#daeafc;font-size:12px;line-height:1.5}
 .element-fire{color:#ffa087}.element-water{color:#9ee3ff}.element-wood{color:#b7ee9a}
@@ -428,9 +441,11 @@ canvas{touch-action:none}
 
 <section id="gachaFxOv" role="dialog" aria-modal="true" aria-labelledby="gachaFxHeading" hidden>
   <div id="gachaFxFrame" class="gachaFxFrame">
+    <div class="recruit-wash" aria-hidden="true"></div>
     <div class="recruit-grid" aria-hidden="true"></div>
     <div class="recruit-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="recruit-beam" aria-hidden="true"></div>
+    <div class="recruit-dash" id="gachaFxDash" aria-hidden="true" hidden><img id="gachaFxMini" alt=""></div>
     <header class="recruit-header"><h2 id="gachaFxHeading">入隊スキャン</h2><button class="chip" type="button" id="gachaFxSkip">演出をスキップ</button></header>
     <div class="recruit-center" aria-live="polite" aria-atomic="true">
       <div id="gachaFxScanning">候補生のデータを照合中</div>
@@ -572,6 +587,7 @@ canvas{touch-action:none}
 </div>
 
 <script>
+
 const $=id=>document.getElementById(id);
 // This URL never reads or writes the normal save, even on expiry or refresh.
 const GACHA_PREVIEW=/(?:^\?|&)gacha-preview=1(?:&|$)/.test(location.search||'');
@@ -1426,10 +1442,16 @@ function gachaPortrait(c){
   return img;
 }
 function recruitCue(data){
-  if(data.results.some(x=>x.c.limited))return {text:'ピックアップ確定',tone:'pickup',ms:1700,fx:'recruitPickupLock'};
-  if(data.c.rar==='SSR')return {text:'SSR確定',tone:'ssr',ms:1550,fx:'recruitLock'};
-  if(data.c.rar==='SR')return {text:'SR以上確定',tone:'sr',ms:1030,fx:'recruitLock'};
-  return {text:'入隊データ受信',tone:'r',ms:560,fx:null};
+  if(data.results.some(x=>x.c.limited))return 'pickup';
+  return data.c.rar.toLowerCase();
+}
+const SSR_CAMEO_CHANCE=.25;
+function recruitCameo(c,random=Math.random){
+  return c.rar==='SSR'&&random()<SSR_CAMEO_CHANCE ? SCHOOL_SKINS[c.skin]?.src : null;
+}
+function clearRecruitCameo(){
+  $('gachaFxDash').hidden=true;
+  $('gachaFxMini').removeAttribute('src');
 }
 function advanceRecruit(data,step,ms,fn){
   data.timer=setTimeout(()=>{
@@ -1445,10 +1467,10 @@ function verifyRecruit(data){
 }
 function lockRecruit(data){
   const frame=$('gachaFxFrame'),cue=recruitCue(data);
-  frame.dataset.step='lock';frame.dataset.rarity=data.c.rar;frame.dataset.cue=cue.tone;
-  $('gachaFxScanning').textContent=cue.text;
-  if(cue.fx)AUDIO.fx(cue.fx);
-  advanceRecruit(data,'lock',cue.ms,revealRecruit);
+  frame.dataset.step='lock';frame.dataset.rarity=data.c.rar;frame.dataset.cue=cue;
+  $('gachaFxScanning').hidden=true;
+  if(data.cameo)$('gachaFxDash').hidden=false;
+  advanceRecruit(data,'lock',1650,revealRecruit);
 }
 function openRecruit(){
   const data=recruit,frame=$('gachaFxFrame'),c=data.c;
@@ -1463,15 +1485,20 @@ function openRecruit(){
   $('gachaFxArt').alt='';
   $('gachaFxSkip').focus?.();
   AUDIO.arm()?.then(()=>{if(recruit===data&&!data.revealed)AUDIO.fx('recruitScan');});
+  clearRecruitCameo();
   if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)revealRecruit();
-  else advanceRecruit(data,'scan',1450,()=>verifyRecruit(data));
+  else {
+    data.cameo=recruitCameo(c);
+    if(data.cameo)$('gachaFxMini').src=data.cameo;
+    advanceRecruit(data,'scan',1450,()=>verifyRecruit(data));
+  }
 }
 function revealRecruit(){
   if(!recruit||recruit.revealed)return;
-  clearTimeout(recruit.timer);recruit.revealed=true;
+  clearTimeout(recruit.timer);recruit.revealed=true;clearRecruitCameo();
   const {c,msg,pickedUpSR}=recruit;
   const frame=$('gachaFxFrame');
-  frame.dataset.rarity=c.rar;frame.dataset.cue=recruitCue(recruit).tone;frame.dataset.step='result';
+  frame.dataset.rarity=c.rar;frame.dataset.cue=recruitCue(recruit);frame.dataset.step='result';
   const batch=recruit.results.length===10;
   $('gachaFxScanning').hidden=true;
   $('gachaFxReveal').hidden=batch;
