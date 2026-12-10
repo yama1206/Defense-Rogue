@@ -43,6 +43,8 @@ canvas{touch-action:none}
 .charChip{display:grid;justify-items:center;gap:3px;padding:4px 6px 7px;width:72px;line-height:1.15}
 .charChip img{height:54px;width:60px;object-fit:contain;display:block}
 .charChip small{font-size:10px;opacity:.85}
+.charChip .char-name{max-width:100%;font-size:12px;overflow-wrap:anywhere}
+#battleUnits small{display:block;font-size:9px;opacity:.85}
 #skinsMenu{max-width:100%;width:min(330px,100%);font-size:13px}
 #skinsMenu summary{cursor:pointer;padding:8px}
 #skinsOptions{display:grid;gap:4px;justify-content:center}
@@ -235,7 +237,12 @@ const CARDS=[
 
 // ---- 保存 ----
 // 初期所持：武器種ごとのR（計4体）。残りはガチャで入手
+// name は旧セーブ・協力通信との互換用キー。表示名だけ元の学園少女に合わせる。
 const STARTER=['レイン','ミナ','ヨル','エマ'];
+const starterSkins=new Set(STARTER.map(n=>charOf(n).skin));
+const displayName=c=>SCHOOL_SKINS[c.skin]?.label||c.name;
+const edition=c=>STARTER.includes(c.name)?'初期':starterSkins.has(c.skin)?'ガチャ':'';
+const fullDisplayName=c=>edition(c)?displayName(c)+'（'+edition(c)+'）':displayName(c);
 let coins=300,owned=[...STARTER],party=['レイン'];
 try{
   const s=JSON.parse(localStorage.getItem('dd_save')||'null');
@@ -258,12 +265,13 @@ function renderMenu(){
     b.className='chip charChip'+(party.includes(n)?' sel':'');
     b.setAttribute('aria-pressed',String(party.includes(n)));
     const label=document.createElement('span'),tag=document.createElement('small');
-    label.textContent=c.name;tag.textContent=c.rar+'・'+weaponOf(c).short;
+    label.className='char-name';label.textContent=displayName(c);
+    tag.textContent=[edition(c),c.rar,weaponOf(c).short].filter(Boolean).join('・');
     b.append(skinThumb(skinOf(c)),label,tag);
     b.onclick=()=>toggleParty(n);
     list.appendChild(b);
   }
-  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c);return `${c.name}〔${w.name}〕
+  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c);return `${fullDisplayName(c)}〔${w.name}〕
   技：${c.active.name}（${c.active.desc}）／常時：${passiveText(c)}`;});
   $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
   $('pullBtn').disabled=coins<100;
@@ -289,7 +297,7 @@ function pull(){
   if(owned.includes(c.name)){coins+=30;msg='重複のため30コインに変換';}
   else{owned.push(c.name);msg='新キャラ獲得！（タップで出撃メンバーに追加できます）';}
   const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
-  badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${c.name}（${weaponOf(c).name}）`;
+  badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${fullDisplayName(c)}（${weaponOf(c).name}）`;
   note.textContent=msg+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
   result.replaceChildren(skinThumb(skinOf(c)),detail);AUDIO.fx(c.rar==='SSR'?'skill':'coin');
   save();renderMenu();
@@ -1420,7 +1428,12 @@ function updateHUD(){
     box.replaceChildren();
     for(const b of group){
       const button=document.createElement('button');
-      button.className='chip'+(b===a?' sel':'');button.textContent=b.c.name;button.type='button';
+      button.className='chip'+(b===a?' sel':'');button.textContent=displayName(b.c);button.type='button';
+      button.title=fullDisplayName(b.c);
+      button.setAttribute('aria-label',button.title);
+      if(edition(b.c)&&group.some(other=>other!==b&&displayName(other.c)===displayName(b.c))){
+        const label=document.createElement('small');label.textContent=edition(b.c);button.append(label);
+      }
       button.onclick=()=>{dragControl=aimControl=pendingMove=null;sendControl('select',{idx:b.idx});};
       box.appendChild(button);
     }
