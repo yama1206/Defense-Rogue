@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>迎撃ドール・ディフェンス</title>
-<meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to three allies with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
+<meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -146,14 +146,14 @@ canvas{touch-action:none}
 #saveResetOv{padding-top:calc(16px + env(safe-area-inset-top,0px))}
 #saveResetOv .info{margin:4px auto}
 #saveResetOv button{min-height:44px}
-#settingsOv #roomIn,#saveResetOv #saveResetInput{font-size:16px;width:min(300px,100%);user-select:text;-webkit-user-select:text}
+#saveResetOv #saveResetInput{font-size:16px;width:min(300px,100%);user-select:text;-webkit-user-select:text}
 .settings-audio label{width:100%;display:grid;grid-template-columns:4em minmax(0,1fr) 3em;align-items:center;gap:7px;font-size:13px;min-height:40px}
 .settings-audio input[type=range]{width:100%;min-width:0;margin:0;padding:0;accent-color:#b4d8ff}
 .settings-audio output{text-align:right}
 .settings-save .chip{border-color:#c26980}
 @media (max-height:470px) and (min-width:560px){
   .home-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .home-nav .home-primary{grid-column:auto;min-height:54px}
+  .home-nav .home-primary{grid-column:span 2;min-height:54px}
 }
 #storyOv{z-index:9;position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:0;background:#07101e;overflow:hidden;touch-action:manipulation}
 #storyOv.show{display:flex}
@@ -206,8 +206,7 @@ canvas{touch-action:none}
       <p id="homePartyNames"></p>
     </section>
     <nav class="home-nav" aria-label="メインメニュー">
-      <button class="btn home-primary" id="campaignBtn"><strong>キャンペーン</strong><small>迎撃士の物語を進める</small></button>
-      <button class="btn" id="startBtn"><strong>ソロ出撃</strong><small>CPU援軍3体</small></button>
+      <button class="btn home-primary" id="campaignBtn"><strong>キャンペーン</strong><small>1人・協力で物語を進める</small></button>
       <button class="btn" id="coopBtn"><strong>協力プレイ</strong><small>最大4人</small></button>
       <button class="btn" id="trainingBtn"><strong>編成・育成</strong><small>所持キャラと限界突破</small></button>
       <button class="btn" id="gachaBtn"><strong>ガチャ</strong><small>キャラを迎える</small></button>
@@ -268,11 +267,6 @@ canvas{touch-action:none}
     <section class="screen-card" aria-labelledby="guideTitle">
       <h3 id="guideTitle">操作ガイド</h3>
       <p class="note">画面上側はタップ・長押しで手動射撃。離すと自動射撃に戻ります。下側はスワイプで移動。敵にダメージを与えると固有スキルがたまります。</p>
-    </section>
-    <section class="screen-card" aria-labelledby="seedTitle">
-      <h3 id="seedTitle">ソロの再現コード</h3>
-      <label class="note" for="roomIn">同じコードで敵の出現やカード候補を再現できます。</label>
-      <input id="roomIn" placeholder="コード（任意）" maxlength="16" autocomplete="off">
     </section>
     <section class="screen-card settings-save" aria-labelledby="saveManageTitle">
       <h3 id="saveManageTitle">セーブ管理</h3>
@@ -489,6 +483,7 @@ function campaignProgress(v){return Number.isSafeInteger(v)?Math.max(0,Math.min(
 function campaignAmount(v){return Number.isSafeInteger(v)&&v>0?Math.min(999999,v):0;}
 let campaignSave={cleared:0,academyPoints:0,xpMaterials:0};
 let selectedMission=CAMPAIGN[0].id;
+const CAMPAIGN_CLEAR_COINS=100;
 function creditMission(stage){
   const index=campaignIndex(stage?.id);
   if(index<0||index>campaignSave.cleared)return null;
@@ -497,8 +492,9 @@ function creditMission(stage){
   campaignSave.academyPoints=campaignAmount(campaignSave.academyPoints+points);
   campaignSave.xpMaterials=campaignAmount(campaignSave.xpMaterials+xp);
   if(first)campaignSave.cleared=index+1;
+  coins+=CAMPAIGN_CLEAR_COINS;
   save();
-  return {points,xp,first};
+  return {points,xp,first,coins:CAMPAIGN_CLEAR_COINS};
 }
 function showCampaign(){
   $('menuOv').classList.remove('show');
@@ -521,7 +517,7 @@ function renderCampaign(){
   $('missionTitle').textContent=stage.title;
   $('missionBrief').textContent=stage.intro;
   const [p,x]=stage.first,[rp,rx]=stage.repeat;
-  $('missionReward').textContent=`${stage.place}｜全${stage.waves.length}フェーズ\n初回：学園ポイント ${p}・経験値素材 ${x}／再クリア：${rp}・${rx}`;
+  $('missionReward').textContent=`${stage.place}｜全${stage.waves.length}フェーズ\n毎回クリアで ${CAMPAIGN_CLEAR_COINS} コイン\n初回：学園ポイント ${p}・経験値素材 ${x}／再クリア：${rp}・${rx}`;
 }
 // Campaign dialogue is entirely local presentation, never a networking prerequisite.
 const STORY_ACTORS={
@@ -736,7 +732,6 @@ function renderMenu(){
   技：${c.active.name}（${c.active.desc}）／常時：${passiveText(c)}`;});
   $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
   $('pullBtn').disabled=coins<GACHA_COST;
-  $('startBtn').disabled=party.length===0;
   renderLimits();
 }
 function renderLimits(){
@@ -1028,15 +1023,6 @@ function makeRun(groups,online=false,stage=null){
     st:{dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,coinMul:avgCoin,magMul:1,reloadMul:1}
   };
 }
-function startRun(){
-  const team=netParty(party);
-  if(!team.length)return;
-  reseed($('roomIn').value.trim());
-  run=makeRun([{slot:0,team,levels:limitLevels},{slot:CPU_OWNER,team:cpuSupport(team)}]);
-  fightUI(true);updateHUD();
-  $('menuOv').classList.remove('show');
-  hud.style.display='block';AUDIO.arm();
-}
 function startMission(){
   const stage=campaignStage(selectedMission),team=netParty(party);
   if(!stage||campaignIndex(stage.id)>campaignSave.cleared||!team.length||run||N.mode)return;
@@ -1089,8 +1075,8 @@ function showResult(){
   $('overTitle').textContent=run.won?'作戦クリア！':run.stage?'作戦失敗…':'味方全滅…';
   $('missionOutro').textContent=run.won?(run.stage?.clear||''):'';
   const loot=run.reward;
-  $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜獲得コイン ${run.coins}`+
-    (loot?`\n${loot.first?'初回クリア':'再クリア'}報酬：学園ポイント ＋${loot.points}／経験値素材 ＋${loot.xp}`:'');
+  $('overTxt').textContent=`到達フェーズ ${run.phase}｜撃破数 ${run.total}｜撃破コイン ${run.coins}`+
+    (loot?`\n${loot.first?'初回クリア':'再クリア'}報酬：コイン ＋${loot.coins}／学園ポイント ＋${loot.points}／経験値素材 ＋${loot.xp}`:'');
   $('retryBtn').textContent=run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
   $('overOv').classList.add('show');
   if(run.won&&run.stage)openStory(run.stage,'outro',null,$('retryBtn'));
@@ -2103,7 +2089,6 @@ for(const name of ['training','gacha','settings']){
     renderMenu();entry.focus?.();
   };
 }
-$('startBtn').onclick=startRun;
 $('campaignBtn').onclick=showCampaign;
 $('campaignBack').onclick=()=>{$('campaignOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();};
 $('missionSolo').onclick=()=>{
