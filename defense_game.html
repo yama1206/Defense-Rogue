@@ -115,6 +115,7 @@ canvas{touch-action:none}
   <div class="note">上をタップ・長押しで手動射撃、離すと自動射撃。下をスワイプで移動。敵にダメージを与えると固有スキルがたまります。</div>
   <button class="btn" id="pullBtn">ガチャ（100コイン）</button>
   <div class="note" id="gachaOdds"></div>
+  <div id="rosterMigration" class="note" role="status" hidden></div>
   <div class="note">重複：専用ピース＋1。SR・SSRの重複は100コインも返還。</div>
   <div id="gachaRes" class="info"></div>
   <input id="roomIn" placeholder="ルームコード（任意）" maxlength="16">
@@ -228,17 +229,13 @@ const CHARS=[
  ['ミナ','R','SMG',16,'hinata','緊急補給','reload',1,6,'走り込み','speed',1.18,'即時装填し、HPを6回復'],
  ['ヨル','R','AR',20,'kanade','前線防護','guard',6,0.45,'強化装甲','guard',0.87,'6秒間、受けるダメージを軽減'],
  ['エマ','R','SR',18,'luna','一直線','pierce',1,31,'長距離射撃','range',1.19,'狙った方向に貫通する強弾'],
- ['水瀬しずく','SR','HG',22,'shizuku','応急処置','healOne',145,19,'救護訓練','charge',1.15,'最もHP割合が低い近くの味方1体を回復'],
- ['朝日ひなた','SR','SMG',17,'hinata','陽光の扇','fan',5,9,'速装填','reload',0.79,'扇状に5発を撃つ'],
  ['栗原こむぎ','SR','AR',23,'komugi','補修キット','repair',1,24,'大型マガジン','mag',1.23,'最も近い壁を修復。壊れた壁も復活'],
  ['紺野アオイ','SR','SR',17,'aoi','狙撃印','mark',95,7,'精密射撃','dmg',1.10,'狙った敵1体を7秒間、味方から受けるダメージ増加'],
  ['藤宮ゆかり','SSR','HG',19,'yukari','花霞','burst',70,26,'装填の工夫','reload',0.77,'狙った地点の周囲にダメージ'],
- ['黒瀬カナデ','SSR','AR',23,'kanade','黒鍵連射','teamboost',6,1.38,'連射訓練','rate',1.16,'味方全員の連射速度を6秒間上げる'],
- ['若葉みどり','SR','AR',24,'midori','緑の補修','repairAll',3,16,'守備訓練','guard',0.82,'既設の壁すべてを少しずつ修復'],
+ ['若葉みどり','SSR','AR',24,'midori','緑の補修','repairAll',3,16,'守備訓練','guard',0.82,'既設の壁すべてを少しずつ修復'],
  ['雪村こはる','SR','SMG',20,'koharu','雪結び','slow',112,5,'補給上手','mag',1.28,'狙った地点の周囲にいる敵を5秒減速'],
  ['春野まひる','SR','HG',22,'mahiru','春風の手当','heal',165,16,'すばやい移動','speed',1.18,'広い範囲の生存中の味方を回復'],
- ['灰原いろは','SR','SR',19,'iroha','灰色の閃光','pierceWide',1,52,'集中','charge',1.19,'当たり判定の広い高威力の貫通弾'],
- ['白銀ルナ','SSR','SR',22,'luna','月光の三射','triple',3,38,'月夜の狙撃','range',1.30,'近い角度で貫通弾を3発撃つ'],
+ ['灰原いろは','SSR','SR',19,'iroha','灰色の閃光','pierceWide',1,52,'集中','charge',1.19,'当たり判定の広い高威力の貫通弾'],
  ['桃瀬ゆめ','SSR','SMG',23,'yume','夢色の結界','barrier',7,32,'夢の装填','rate',1.20,'前方に敵弾を止める耐久32のバリアを7秒展開']
 ].map(([name,rar,wpn,hp,skin,skill,kind,p1,p2,passive,stat,mul,desc])=>({
   name,rar,wpn,hp,skin,active:{name:skill,kind,p1,p2,desc,charge:rar==='SSR'?68:rar==='SR'?57:48},
@@ -287,9 +284,8 @@ const CARDS=[
 // 初期所持：武器種ごとのR（計4体）。残りはガチャで入手
 // name は旧セーブ・協力通信との互換用キー。表示名だけ元の学園少女に合わせる。
 const STARTER=['レイン','ミナ','ヨル','エマ'];
-const starterSkins=new Set(STARTER.map(n=>charOf(n).skin));
 const displayName=c=>SCHOOL_SKINS[c.skin]?.label||c.name;
-const edition=c=>STARTER.includes(c.name)?'初期':starterSkins.has(c.skin)?'ガチャ':'';
+const edition=c=>STARTER.includes(c.name)?'初期':'';
 const fullDisplayName=c=>edition(c)?displayName(c)+'（'+edition(c)+'）':displayName(c);
 const LIMIT_MAX=4,LIMIT_HP=.03,LIMIT_DMG=.02,LIMIT_PIECE_MAX=999999;
 function validLimit(n,max=LIMIT_MAX){return Number.isSafeInteger(n)&&n>=0?Math.min(n,max):0;}
@@ -380,26 +376,55 @@ function renderRoomStage(n){
   if(campaignIndex(s.id)>common)label.textContent+='｜全員が解放済みの作戦を選んでください。';
 }
 
+// 旧ガチャ版のIDは、初期版または同じ武器種の新SSRへ移す。
+const LEGACY_VARIANTS=new Map([['水瀬しずく','レイン'],['朝日ひなた','ミナ'],['黒瀬カナデ','若葉みどり'],['白銀ルナ','灰原いろは']]);
+function migrateRoster(s){
+  const oldOwned=Array.isArray(s.owned)?[...new Set(s.owned.filter(n=>typeof n==='string'))]:[...STARTER];
+  const oldParty=Array.isArray(s.party)?s.party:['レイン'];
+  const mapped=id=>LEGACY_VARIANTS.get(id)??id;
+  const nextOwned=[...new Set(oldOwned.map(mapped).filter(id=>!!charOf(id)))];
+  if(!nextOwned.length)nextOwned.push(...STARTER);
+  const nextParty=[...new Set(oldParty.map(mapped).filter(id=>nextOwned.includes(id)))].slice(0,MAX_PARTY);
+  const ranks=loadLimitMap(s.limitLevels,nextOwned),pieces=loadLimitMap(s.limitPieces,nextOwned,LIMIT_PIECE_MAX);
+  const changes=oldOwned.filter(id=>LEGACY_VARIANTS.has(id));
+  const oldRanks=loadLimitMap(s.limitLevels,changes),oldPieces=loadLimitMap(s.limitPieces,changes,LIMIT_PIECE_MAX);
+  for(const id of changes){
+    const target=mapped(id);
+    const invested=(ranks[target]||0)+(oldRanks[id]||0);
+    const duplicate=oldOwned.includes(target)?1:0;
+    ranks[target]=Math.min(LIMIT_MAX,invested);
+    pieces[target]=Math.min(LIMIT_PIECE_MAX,(pieces[target]||0)+(oldPieces[id]||0)+duplicate+Math.max(0,invested-LIMIT_MAX));
+  }
+  return {owned:nextOwned,party:nextParty,ranks,pieces,migrated:changes.length>0};
+}
 let coins=300,owned=[...STARTER],party=['レイン'];
-let limitLevels=Object.create(null),limitPieces=Object.create(null);
+let limitLevels=Object.create(null),limitPieces=Object.create(null),rosterMigrated=false;
 try{
-  const s=JSON.parse(localStorage.getItem('dd_save')||'null');
+  const rawSave=localStorage.getItem('dd_save');
+  const s=JSON.parse(rawSave||'null');
   if(s){
     coins=s.coins??coins;
-    owned=(s.owned||owned).filter(n=>charOf(n));
-    party=(s.party||party).filter(n=>owned.includes(n)).slice(0,MAX_PARTY);
-    limitLevels=loadLimitMap(s.limitLevels,owned);
-    limitPieces=loadLimitMap(s.limitPieces,owned,LIMIT_PIECE_MAX);
+    const m=migrateRoster(s);
+    owned=m.owned;party=m.party;limitLevels=m.ranks;limitPieces=m.pieces;rosterMigrated=m.migrated;
+    if(rosterMigrated)try{
+      const key='dd_save_pre_unique_roster';
+      if(!localStorage.getItem(key))localStorage.setItem(key,rawSave);
+    }catch{}
     campaignSave={cleared:campaignProgress(s.campaign?.cleared),academyPoints:campaignAmount(s.campaign?.academyPoints),xpMaterials:campaignAmount(s.campaign?.xpMaterials)};
     selectedMission=CAMPAIGN[Math.min(campaignSave.cleared,CAMPAIGN.length-1)].id;
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
 function save(){try{localStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,campaign:campaignSave}));}catch(e){}}
+if(rosterMigrated)save();
 
 // ---- メニュー ----
 function renderMenu(){
   $('coinTxt').textContent=`所持コイン：${coins} 🪙`;
+  if(rosterMigrated){
+    $('rosterMigration').hidden=false;
+    $('rosterMigration').textContent='旧ガチャ版は統合しました。凸・ピースは引き継ぎ、旧SSRは同じ武器種の新SSRに移行しています。';
+  }
   const list=$('ownList');list.innerHTML='';
   for(const n of owned){
     const c=charOf(n);
@@ -1206,7 +1231,7 @@ function draw(){
 }
 
 // ---- 最大4人協力 / PeerJS ----
-const DD_NET='defense-rogue-v5-';
+const DD_NET='defense-rogue-v6-';
 const DD_CODE=/^[0-9]{8}$/;
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 function netStorage(k,value){
@@ -1669,9 +1694,6 @@ function updateHUD(){
       button.className='chip'+(b===a?' sel':'');button.textContent=displayName(b.c);button.type='button';
       button.title=fullDisplayName(b.c)+(b.level?' '+b.level+'凸':'');
       button.setAttribute('aria-label',button.title);
-      if(edition(b.c)&&group.some(other=>other!==b&&displayName(other.c)===displayName(b.c))){
-        const label=document.createElement('small');label.textContent=edition(b.c);button.append(label);
-      }
       button.onclick=()=>{dragControl=aimControl=pendingMove=null;sendControl('select',{idx:b.idx});};
       box.appendChild(button);
     }
