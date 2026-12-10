@@ -89,6 +89,7 @@ canvas{touch-action:none}
   <div id="charInfo" class="info"></div>
   <div class="note">上をタップ・長押しで手動射撃、離すと自動射撃。下をスワイプで移動。敵にダメージを与えると固有スキルがたまります。</div>
   <button class="btn" id="pullBtn">ガチャ（100コイン）</button>
+  <div class="note" id="gachaOdds"></div>
   <div id="gachaRes" class="info"></div>
   <input id="roomIn" placeholder="ルームコード（任意）" maxlength="16">
   <div class="note">ソロのルームコードは、敵の出現やカード候補の再現に使います。</div>
@@ -180,12 +181,12 @@ const CHARS=[
  ['ミナ','R','SMG',16,'hinata','緊急補給','reload',1,6,'走り込み','speed',1.18,'即時装填し、HPを6回復'],
  ['ヨル','R','AR',20,'kanade','前線防護','guard',6,0.45,'強化装甲','guard',0.87,'6秒間、受けるダメージを軽減'],
  ['エマ','R','SR',18,'luna','一直線','pierce',1,31,'長距離射撃','range',1.19,'狙った方向に貫通する強弾'],
- ['水瀬しずく','R','HG',22,'shizuku','応急処置','healOne',145,19,'救護訓練','charge',1.15,'最もHP割合が低い近くの味方1体を回復'],
- ['朝日ひなた','R','SMG',17,'hinata','陽光の扇','fan',5,9,'速装填','reload',0.79,'扇状に5発を撃つ'],
- ['栗原こむぎ','R','AR',23,'komugi','補修キット','repair',1,24,'大型マガジン','mag',1.23,'最も近い壁を修復。壊れた壁も復活'],
- ['紺野アオイ','R','SR',17,'aoi','狙撃印','mark',95,7,'精密射撃','dmg',1.10,'狙った敵1体を7秒間、味方から受けるダメージ増加'],
- ['藤宮ゆかり','SR','HG',19,'yukari','花霞','burst',70,26,'装填の工夫','reload',0.77,'狙った地点の周囲にダメージ'],
- ['黒瀬カナデ','SR','AR',23,'kanade','黒鍵連射','teamboost',6,1.38,'連射訓練','rate',1.16,'味方全員の連射速度を6秒間上げる'],
+ ['水瀬しずく','SR','HG',22,'shizuku','応急処置','healOne',145,19,'救護訓練','charge',1.15,'最もHP割合が低い近くの味方1体を回復'],
+ ['朝日ひなた','SR','SMG',17,'hinata','陽光の扇','fan',5,9,'速装填','reload',0.79,'扇状に5発を撃つ'],
+ ['栗原こむぎ','SR','AR',23,'komugi','補修キット','repair',1,24,'大型マガジン','mag',1.23,'最も近い壁を修復。壊れた壁も復活'],
+ ['紺野アオイ','SR','SR',17,'aoi','狙撃印','mark',95,7,'精密射撃','dmg',1.10,'狙った敵1体を7秒間、味方から受けるダメージ増加'],
+ ['藤宮ゆかり','SSR','HG',19,'yukari','花霞','burst',70,26,'装填の工夫','reload',0.77,'狙った地点の周囲にダメージ'],
+ ['黒瀬カナデ','SSR','AR',23,'kanade','黒鍵連射','teamboost',6,1.38,'連射訓練','rate',1.16,'味方全員の連射速度を6秒間上げる'],
  ['若葉みどり','SR','AR',24,'midori','緑の補修','repairAll',3,16,'守備訓練','guard',0.82,'既設の壁すべてを少しずつ修復'],
  ['雪村こはる','SR','SMG',20,'koharu','雪結び','slow',112,5,'補給上手','mag',1.28,'狙った地点の周囲にいる敵を5秒減速'],
  ['春野まひる','SR','HG',22,'mahiru','春風の手当','heal',165,16,'すばやい移動','speed',1.18,'広い範囲の生存中の味方を回復'],
@@ -285,14 +286,19 @@ function toggleParty(n){
   }
   save();renderMenu();
 }
+const GACHA_SSR_PERCENT=5;
+const GACHA_POOLS=Object.fromEntries(['SSR','SR'].map(rar=>[rar,CHARS.filter(c=>c.rar===rar&&!STARTER.includes(c.name))]));
+$('gachaOdds').textContent=`排出率：SSR ${GACHA_SSR_PERCENT}％／SR ${100-GACHA_SSR_PERCENT}％（Rは初期配布のみ）`;
+function rollGacha(tierRoll=Math.random(),charRoll=Math.random()){
+  const rar=tierRoll<GACHA_SSR_PERCENT/100?'SSR':'SR';
+  const pool=GACHA_POOLS[rar];
+  return pool[Math.floor(charRoll*pool.length)]||null;
+}
 function pull(){
   if(coins<100)return;
+  const c=rollGacha();
+  if(!c)return;
   coins-=100;
-  const r=Math.random()*100;
-  const rar=r<5?'SSR':r<30?'SR':'R';
-  let pool=CHARS.slice(4).filter(c=>c.rar===rar);
-  if(!pool.length)pool=CHARS;
-  const c=pool[Math.floor(Math.random()*pool.length)];
   let msg;
   if(owned.includes(c.name)){coins+=30;msg='重複のため30コインに変換';}
   else{owned.push(c.name);msg='新キャラ獲得！（タップで出撃メンバーに追加できます）';}
