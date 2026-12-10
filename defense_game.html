@@ -87,6 +87,12 @@ canvas{touch-action:none}
 #campRetreat{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 44px)}
 #radioLine:not(:empty){padding:6px 12px;background:#1b2b52;border-radius:8px}
 #cardOv,#overOv{justify-content:safe center;touch-action:pan-y}
+#saveResetOv{z-index:7;justify-content:safe center;touch-action:pan-y}
+#saveResetOv .info{white-space:normal}
+#saveResetInput{font-size:16px}
+#saveResetConfirm{background:#9e2f43;border-color:#f48093}
+#saveResetError:not(:empty){color:#ffb1bd}
+#saveResetOpen{margin-top:4px}
 </style>
 </head>
 <body>
@@ -123,7 +129,19 @@ canvas{touch-action:none}
   <button class="btn" id="campaignBtn">キャンペーン</button>
   <button class="btn" id="startBtn">ソロ出撃！（CPU援軍3体）</button>
   <button class="btn" id="coopBtn">協力プレイ（最大4人）</button>
+  <button class="chip" id="saveResetOpen">セーブデータ削除</button>
 </div>
+
+<section id="saveResetOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="saveResetTitle" aria-describedby="saveResetHint">
+  <h2 id="saveResetTitle" tabindex="-1">セーブデータを削除しますか？</h2>
+  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、キャンペーン進行と報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
+  <div class="note">別のタブでもゲームを開いている場合は、先に閉じてください。</div>
+  <label for="saveResetInput">確認のため「削除」と入力してください。</label>
+  <input id="saveResetInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8">
+  <div id="saveResetError" class="note" role="alert"></div>
+  <button class="btn" id="saveResetConfirm" disabled>削除して最初から</button>
+  <button class="chip" id="saveResetCancel">キャンセル</button>
+</section>
 
 <section id="campaignOv" class="ov" aria-labelledby="chapterTitle">
   <h2 id="chapterTitle">第1章　初めての現場実習</h2>
@@ -1744,6 +1762,44 @@ function controlPulse(now){
   if(pendingMove){sendControl('move',pendingMove);pendingMove=null;}
   if(aimControl)sendControl('aim',{x:aimControl.x,y:aimControl.y,held:true});
 }
+
+// 削除対象は進行データだけ。音量・フレンド・表示名など他の保存キーには触れない。
+const SAVE_RESET_KEYS=['dd_save_pre_unique_roster','dd_save'];
+function saveResetReady(){
+  return $('saveResetOv').classList.contains('show')&&$('saveResetInput').value.trim()==='削除'&&!run&&!N.mode;
+}
+function openSaveReset(){
+  if(run||N.mode)return;
+  $('saveResetInput').value='';$('saveResetError').textContent='';$('saveResetConfirm').disabled=true;
+  $('menuOv').classList.remove('show');$('saveResetOv').classList.add('show');
+  $('saveResetTitle').focus?.();
+}
+function cancelSaveReset(){
+  $('saveResetInput').value='';$('saveResetConfirm').disabled=true;
+  $('saveResetOv').classList.remove('show');$('menuOv').classList.add('show');$('saveResetOpen').focus?.();
+}
+function confirmSaveReset(){
+  if(!saveResetReady())return;
+  const previous=new Map();
+  try{
+    for(const key of SAVE_RESET_KEYS)previous.set(key,localStorage.getItem(key));
+    for(const key of SAVE_RESET_KEYS){
+      localStorage.removeItem(key);
+      if(localStorage.getItem(key)!==null)throw new Error('save reset failed');
+    }
+  }catch{
+    for(const [key,value] of previous)if(value!==null)try{localStorage.setItem(key,value);}catch{}
+    $('saveResetError').textContent='セーブを削除できませんでした。ブラウザの保存設定を確認してください。';
+    return;
+  }
+  $('saveResetConfirm').disabled=true;
+  location.reload();
+}
+$('saveResetOpen').onclick=openSaveReset;
+$('saveResetInput').oninput=()=>{$('saveResetConfirm').disabled=!saveResetReady();};
+$('saveResetConfirm').onclick=confirmSaveReset;
+$('saveResetCancel').onclick=cancelSaveReset;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('saveResetOv').classList.contains('show'))cancelSaveReset();});
 
 $('startBtn').onclick=startRun;
 $('campaignBtn').onclick=showCampaign;
