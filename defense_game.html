@@ -247,6 +247,11 @@ canvas{touch-action:none}
 #gachaFxName{font-size:clamp(20px,6vw,30px);margin:0;text-shadow:0 2px 8px #060812}
 #gachaFxDetails,#gachaFxOutcome{font-size:clamp(11px,3.4vw,14px);margin:0;overflow-wrap:anywhere}
 #gachaFxDetails{color:#dde8f9}#gachaFxOutcome{color:var(--accent)}
+#gachaFxBrowse{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:1}
+#gachaFxBrowse button{margin:0;min-height:42px}
+#gachaFxNext{min-width:0;border-color:var(--accent)}
+#gachaFxCount{color:var(--accent);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+@media(max-height:450px){#gachaFxBrowse button{min-height:35px;padding:5px 12px}}
 #gachaFxDone{justify-self:center;min-height:42px;max-width:100%;border-color:var(--accent)}
 @keyframes signalRing{from{transform:rotate(-135deg)}to{transform:rotate(0deg)}}
 @keyframes recruitScan{0%{top:22%;opacity:0}30%{opacity:.8}87%{opacity:.5}100%{top:75%;opacity:0}}
@@ -420,7 +425,7 @@ canvas{touch-action:none}
         <button class="btn pull-ten" id="pullLimitedTenBtn" type="button">限定 10連<small>1,000コイン</small></button>
       </div>
       <div class="note gacha-pity" id="limitedPity"></div>
-      <div class="note" id="limitedPityRule">70回天井はピックアップ50％。天井ですり抜けたら次の天井でピックアップ確定。回数と確定状態は次の限定へ引き継ぎます。</div>
+      <div class="note" id="limitedPityRule">70回天井でのピックアップ率は50％。対象外なら次の天井では100％。天井までの回数とこの状態は次の限定へ引き継ぎます。</div>
       <div class="note" id="limitedOdds"></div>
     </section>
     <div class="screen-card">
@@ -446,7 +451,7 @@ canvas{touch-action:none}
     <div class="recruit-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="recruit-beam" aria-hidden="true"></div>
     <div class="recruit-dash" id="gachaFxDash" aria-hidden="true" hidden><img id="gachaFxMini" alt=""></div>
-    <header class="recruit-header"><h2 id="gachaFxHeading">入隊スキャン</h2><button class="chip" type="button" id="gachaFxSkip">演出をスキップ</button></header>
+    <header class="recruit-header"><h2 id="gachaFxHeading">入隊スキャン</h2><button class="chip" type="button" id="gachaFxSkip">演出をスキップ</button><span id="gachaFxCount" aria-live="polite" hidden></span></header>
     <div class="recruit-center" aria-live="polite" aria-atomic="true">
       <div id="gachaFxScanning">候補生のデータを照合中</div>
       <div id="gachaFxReveal" hidden>
@@ -461,6 +466,10 @@ canvas{touch-action:none}
         <p id="gachaFxBatchSummary"></p>
         <ol id="gachaFxBatchList"></ol>
       </div>
+    </div>
+    <div id="gachaFxBrowse" hidden>
+      <button class="btn" type="button" id="gachaFxNext">次の結果</button>
+      <button class="chip" type="button" id="gachaFxList">まとめて表示</button>
     </div>
     <button class="btn" type="button" id="gachaFxDone" hidden>結果を閉じる</button>
   </div>
@@ -1358,7 +1367,7 @@ function renderLimited(now=Date.now()){
   $('pullLimitedBtn').disabled=!!recruit||previewEnded()||!open||coins<GACHA_COST;
   $('pullLimitedTenBtn').disabled=!!recruit||previewEnded()||!open||coins<10*GACHA_COST;
   $('limitedPity').textContent=gachaPityText(shown)+' ｜ '+
-    (pityCounts(shown).featuredNext?'次の天井：ピックアップ確定':'天井：ピックアップ50％')+
+    (pityCounts(shown).featuredNext?'次の天井：ピックアップ100％':'天井：ピックアップ50％')+
     (open?'':'（次回へ引き継ぎ）');
 }
 $('gachaOdds').textContent=`排出率：SSR ${GACHA_SSR_PERCENT}％／SR ${GACHA_SR_PERCENT}％／R ${100-GACHA_SSR_PERCENT-GACHA_SR_PERCENT}％`;
@@ -1424,8 +1433,7 @@ function pull(limited=false,count=1){
     if(entry.isNew)owned.push(c.name);
     else limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,(limitPieces[c.name]||0)+1);
     refundTotal+=entry.refund;
-    entry.msg=(entry.isNew?'新キャラ獲得！':'重複：専用ピース＋1'+(entry.refund?'／'+entry.refund+'コイン返還':''))+
-      (entry.offBannerPity?'｜次の天井はピックアップ確定':entry.limitedPity?'｜天井でピックアップ獲得':'');
+    entry.msg=entry.isNew?'新キャラ獲得！':'重複：専用ピース＋1'+(entry.refund?'／'+entry.refund+'コイン返還':'');
   }
   coins+=refundTotal;
   save();
@@ -1480,6 +1488,7 @@ function openRecruit(){
   $('gachaFxBatch').hidden=true;$('gachaFxBatchList').replaceChildren();
   $('gachaFxScanning').hidden=false;$('gachaFxReveal').hidden=true;
   $('gachaFxSkip').hidden=false;$('gachaFxDone').hidden=true;
+  $('gachaFxBrowse').hidden=true;$('gachaFxCount').hidden=true;
   $('gachaOv').inert=true;$('gachaFxOv').hidden=false;
   $('gachaFxArt').src=gachaArt(c);
   $('gachaFxArt').alt='';
@@ -1496,46 +1505,70 @@ function openRecruit(){
 function revealRecruit(){
   if(!recruit||recruit.revealed)return;
   clearTimeout(recruit.timer);recruit.revealed=true;clearRecruitCameo();
-  const {c,msg,pickedUpSR}=recruit;
-  const frame=$('gachaFxFrame');
-  frame.dataset.rarity=c.rar;frame.dataset.cue=recruitCue(recruit);frame.dataset.step='result';
+  recruit.resultIndex=0;recruit.showingList=false;
   const batch=recruit.results.length===10;
-  $('gachaFxScanning').hidden=true;
-  $('gachaFxReveal').hidden=batch;
-  $('gachaFxBatch').hidden=!batch;
-  $('gachaFxSkip').hidden=true;$('gachaFxDone').hidden=false;
-  if(batch){
-    const counts=['SSR','SR','R'].map(r=>r+' '+recruit.results.filter(x=>x.c.rar===r).length+'体').join(' ／ ');
-    const summary=counts+(recruit.refundTotal?` ｜ ${recruit.refundTotal}コイン返還`:'')+(recruit.results.some(x=>x.offBannerPity)?' ｜ 次の天井はピックアップ確定':'');
-    $('gachaFxBatchSummary').textContent=summary;
-    for(const {c,isNew,refund,limitedPity,pickedUpSR} of recruit.results){
-      const li=document.createElement('li'),rarity=document.createElement('b'),name=document.createElement('strong'),note=document.createElement('small');
-      li.className='gacha-batch-card';li.dataset.rarity=c.rar;
-      rarity.textContent=c.rar+(c.limited?' 限定':pickedUpSR?' PU':'')+(limitedPity?' 天井':'');name.textContent=fullDisplayName(c);
-      const img=gachaPortrait(c);
-      note.textContent=isNew?'新規':'ピース＋1'+(refund?' / 返還':'');
-      li.append(rarity,img,name,note);$('gachaFxBatchList').appendChild(li);
-    }
-    $('gachaFxBatch').scrollTop=0;
-    $('gachaRes').textContent='10連結果：'+summary;
-    $('gachaFxDone').focus?.();
-    AUDIO.fx('recruit'+c.rar);
-    return;
-  }
+  $('gachaFxScanning').hidden=true;$('gachaFxSkip').hidden=true;
+  $('gachaFxBrowse').hidden=!batch;$('gachaFxDone').hidden=batch;
+  $('gachaFxCount').hidden=!batch;
+  showRecruitCard(recruit.results[0]);
+  if(batch)return;
+  const {c,msg}=recruit;
+  const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
+  badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${fullDisplayName(c)}（${elementLabel(c)}属性／${weaponOf(c).name}）`;
+  note.textContent=msg+(unitRarity(c,c.name===promotedStarter,limitLevels[c.name])!==c.rar?`（所持キャラは${unitRarity(c,c.name===promotedStarter,limitLevels[c.name])}昇格済み）`:'')+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
+  result.replaceChildren(gachaPortrait(c),detail);
+}
+function showRecruitCard(entry){
+  const {c,msg,pickedUpSR}=entry,frame=$('gachaFxFrame');
+  const batch=recruit.results.length===10;
+  frame.dataset.rarity=c.rar;frame.dataset.cue=c.limited?'pickup':c.rar.toLowerCase();
+  frame.dataset.step='result';
+  const art=$('gachaFxArt'),src=gachaArt(c);
+  if(art.getAttribute('src')!==src)art.src=src;
   $('gachaFxStars').textContent='★'.repeat(c.rar==='SSR'?5:c.rar==='SR'?4:3);
   $('gachaFxRarity').textContent=c.rar+(c.limited?'　限定':pickedUpSR?'　ピックアップ':'');
   $('gachaFxName').textContent=fullDisplayName(c);
   $('gachaFxDetails').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}`;
   $('gachaFxOutcome').textContent=msg;
-  $('gachaFxDone').focus?.();
-  const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
-  badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${fullDisplayName(c)}（${elementLabel(c)}属性／${weaponOf(c).name}）`;
-  note.textContent=msg+(unitRarity(c,c.name===promotedStarter,limitLevels[c.name])!==c.rar?`（所持キャラは${unitRarity(c,c.name===promotedStarter,limitLevels[c.name])}昇格済み）`:'')+'｜技：'+c.active.name+'／常時：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
-  result.replaceChildren(gachaPortrait(c),detail);
+  $('gachaFxReveal').hidden=false;
+  if(batch){
+    $('gachaFxCount').textContent=`${recruit.resultIndex+1} / ${recruit.results.length}`;
+    const last=recruit.resultIndex+1===recruit.results.length;
+    $('gachaFxNext').textContent=last?'結果一覧へ':'次の結果';
+    $('gachaFxList').hidden=last;
+    $('gachaFxNext').focus?.();
+  }else $('gachaFxDone').focus?.();
   AUDIO.fx('recruit'+c.rar);
 }
+function nextRecruitResult(){
+  if(!recruit?.revealed||recruit.showingList||recruit.results.length!==10)return;
+  const next=recruit.resultIndex+1;
+  if(next===recruit.results.length){showRecruitList();return;}
+  recruit.resultIndex=next;showRecruitCard(recruit.results[next]);
+}
+function showRecruitList(){
+  if(!recruit?.revealed||recruit.showingList||recruit.results.length!==10)return;
+  recruit.showingList=true;
+  const frame=$('gachaFxFrame');
+  frame.dataset.rarity=recruit.c.rar;frame.dataset.cue=recruitCue(recruit);
+  const counts=['SSR','SR','R'].map(r=>r+' '+recruit.results.filter(x=>x.c.rar===r).length+'体').join(' ／ ');
+  const summary=counts+(recruit.refundTotal?` ｜ ${recruit.refundTotal}コイン返還`:'');
+  $('gachaFxBatchSummary').textContent=summary;
+  for(const {c,isNew,refund,limitedPity,pickedUpSR} of recruit.results){
+    const li=document.createElement('li'),rarity=document.createElement('b'),name=document.createElement('strong'),note=document.createElement('small');
+    li.className='gacha-batch-card';li.dataset.rarity=c.rar;
+    rarity.textContent=c.rar+(c.limited?' 限定':pickedUpSR?' PU':'')+(limitedPity?' 天井':'');name.textContent=fullDisplayName(c);
+    const img=gachaPortrait(c);
+    note.textContent=isNew?'新規':'ピース＋1'+(refund?' / 返還':'');
+    li.append(rarity,img,name,note);$('gachaFxBatchList').appendChild(li);
+  }
+  $('gachaFxReveal').hidden=true;$('gachaFxBrowse').hidden=true;$('gachaFxCount').hidden=true;
+  $('gachaFxBatch').hidden=false;$('gachaFxBatch').scrollTop=0;$('gachaFxDone').hidden=false;
+  $('gachaRes').textContent='10連結果：'+summary;
+  $('gachaFxDone').focus?.();
+}
 function closeRecruit(){
-  if(!recruit?.revealed)return;
+  if(!recruit?.revealed||(recruit.results.length===10&&!recruit.showingList))return;
   const batch=recruit.results.length===10;
   const btn=$(recruit.limited?(batch?'pullLimitedTenBtn':'pullLimitedBtn'):(batch?'pullTenBtn':'pullBtn'));
   recruit=null;$('gachaFxOv').hidden=true;$('gachaOv').inert=false;
@@ -1544,13 +1577,17 @@ function closeRecruit(){
 }
 $('gachaFxSkip').onclick=revealRecruit;
 $('gachaFxDone').onclick=closeRecruit;
+$('gachaFxNext').onclick=nextRecruitResult;
+$('gachaFxList').onclick=showRecruitList;
 addEventListener('keydown',e=>{
   if(!recruit)return;
-  if(e.key==='Escape'){e.preventDefault();if(recruit.revealed)closeRecruit();else revealRecruit();}
+  if(e.key==='Escape'){e.preventDefault();if(!recruit.revealed)revealRecruit();else if(recruit.results.length===10&&!recruit.showingList)showRecruitList();else closeRecruit();}
   if(e.key==='Tab'){
     e.preventDefault();
-    const target=!recruit.revealed?'gachaFxSkip':recruit.results.length===10&&document.activeElement!==$('gachaFxBatch')?'gachaFxBatch':'gachaFxDone';
-    $(target).focus?.();
+    const targets=!recruit.revealed?['gachaFxSkip']:recruit.results.length!==10?['gachaFxDone']:
+      recruit.showingList?['gachaFxBatch','gachaFxDone']:$('gachaFxList').hidden?['gachaFxNext']:['gachaFxNext','gachaFxList'];
+    const index=targets.findIndex(id=>$(id)===document.activeElement);
+    $(targets[index<0?(e.shiftKey?targets.length-1:0):(index+(e.shiftKey?-1:1)+targets.length)%targets.length]).focus?.();
   }
 });
 
