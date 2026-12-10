@@ -403,7 +403,7 @@ canvas{touch-action:none}
     </section>
     <section class="screen-card" aria-labelledby="guideTitle">
       <h3 id="guideTitle">操作ガイド</h3>
-      <p class="note">弾の色は火が赤、水が青、木が緑。白い芯があるのが味方の弾です。</p>
+      <p class="note">輪と弾の色は、火が赤、水が青、木が緑です。白い輪は無属性。味方の弾には白い芯、操作中のキャラの頭上には三角の目印が出ます。</p>
       <p class="element-guide"><b class="element-fire">火</b>は<b class="element-wood">木</b>に、木は<b class="element-water">水</b>に、水は火に強い。有利×1.25・不利×0.8・同属性×1。</p>
       <p class="note">画面上側はタップ・長押しで手動射撃。離すと自動射撃に戻ります。下側はスワイプで移動。固有スキルは開戦時・使用後に20秒待つと使えます。AUTOは移動と射撃、スキルAUTOは固有スキルをそれぞれお任せできます。</p>
     </section>
@@ -1944,6 +1944,16 @@ function update(dt){
 }
 
 // ---- 描画 ----
+function drawElementRing(x,y,rx,ry,element,width=2){
+  const oldWidth=ctx.lineWidth;
+  ctx.lineWidth=width;ctx.strokeStyle=shotColor(element,'#e2e9f2');
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.stroke();
+  ctx.lineWidth=oldWidth;
+}
+function drawControlMarker(x,y,color){
+  ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y-5);ctx.lineTo(x,y+1);ctx.closePath();
+  ctx.fillStyle=color;ctx.fill();
+}
 function draw(){
   const g=ctx.createLinearGradient(0,0,0,H);
   const colors=run?.challenge?CHALLENGE_FIELD.color:run?.stage?.color;
@@ -1979,9 +1989,11 @@ function draw(){
     const pose=unitPose(a), frame=poseFrame(a,pose), sprite=frame?.img||loadSkin(a.skin);
     const bob=a.vertical&&frame?Math.sin(performance.now()*.023+a.idx)*1.4:0;
     let muzzle=null;
-    if(controlled){ctx.strokeStyle=color;ctx.beginPath();ctx.arc(a.x,a.y-12,21,0,Math.PI*2);ctx.stroke();}
+    const ready=!!(sprite?.complete&&sprite.naturalWidth>0);
+    drawElementRing(a.x,ready?a.y-24:a.y,ready?23:20,ready?28:20,a.c.element);
+    if(controlled)drawControlMarker(a.x,ready?a.y-55:a.y-24,color);
     ctx.textAlign='center';ctx.font='bold 9px system-ui';
-    if(sprite?.complete&&sprite.naturalWidth>0){
+    if(ready){
       const sw=frame?.w||sprite.naturalWidth,sh=frame?.h||sprite.naturalHeight;
       const scale=Math.min(48/sh,38/sw);
       const height=sh*scale,width=sw*scale;
@@ -2001,7 +2013,6 @@ function draw(){
       ctx.fillStyle=w.color;ctx.fillText(a.owner===CPU_OWNER?'CPU '+w.short:w.short,a.x,a.y+14);
     }else{
       ctx.fillStyle=w.color;ctx.beginPath();ctx.arc(a.x,a.y,17,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=color;ctx.beginPath();ctx.arc(a.x,a.y,18,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle='#0b0f1a';ctx.fillText(a.owner===CPU_OWNER?'CPU '+w.short:w.short,a.x,a.y+4);
     }
     drawWeapon(a,muzzle,bob);
@@ -2019,8 +2030,8 @@ function draw(){
     const attr=ELEMENTS[e.element];
     ctx.fillStyle=attr?.fill||'#e04f5f';
     ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle=e.engaged?'#ffedba':attr?.color||'#ff6b6b';
-    ctx.lineWidth=e.engaged||e.type==='tank'?2:1;ctx.stroke();ctx.lineWidth=1;
+    drawElementRing(e.x,e.y,e.r+1,e.r+1,e.element,e.type==='tank'?2.5:2);
+    if(e.engaged){ctx.fillStyle='#ffedba';ctx.beginPath();ctx.arc(e.x+e.r+5,e.y,2.2,0,Math.PI*2);ctx.fill();}
     if(attr){ctx.textAlign='center';ctx.font='bold 10px system-ui';ctx.fillStyle='#fff';ctx.fillText(attr.label,e.x,e.y+3.5);}
     ctx.fillStyle='#222';ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2,3);
     ctx.fillStyle='#7dff9a';ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2*Math.max(0,e.hp/e.max),3);
