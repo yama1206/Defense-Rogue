@@ -211,7 +211,12 @@ canvas{touch-action:none}
 #battleAuto .chip{min-height:40px;padding:5px 8px;font-size:11px;line-height:1.1;touch-action:manipulation}
 #battleAuto .chip span{display:block;font-size:9px;margin-top:3px;font-weight:700}
 #battleAuto .chip[aria-pressed="true"]{background:#bbe9d6;border-color:#e1fff3;color:#102d27}
-@media(min-width:450px){#battleAuto{top:calc(env(safe-area-inset-top,0px) + 37px);left:max(65px,calc(env(safe-area-inset-left,0px) + 58px))}}
+@media(min-width:451px) and (min-height:600px){
+  #hud{left:var(--field-x,0px);right:var(--field-x,0px);top:var(--field-y,0px)}
+  #battleAuto{top:calc(var(--field-y,0px) + env(safe-area-inset-top,0px) + 64px);left:calc(var(--field-x,0px) + 8px)}
+  #campRetreat{right:calc(var(--field-x,0px) + 8px);top:calc(var(--field-y,0px) + env(safe-area-inset-top,0px) + 64px)}
+  #battleControls{bottom:calc(var(--field-y,0px) + env(safe-area-inset-bottom,0px) + 5px)}
+}
 .limited-card{border-color:#977146;background:linear-gradient(155deg,#3a2631,#19233a 67%)}
 .limited-head{display:flex;align-items:center;gap:12px}
 .limited-head img{width:76px;height:94px;object-fit:contain;filter:drop-shadow(0 1px 5px #0008)}
@@ -876,12 +881,21 @@ const gameStorage={
   removeItem(key){if(previewMemory)previewMemory.delete(key);else localStorage.removeItem(key);}
 };
 const cvs=$('game'),ctx=cvs.getContext('2d'),hud=$('hud');
+const SOLO_PORTRAIT_FIELD={width:390,height:760};
 let W=0,H=0,viewScale=1,viewX=0,viewY=0,networkField=false;
+function soloFieldSize(width,height){
+  // Preserve native portrait-phone gameplay. Wide windows enlarge the view, not the arena.
+  return width<=450&&height>=width?{width,height}:SOLO_PORTRAIT_FIELD;
+}
 function resize(){
   const d=Math.min(devicePixelRatio||1,2);
-  W=networkField?480:innerWidth;H=networkField?760:innerHeight;
+  const solo=soloFieldSize(innerWidth,innerHeight);
+  W=networkField?480:solo.width;H=networkField?760:solo.height;
   viewScale=Math.min(innerWidth/W,innerHeight/H);
-  viewX=(innerWidth-W*viewScale)/2;viewY=(innerHeight-H*viewScale)/2;
+  viewX=Math.max(0,(innerWidth-W*viewScale)/2);viewY=Math.max(0,(innerHeight-H*viewScale)/2);
+  cvs.style.clipPath=(viewX||viewY)?`inset(${viewY}px ${viewX}px)`:'none';
+  const rootStyle=document.documentElement?.style;
+  rootStyle?.setProperty('--field-x',viewX+'px');rootStyle?.setProperty('--field-y',viewY+'px');
   cvs.width=Math.round(innerWidth*d);cvs.height=Math.round(innerHeight*d);
   ctx.setTransform(d*viewScale,0,0,d*viewScale,viewX*d,viewY*d);
 }
@@ -3706,10 +3720,11 @@ addEventListener('resize',()=>{
   const beforeW=W,beforeH=H;
   resize();dragControl=aimControl=pendingMove=null;
   if(run&&!run.online){
+    run.moves.fill(null);run.aim.fill(null);run.lastPoint.fill(null);
+    if(W===beforeW&&H===beforeH)return;
     const sx=W/beforeW,sy=H/beforeH;
     for(const a of run.allies){a.x*=sx;a.y=clamp(a.y*sy,zoneTop()+14,WALL()-13);}
     for(const e of run.enemies){e.x*=sx;e.y*=sy;}
-    run.moves.fill(null);run.aim.fill(null);run.lastPoint.fill(null);
     const next=makeCover();next.forEach((w,i)=>w.hp=run.cover[i]?.hp??w.hp);run.cover=next;
     run.bullets=[];run.enemyShots=[];
   }
