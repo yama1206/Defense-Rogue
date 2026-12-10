@@ -485,6 +485,11 @@ canvas{touch-action:none}
   .campus-mast{padding-bottom:5px}
   #menuOv .campus-stop{min-height:55px}
 }
+/* Mirror only Kanade's head on the academy directory. Coordinates follow her 109x173 idle sprite. */
+#campusParty .campus-kanade-portrait{position:relative;display:block;width:22.683px;height:36px;flex:none}
+#campusParty .campus-kanade-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+#campusParty .campus-kanade-body{clip-path:polygon(0 50.3%,31% 50.3%,41% 47.4%,59% 47.4%,69% 50.3%,100% 50.3%,100% 100%,0 100%)}
+#campusParty .campus-kanade-head{transform:scaleX(-1);clip-path:polygon(0 0,100% 0,100% 50.3%,69% 50.3%,59% 47.4%,41% 47.4%,31% 50.3%,0 50.3%)}
 </style>
 </head>
 <body>
@@ -1533,7 +1538,15 @@ function renderMenu(){
     const slots=Array.from({length:MAX_PARTY},(_,i)=>{
       const slot=document.createElement('span'),c=charOf(party[i]);
       slot.className='campus-member'+(c?'':' vacancy');slot.dataset.element=c?.element??'';
-      if(c){const im=skinThumb(c.skin);im.alt='';slot.appendChild(im);}
+      if(c){
+        const im=skinThumb(c.skin);im.alt='';
+        if(c.skin==='kanade'){
+          const portrait=document.createElement('span'),head=skinThumb(c.skin);
+          portrait.className='campus-kanade-portrait';
+          im.className='campus-kanade-body';head.className='campus-kanade-head';head.alt='';
+          portrait.append(im,head);slot.appendChild(portrait);
+        }else slot.appendChild(im);
+      }
       else slot.textContent='＋';
       return slot;
     });
