@@ -62,6 +62,15 @@ canvas{touch-action:none}
 #skillBtn{background:#8053a4;max-width:42vw}
 #skillBtn:disabled{opacity:.67}
 #cardOv,#overOv{z-index:3}
+#campaignReport{width:min(100%,350px);box-sizing:border-box;background:#111e36;border:1px solid #4c638a;border-radius:13px;padding:10px 12px;color:#eef5ff;text-align:center}
+#reportStage{margin:0;color:#c6d8f2;font-size:13px}
+#reportStars{margin:3px 0 1px;font-size:clamp(29px,8vw,38px);letter-spacing:.14em;color:#ffd46f;text-shadow:0 0 15px #e7ab5d55;font-variant-numeric:tabular-nums}
+#reportChecks{padding:0;margin:6px auto;list-style:none;display:grid;gap:4px;text-align:left}
+#reportChecks li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:3px 0;border-bottom:1px solid #314265;font-size:13px}
+.report-pass{color:#b4f0ce}.report-fail{color:#ffc0bc}
+#reportBest,#reportPerfect{margin:4px 0;color:#f1dda1;font-size:13px}
+.mission-stars{color:#ffe196;white-space:nowrap}
+#missionRatingInfo{font-size:12px;line-height:1.45;color:#f1dda1;white-space:pre-line}
 #ownList{touch-action:pan-y;overscroll-behavior:contain}
 #charInfo{font-size:11px}
 #studentTraining{width:100%}
@@ -1035,6 +1044,7 @@ canvas{touch-action:none}
     <h3 id="missionTitle"></h3>
     <div class="info" id="missionBrief"></div>
     <div class="note" id="missionReward"></div>
+    <div class="info" id="missionRatingInfo"></div>
   </section>
   <button class="btn" id="missionSolo">ソロで出撃（CPU援軍3体）</button>
   <button class="btn" id="missionHost">この作戦の協力部屋を作る</button>
@@ -1082,6 +1092,13 @@ canvas{touch-action:none}
 
 <div id="overOv" class="ov">
   <h2 id="overTitle">味方全滅…</h2>
+  <section id="campaignReport" aria-label="キャンペーンリザルト" hidden>
+    <p id="reportStage"></p>
+    <div id="reportStars"></div>
+    <ul id="reportChecks" aria-label="評価条件"></ul>
+    <p id="reportBest"></p>
+    <p id="reportPerfect"></p>
+  </section>
   <div id="missionOutro" class="info"></div>
   <div id="overTxt" class="info"></div>
   <strong id="overTeacher"></strong>
@@ -1365,8 +1382,8 @@ const campaignStage=id=>CAMPAIGN.find(s=>s.id===id)||null;
 const TRAINING_DRILL={id:'basic-drill',training:true,title:'基礎迎撃演習',place:'訓練施設',waves:[10,14],pace:1.18,hp:1.03,fast:.25,tank:.16,color:['#202e45','#26254a']};
 const DRILL_XP=6;
 const coopStage=id=>id===TRAINING_DRILL.id?TRAINING_DRILL:campaignStage(id);
-function creditStageWin(stage){
-  if(!stage?.training)return creditMission(stage);
+function creditStageWin(stage,rating=null){
+  if(!stage?.training)return creditMission(stage,rating);
   const xp=Math.min(DRILL_XP,999999-campaignSave.xpMaterials);
   campaignSave.xpMaterials+=xp;save();return {training:true,xp};
 }
@@ -1499,7 +1516,51 @@ function unlockBladeStudent(){
   if(campaignSave.cleared<1||owned.includes(BLADE_STUDENT))return false;
   owned.push(BLADE_STUDENT);return true;
 }
-function creditMission(stage){
+const PERFECT_CLEAR_COINS=100;
+let campaignRatings=Object.create(null);
+const starsText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function ratingTimeLabel(seconds){return Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒';}
+function ratingTimeLimit(stage){
+  const enemies=stage.waves.reduce((sum,n)=>sum+n,0);
+  return Math.ceil((18+enemies*(stage.pace+.32)+(stageBoss(stage)?42:0))/5)*5;
+}
+function campaignRating(stage,seconds,down,breaches){
+  if(campaignIndex(stage?.id)<0||!Number.isSafeInteger(seconds)||seconds<0||seconds>86400||
+    !Number.isSafeInteger(down)||down<0||down>COOP_SLOTS*MAX_PARTY||
+    !Number.isSafeInteger(breaches)||breaches<0||breaches>stage.waves.reduce((sum,n)=>sum+n,0))return null;
+  const target=ratingTimeLimit(stage),checks=[seconds<=target,down===0,breaches===0];
+  return {stars:Math.max(1,checks.filter(Boolean).length),seconds,down,breaches,target,checks};
+}
+function readCampaignRatings(raw){
+  const out=Object.create(null);
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const stage of CAMPAIGN){
+    const r=raw[stage.id],idx=campaignIndex(stage.id);
+    const valid=missionCleared(stage,idx)&&campaignRating(stage,r?.seconds,r?.down,r?.breaches);
+    // A past 3-star award stays claimed if the target is retuned.
+    if(valid&&Number.isSafeInteger(r.stars)&&r.stars>=1&&r.stars<=3)
+      out[stage.id]={stars:r.stars,seconds:r.seconds,down:r.down,breaches:r.breaches};
+  }
+  return out;
+}
+function renderCampaignReport(stage,loot){
+  const panel=$('campaignReport'),r=loot?.rating;
+  panel.hidden=!r;
+  if(!r)return;
+  $('reportStage').textContent=missionNumber(stage)+' '+stage.title;
+  $('reportStars').textContent=starsText(r.stars);
+  $('reportStars').setAttribute('aria-label','星'+r.stars+'つ（3つ満点）');
+  const checks=$('reportChecks');checks.replaceChildren();
+  const items=[['クリア時間',ratingTimeLabel(r.seconds)+' / '+ratingTimeLabel(r.target)],['戦闘不能',r.down+'人 / 目標0人'],['防衛線の突破',r.breaches+'体 / 目標0体']];
+  for(const [i,[label,score]] of items.entries()){
+    const row=document.createElement('li'),info=document.createElement('span'),state=document.createElement('strong');
+    info.textContent=label+'：'+score;state.textContent=r.checks[i]?'達成':'未達成';state.className=r.checks[i]?'report-pass':'report-fail';
+    row.append(info,state);checks.appendChild(row);
+  }
+  $('reportBest').textContent='最高評価：'+starsText(loot.bestStars);
+  $('reportPerfect').textContent=loot.perfectCoins?'初の★3達成！ 追加コイン ＋'+numJP(loot.perfectCoins):loot.bestStars===3?'★3の追加報酬は受取済み':'初めて★3を取ると追加コイン ＋'+numJP(PERFECT_CLEAR_COINS);
+}
+function creditMission(stage,rating=null){
   const index=campaignIndex(stage?.id);
   if(index<0||index>campaignSave.cleared)return null;
   const first=!missionCleared(stage,index);
@@ -1512,11 +1573,17 @@ function creditMission(stage){
   const earnedXP=Math.min(TEACHER_CLEAR_XP,999999-teacherXP);
   teacherXP+=earnedXP;
   const earnedCoins=first?CAMPAIGN_CLEAR_COINS:0;
-  coins+=earnedCoins;
+  const prior=campaignRatings[stage.id];
+  const perfectCoins=rating?.stars===3&&prior?.stars!==3?PERFECT_CLEAR_COINS:0;
+  if(rating&&(!prior||rating.stars>prior.stars||rating.stars===prior.stars&&rating.seconds<prior.seconds)){
+    const {stars,seconds,down,breaches}=rating;campaignRatings[stage.id]={stars,seconds,down,breaches};
+  }
+  const bestStars=campaignRatings[stage.id]?.stars??0;
+  coins+=earnedCoins+perfectCoins;
   const newBlade=unlockBladeStudent();
   const chapterBonuses=creditCompletedChapters(),materialBonuses=creditChapterMaterials();
   save();
-  return {points,xp,first,coins:earnedCoins,teacherXP:earnedXP,chapterBonuses,materialBonuses,newBlade,previousLevel,teacherLevel:teacherProgress().level};
+  return {points,xp,first,coins:earnedCoins,teacherXP:earnedXP,chapterBonuses,materialBonuses,newBlade,rating,bestStars,perfectCoins,previousLevel,teacherLevel:teacherProgress().level};
 }
 const CHALLENGE_LEVEL=10, CHALLENGE_PHASES=[8,10,12,14,16,18,20,22,24,27];
 const CHALLENGE_PRIZES=[
@@ -1654,10 +1721,16 @@ function renderCampaign(){
   for(let i=chapterStart(chapterIndex);i<=campaignIndex(chapter.lastStage);i++){
     const s=CAMPAIGN[i],b=document.createElement('button');b.type='button';b.className='chip campaignStage'+(s===stage?' sel':'');
     b.textContent=missionNumber(s)+' '+s.title+'　'+(missionCleared(s,i)?'クリア済':i>campaignSave.cleared?'未解放':'出撃可');
+    const rating=campaignRatings[s.id];
+    if(rating){const tag=document.createElement('small');tag.className='mission-stars';tag.textContent=starsText(rating.stars);
+      tag.setAttribute('aria-label','最高評価 星'+rating.stars+'つ');b.appendChild(tag);}
     b.disabled=i>campaignSave.cleared;b.setAttribute('aria-pressed',String(s===stage));
     b.onclick=()=>{selectedMission=s.id;renderCampaign();list.children[i-chapterStart(chapterIndex)]?.focus?.({preventScroll:true});};
     list.appendChild(b);
   }
+  const best=campaignRatings[stage.id];
+  $('missionRatingInfo').textContent='★3条件：'+ratingTimeLabel(ratingTimeLimit(stage))+'以内／戦闘不能0人／防衛線の突破0体\n'+
+    '最高評価：'+(best?starsText(best.stars):'未評価')+' ｜ 初めて★3で追加'+PERFECT_CLEAR_COINS+'コイン';
   $('missionTitle').textContent=stage.title;
   $('missionBrief').textContent=stage.intro;
   const [p,x]=stage.first,[rp,rx]=stage.repeat;
@@ -1815,7 +1888,8 @@ function afterCampaign(runResult){
 function finishMission(){
   if(!run?.stage||run.over)return;
   run.won=true;run.over=true;
-  run.reward=creditStageWin(run.stage);
+  const r=campaignRating(run.stage,Math.max(0,Math.ceil(run.t-1e-8)),run.allies.filter(a=>a.dead||a.hp<=0).length,run.breachCount);
+  run.reward=creditStageWin(run.stage,r);
   if(run.online&&!run.stage.training)for(const p of N.peers.values())if(p.progress===campaignIndex(run.stage.id))p.progress++;
   soundEvent(run,'coin');showResult();
   if(run.online)N.snapshot();
@@ -1896,6 +1970,7 @@ try{
     studentLevels=loadStudentLevels(s.studentLevels,owned);
     trainingStamina=readStamina(s.trainingStamina);
     campaignSave=readCampaignSave(s.campaign);
+    campaignRatings=readCampaignRatings(s.campaignRatings);
     const minimumTeacherXP=(campaignSave.cleared-campaignSave.pending.length)*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
     challengeSave=readChallengeSave(s.challenge);
@@ -1910,7 +1985,7 @@ try{
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
-function save(){try{gameStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,studentLevels,trainingStamina,campaign:campaignSave,teacherXP,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],storyLimitMaterials,claimedLimitChapters:[...claimedLimitChapters],challenge:challengeSave,promotedStarter,gachaPity}));}catch(e){}}
+function save(){try{gameStorage.setItem('dd_save',JSON.stringify({coins,owned,party,limitLevels,limitPieces,studentLevels,trainingStamina,campaign:campaignSave,campaignRatings,teacherXP,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],storyLimitMaterials,claimedLimitChapters:[...claimedLimitChapters],challenge:challengeSave,promotedStarter,gachaPity}));}catch(e){}}
 const legacyChapterBonuses=creditCompletedChapters(),legacyLimitBonuses=creditChapterMaterials();
 const legacyBlade=unlockBladeStudent();
 if(rosterMigrated||legacyChapterBonuses.length||legacyLimitBonuses.length||legacyBlade)save();
@@ -2930,7 +3005,7 @@ function makeRun(groups,online=false,stage=null){
       fireCd:Math.min(i,5)*0.15,dead:false,ammo:loadedMag,loadedMag,reloadCd:0,reloadTotal:0};
   });
   return{
-    allies,online,stage,won:false,reward:null,phase:1,need:stage?.waves[0]??12,kills:0,total:0,coins:0,t:0,
+    allies,online,stage,won:false,reward:null,breachCount:0,phase:1,need:stage?.waves[0]??12,kills:0,total:0,coins:0,t:0,
     enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],spawnCd:0,spawned:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
     controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
     autoMove:Array(COOP_SLOTS).fill(false),autoSkill:Array(COOP_SLOTS).fill(false),
@@ -2997,6 +3072,7 @@ function showResult(){
     (q.awards.length?`（フェーズ${q.awards.join('・')}）`:'')+(q.expired?'\n獲得済みの報酬は保存されています。次回は新しい月の挑戦になります。':''):'';
   $('missionOutro').textContent=run.won?(run.stage?.clear||''):'';
   const loot=run.reward;
+  renderCampaignReport(run.stage,run.won?loot:null);
   $('overChapterBonus').textContent=[...(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)}`),...(loot?.materialBonuses||[]).map(b=>`${b.name}：推薦生の凸素材 ＋${b.amount}`)].join('\n');
   $('overTeacher').textContent=loot&&!loot.training?`先生経験値 ＋${loot.teacherXP}`+
     (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
@@ -3420,7 +3496,7 @@ function update(dt){
     for(const a of alive)damageUnit(a,5,e.element);
     if(!R.stage)return false;
     // 有限フェーズで突破した敵も倒せるようにし、突破ダメージは一度だけ。
-    e.breached=true;e.y=WALL()-18;
+    e.breached=true;R.breachCount++;e.y=WALL()-18;
     pop(e.x,e.y-20,'防衛線突破','#ff8080');
     return true;
   });
@@ -4030,6 +4106,7 @@ Object.assign(N,{
     const data={
       t:'snap',id:this.gameId,seq:++this.tick,phase:R.phase,need:R.need,kills:R.kills,total:R.total,coins:R.coins,
       campaignWaveRules:R.stage?1:undefined,
+      campaignReport:R.reward?.rating?[R.reward.rating.seconds,R.reward.rating.down,R.reward.rating.breaches]:undefined,
       over:R.over,won:R.won===true,paused:R.paused,cardOwner:R.cardOwner,cardIds:R.cardIds,magMul:R.st.magMul,rangeAdd:R.st.rangeAdd,
       allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10),a.promoted===true]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged,e.element??null]),
@@ -4091,7 +4168,8 @@ Object.assign(N,{
       s.enemies[s.bossIndex][0]==='tank'&&s.enemies[s.bossIndex][7]===(configuredBoss.element??null)?s.bossIndex:-1;
     const won=s.over===true&&s.won===true&&(q?q.cleared===CHALLENGE_PHASES.length&&!q.expired:
       !!stage&&s.phase===waves.length&&s.kills>=waves.at(-1));
-    if(won&&stage&&!this.missionAward)this.missionAward=creditStageWin(stage);
+    const report=won&&row(s.campaignReport,3)?campaignRating(stage,s.campaignReport[0],s.campaignReport[1],s.campaignReport[2]):null;
+    if(won&&stage&&!this.missionAward)this.missionAward=creditStageWin(stage,report);
     run={online:true,stage,won,reward:this.missionAward,phase:s.phase,need:s.need,kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
       cardOwner:s.cardOwner,cardIds:arr(s.cardIds,3,i=>Number.isInteger(i)&&CARDS[i])?s.cardIds:[],
       st:{magMul:s.magMul,rangeAdd:Math.max(0,s.rangeAdd)},
