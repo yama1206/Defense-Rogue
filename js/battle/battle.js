@@ -98,14 +98,15 @@ function applyControl(owner,m){
     if(a)triggerSkill(run,a,run.autoMove[owner]?null:run.lastPoint[owner]);
   }
 }
-function bulletAt(R,a,x,y,{target=null,damage,range,angle=0,pierce=false,skill=false,radius=3}){
+let shotStyleTag=null;   // 追加武器を撃つ間だけ、その武器IDを入れる（弾の見た目に使う）
+function bulletAt(R,a,x,y,{target=null,damage,range,angle=0,pierce=false,skill=false,radius=3,blast=false}){
   const main=Math.atan2(y-(a.y-15),x-a.x),theta=main+angle,speed=700;
   a.gunAngle=main;a.flash=.145;
   if(!skill)soundEvent(R,a.c.wpn,a.owner);
   const off=gunOffset(main),reach=(GUN_ART[a.c.wpn]??GUN_ART.HG).length;
   const sx=a.x+off.x+Math.cos(theta)*reach,sy=a.y+off.y+Math.sin(theta)*reach;
   R.bullets.push({x:sx,y:sy,vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,target,hit:new Set(),
-    life:target?Math.min(3,range/500+.25):range/speed,dmg:damage,element:a.c.element,owner:a,pierce,skill,radius});
+    life:target?Math.min(3,range/500+.25):range/speed,dmg:damage,element:a.c.element,owner:a,pierce,skill,radius,blast,style:shotStyleTag??a.c.wpn});
 }
 function triggerSkill(R,a,point){
   const skill=a.c.active,{kind,p1,p2}=skill;
@@ -214,6 +215,17 @@ function tickBlastImpacts(R,dt){
     if((R.blastImpacts[i].life-=dt)<=1e-6)R.blastImpacts.splice(i,1);
   }
 }
+// 爆発（ロケット）：着弾点の周りの敵にダメージ。当たった敵は弾が処理するので除く。
+const ROCKET_BLAST_RADIUS=58;
+function blastAt(R,b,center){
+  R.blastImpacts??=[];
+  R.blastImpacts.push({x:center.x,y:center.y,element:b.element,tier:1,life:BLAST_FX_TIME});
+  for(const e of R.enemies){
+    if(e===center||e.hp<=0||Math.hypot(e.x-center.x,e.y-center.y)>ROCKET_BLAST_RADIUS+(e.r||0))continue;
+    const used=damageEnemy(e,b.dmg*.6,b.element);
+    if(used)pop(e.x,e.y-e.r,String(Math.ceil(used)),'#ffd08a');
+  }
+}
 function advancePlayerBullets(R,dt){
   const alive=new Set(R.enemies.filter(e=>e.hp>0));
   R.bullets=R.bullets.filter(b=>{
@@ -233,6 +245,7 @@ function advancePlayerBullets(R,dt){
       if(e.hp<=0)continue;b.hit.add(e);
       const mult=elementMultiplier(b.element,e.element),used=damageEnemy(e,b.dmg,b.element);
       if(used){pop(e.x,e.y-e.r,String(Math.ceil(used))+hitMultiplierText(mult),mult>1?'#ffe19b':mult<1?'#a4c4e2':'#fff');soundEvent(R,'hit',b.owner?.owner??-1);}
+      if(b.blast)blastAt(R,b,e);
       if(!b.pierce)return false;
     }
     b.x+=dx;b.y+=dy;
@@ -329,7 +342,8 @@ function stopAtCover(R,enemy,nextY,dt){
 const EXTRA_WEAPONS={
   DAGGER:{interval:1.4,dmg:8,fire:(R,a,t,d)=>{for(const g of [-.18,0,.18])bulletAt(R,a,t.x,t.y,{damage:d,range:500,angle:g,skill:true});}},
   SG:{interval:1.1,dmg:5,fire:(R,a,t,d)=>{for(const g of [-.14,-.07,0,.07,.14])bulletAt(R,a,t.x,t.y,{damage:d,range:230,angle:g,skill:true});}},
-  MISSILE:{interval:1.8,dmg:14,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{target:t,damage:d,range:420,skill:true});}},
+  // ロケットランチャー：追尾しない。狙った場所へ撃ち、着弾点の周りに爆発ダメージ。撃つ間隔は長い
+  MISSILE:{interval:3.2,dmg:14,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:420,skill:true,blast:true});}},
   // 基本武器を追加武器として持つ場合（味方全員が撃つ）
   HG:{interval:1/WEAPONS.HG.rate,dmg:WEAPONS.HG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.HG.range,skill:true});}},
   SMG:{interval:1/WEAPONS.SMG.rate,dmg:WEAPONS.SMG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SMG.range,skill:true});}},
@@ -371,7 +385,8 @@ function tickExtraWeapons(R,dt){
       const dmg=w.dmg*stOf(R,slot).dmgMul*(1+.35*(lv-1));
       for(const ally of R.allies){
         if(ally.owner!==slot||ally.hp<=0||ally.dead)continue;
-        w.fire(R,ally,nearest(targets,ally.x,ally.y),dmg);
+        shotStyleTag=id;
+        try{w.fire(R,ally,nearest(targets,ally.x,ally.y),dmg);}finally{shotStyleTag=null;}
       }
     }
   }

@@ -1,4 +1,40 @@
 // ---- 描画 ----
+// 味方の弾。武器ごとに形と尾を変える（見た目だけで、当たり判定は変えない）。
+function drawPlayerShot(b){
+  const color=shotColor(b.element,'#fff3b0');
+  const ang=Number.isFinite(b.vx)&&Number.isFinite(b.vy)?Math.atan2(b.vy,b.vx):(b.angle??0);
+  const cs=Math.cos(ang),sn=Math.sin(ang);
+  const trail=(len,width,alpha,col)=>{
+    ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=col;ctx.lineWidth=width;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(b.x-cs*len,b.y-sn*len);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+  };
+  const dot=(r,col,alpha=1)=>{ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=col;ctx.beginPath();ctx.arc(b.x,b.y,r,0,Math.PI*2);ctx.fill();ctx.restore();};
+  ctx.save();
+  switch(b.style){
+    case 'SMG': // 細くて速い火線
+      trail(10,1.5,.85,color);dot(2,'#fffdf0');break;
+    case 'AR': // 中くらいの弾に、長めの尾
+      trail(18,3,.5,color);dot(3.8,color);dot(1.5,'#fff7e6');break;
+    case 'SR': // 細く長い貫通レーザー
+      trail(54,1.8,.3,color);trail(26,3.4,.6,color);dot(3.2,'#ffffff');break;
+    case 'SG': // 散弾の粒（小さく、尾は短め）
+      trail(5,1.6,.55,color);dot(2.4,color);break;
+    case 'DAGGER': // 投げナイフ（刃の形）
+      ctx.translate(b.x,b.y);ctx.rotate(ang);
+      ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-6,-3.4);ctx.lineTo(-3.5,0);ctx.lineTo(-6,3.4);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#fffdf0';ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-3,-1.1);ctx.lineTo(-2,0);ctx.lineTo(-3,1.1);ctx.closePath();ctx.fill();
+      break;
+    case 'MISSILE': // 小型ミサイル（胴体と炎）
+      ctx.translate(b.x,b.y);ctx.rotate(ang);
+      ctx.globalAlpha=.85;ctx.fillStyle='#ffb347';ctx.beginPath();ctx.ellipse(-10,0,5,2.6,0,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;ctx.fillStyle='#e6edf5';ctx.fillRect(-6,-2.6,11,5.2);
+      ctx.fillStyle='#ff6b64';ctx.beginPath();ctx.moveTo(5,-2.6);ctx.lineTo(9,0);ctx.lineTo(5,2.6);ctx.closePath();ctx.fill();
+      break;
+    default: // HG・ダガー以外の基本弾：従来どおり
+      trail(13,2.5,.72,color);dot(3.6,color);dot(1.25,'#fffdf0');
+  }
+  ctx.restore();
+}
 function drawElementRing(x,y,rx,ry,element,width=2){
   const oldWidth=ctx.lineWidth;
   ctx.lineWidth=width;ctx.strokeStyle=shotColor(element,'#e2e9f2');
@@ -106,17 +142,7 @@ function draw(){
   }
 
   // 弾
-  for(const b of run.bullets){
-    ctx.fillStyle=shotColor(b.element,'#fff3b0');
-    const angle=b.angle??(Number.isFinite(b.vx)&&Number.isFinite(b.vy)?Math.atan2(b.vy,b.vx):null);
-    if(angle!==null){
-      ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2.5;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(b.x-Math.cos(angle)*13,b.y-Math.sin(angle)*13);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
-    }
-    ctx.beginPath();ctx.arc(b.x,b.y,3.6,0,Math.PI*2);ctx.fill();
-    // 敵弾とは違い、味方の弾には白い芯を付ける。
-    ctx.fillStyle='#fffdf0';ctx.beginPath();ctx.arc(b.x,b.y,1.25,0,Math.PI*2);ctx.fill();
-  }
+  for(const b of run.bullets)drawPlayerShot(b);
 
   for(const b of run.enemyShots){ctx.fillStyle=shotColor(b.element,'#fb735e');ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();}
   run.aim.forEach((f,i)=>{if(f){ctx.strokeStyle=PLAYER_COLORS[i];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(f.x,f.y,8,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}});
