@@ -839,7 +839,8 @@ canvas{touch-action:none}
 .pick-list .chip.pick-rar-SR{background:linear-gradient(180deg,#532c6e,#261434);border-color:#e88cff}
 .pick-list .chip.pick-rar-R{background:linear-gradient(180deg,#24506e,#132638);border-color:#9fd8ff}
 .home-party-actions{display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:flex-start}
-.home-party-actions .note{font-size:11px;display:flex;gap:6px;align-items:center}
+.home-party-actions .skip-sortie{display:flex;align-items:center;gap:8px;margin:0;max-width:none;font-size:13px;line-height:1.4;color:#b9c6e3;cursor:pointer}
+.home-party-actions .skip-sortie input{width:18px;height:18px;min-width:18px;margin:0;padding:0;flex:none;border:0;border-radius:4px;background:none;accent-color:#b4d8ff}
 
 /* 装備 */
 .gear-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12)}

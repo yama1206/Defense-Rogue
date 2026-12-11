@@ -6,7 +6,7 @@
 <title>迎撃学園</title>
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.67">
+<link rel="stylesheet" href="css/style.css?v=0.7.68">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -28,7 +28,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.67</span>
+  <span class="title-version">v0.7.68</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -129,7 +129,7 @@
           <p id="homePartyNames"></p>
           <div class="home-party-actions">
             <button id="homePartyChange" class="chip" type="button">出撃キャラを変える</button>
-            <label class="note"><input id="skipSortiePick" type="checkbox"> 出撃時のキャラ選択を省略する</label>
+            <label class="skip-sortie"><input id="skipSortiePick" type="checkbox"><span>出撃時のキャラ選択を省略する</span></label>
           </div>
         </section>
       </aside>
@@ -208,7 +208,7 @@
       <label>並び順 <select id="pickSort"><option value="rarity">レア度の高い順</option><option value="level">Lvの高い順</option><option value="name">名前順</option></select></label>
       <label>レア度 <select id="pickRar"><option value="">すべて</option><option value="SSR">SSR</option><option value="SR">SR</option><option value="R">R</option></select></label>
       <label>属性 <select id="pickEl"><option value="">すべて</option><option value="fire">火</option><option value="water">水</option><option value="wood">木</option></select></label>
-      <label>武器 <select id="pickWpn"><option value="">すべて</option><option value="HG">ハンドガン</option><option value="SMG">SMG</option><option value="AR">AR</option><option value="SR">SR</option><option value="BLADE">近接</option></select></label>
+      <label>武器 <select id="pickWpn"><option value="">すべて</option><option value="HG">ハンドガン</option><option value="SMG">SMG</option><option value="AR">AR</option><option value="SR">SR</option><option value="MAGIC">魔法</option><option value="BLADE">近接</option></select></label>
     </div>
     <p id="pickCount" class="note" aria-live="polite"></p>
     <div id="pickList" class="pick-list"></div>
@@ -642,24 +642,24 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/version.js?v=0.7.67"></script>
-<script src="js/boot.js?v=0.7.67"></script>
-<script src="js/core/random.js?v=0.7.67"></script>
-<script src="js/data/monsters.js?v=0.7.67"></script>
-<script src="js/data/weapons.js?v=0.7.67"></script>
-<script src="js/data/phase-cards.js?v=0.7.67"></script>
-<script src="js/core/save.js?v=0.7.67"></script>
-<script src="js/core/equipment.js?v=0.7.67"></script>
-<script src="js/core/gear-raid.js?v=0.7.67"></script>
-<script src="js/data/chapters.js?v=0.7.67"></script>
-<script src="js/ui/menu.js?v=0.7.67"></script>
-<script src="js/core/run.js?v=0.7.67"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.67"></script>
-  <script src="js/audio/audio.js?v=0.7.67"></script>
-<script src="js/ai-assist.js?v=0.7.67"></script>
-<script src="js/battle/battle.js?v=0.7.67"></script>
-<script src="js/render.js?v=0.7.67"></script>
-<script src="js/coop/netplay.js?v=0.7.67"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.67"></script>
+<script src="js/version.js?v=0.7.68"></script>
+<script src="js/boot.js?v=0.7.68"></script>
+<script src="js/core/random.js?v=0.7.68"></script>
+<script src="js/data/monsters.js?v=0.7.68"></script>
+<script src="js/data/weapons.js?v=0.7.68"></script>
+<script src="js/data/phase-cards.js?v=0.7.68"></script>
+<script src="js/core/save.js?v=0.7.68"></script>
+<script src="js/core/equipment.js?v=0.7.68"></script>
+<script src="js/core/gear-raid.js?v=0.7.68"></script>
+<script src="js/data/chapters.js?v=0.7.68"></script>
+<script src="js/ui/menu.js?v=0.7.68"></script>
+<script src="js/core/run.js?v=0.7.68"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.68"></script>
+  <script src="js/audio/audio.js?v=0.7.68"></script>
+<script src="js/ai-assist.js?v=0.7.68"></script>
+<script src="js/battle/battle.js?v=0.7.68"></script>
+<script src="js/render.js?v=0.7.68"></script>
+<script src="js/coop/netplay.js?v=0.7.68"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.68"></script>
 </body>
 </html>
