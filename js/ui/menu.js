@@ -261,7 +261,7 @@ const LIMITED_BANNERS=[
   {id:'scarlet-escort',character:'橘つばさ',title:'紅の護衛',rate:2.5,srPickupShare:.75,
    srPickup:[{name:'栗原こむぎ',role:'遮蔽物を修復'},{name:'春野まひる',role:'味方のHPを回復'}],
    from:Date.parse('2026-12-10T00:00:00+09:00'),until:Date.parse('2026-12-25T00:00:00+09:00')},
-  {id:'frost-study',character:'雪城フブキ',title:'氷結の授業',rate:2.5,srPickupShare:0,srPickup:[],
+  {id:'frost-study',character:'雪城ふぶき',title:'氷結の授業',rate:2.5,srPickupShare:0,srPickup:[],
    from:Date.parse('2026-12-11T00:00:00+09:00'),until:Date.parse('2027-01-09T00:00:00+09:00')}
 ];
 const JST_DATE=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric'});

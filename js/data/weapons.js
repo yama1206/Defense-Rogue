@@ -76,7 +76,7 @@ const CHARS=[
  ['月城れい','SSR','BLADE',29,'rei','月影の一閃','bladeMoon',126,44,'研ぎ澄ます刃','dmg',1.10,'前方の広い範囲を斬り、命中した敵が5秒間受けるダメージを30％増やす'],
  ['風間さやか','SR','BLADE',28,'sayaka','木の葉返し','bladeRing',90,34,'受け流し','guard',0.80,'周囲の敵を一閃し、自分の周りの敵弾を打ち消す'],
  ['橘つばさ','SSR','AR',24,'tsubasa','護衛号令','nearGuard',5,.60,'護衛の歩幅','speed',1.10,'5秒間、自分と周囲155pxの味方の被ダメージ40％軽減',true],
- ['雪城フブキ','SSR','MAGIC',20,'braid','氷結界','slow',112,5,'凍てつく視線','range',1.15,'狙った地点の周囲にいる敵を5秒減速。射程がやや伸びる',true]
+ ['雪城ふぶき','SSR','MAGIC',20,'braid','氷結界','slow',112,5,'凍てつく視線','range',1.15,'狙った地点の周囲にいる敵を5秒減速。射程がやや伸びる',true]
 ].map(([name,rar,wpn,hp,skin,skill,kind,p1,p2,passive,stat,mul,desc,limited=false])=>({
   name,rar,wpn,hp,skin,limited,element:STUDENT_ELEMENTS[skin],active:{name:skill,kind,p1,p2,desc},
   passive:{name:passive,stat,mul}
@@ -86,7 +86,7 @@ const charOf=n=>CHARS.find(x=>x.name===n);
 const weaponOf=c=>WEAPONS[c.wpn];
 
 // yama1206/mobmagire の学園少女ガチャ。通常ポーズの透過PNGを同梱し、ソロ用の外部読み込みは不要。
-const SCHOOL_SKINS={"braid":{"label":"雪城フブキ","src":"assets/images/fubuki-poses/down.webp"},"shizuku":{"label":"水瀬しずく","src":"assets/images/school-skins/shizuku-src.webp"},"luna":{"label":"白銀ルナ","src":"assets/images/school-skins/luna-src.webp"},"hinata":{"label":"朝日ひなた","src":"assets/images/school-skins/hinata-src.webp"},"yukari":{"label":"藤宮ゆかり","src":"assets/images/school-skins/yukari-src.webp"},"kanade":{"label":"黒瀬カナデ","src":"assets/images/school-skins/kanade-src.webp"},"komugi":{"label":"栗原こむぎ","src":"assets/images/school-skins/komugi-src.webp"},"aoi":{"label":"紺野アオイ","src":"assets/images/school-skins/aoi-src.webp"},"midori":{"label":"若葉みどり","src":"assets/images/school-skins/midori-src.webp"},"yume":{"label":"桃瀬ゆめ","src":"assets/images/school-skins/yume-src.webp"},"koharu":{"label":"雪村こはる","src":"assets/images/school-skins/koharu-src.webp"},"mahiru":{"label":"春野まひる","src":"assets/images/school-skins/mahiru-src.webp"},"iroha":{"label":"灰原いろは","src":"assets/images/school-skins/iroha-src.webp"}};
+const SCHOOL_SKINS={"braid":{"label":"雪城ふぶき","src":"assets/images/fubuki-poses/down.webp"},"shizuku":{"label":"水瀬しずく","src":"assets/images/school-skins/shizuku-src.webp"},"luna":{"label":"白銀ルナ","src":"assets/images/school-skins/luna-src.webp"},"hinata":{"label":"朝日ひなた","src":"assets/images/school-skins/hinata-src.webp"},"yukari":{"label":"藤宮ゆかり","src":"assets/images/school-skins/yukari-src.webp"},"kanade":{"label":"黒瀬カナデ","src":"assets/images/school-skins/kanade-src.webp"},"komugi":{"label":"栗原こむぎ","src":"assets/images/school-skins/komugi-src.webp"},"aoi":{"label":"紺野アオイ","src":"assets/images/school-skins/aoi-src.webp"},"midori":{"label":"若葉みどり","src":"assets/images/school-skins/midori-src.webp"},"yume":{"label":"桃瀬ゆめ","src":"assets/images/school-skins/yume-src.webp"},"koharu":{"label":"雪村こはる","src":"assets/images/school-skins/koharu-src.webp"},"mahiru":{"label":"春野まひる","src":"assets/images/school-skins/mahiru-src.webp"},"iroha":{"label":"灰原いろは","src":"assets/images/school-skins/iroha-src.webp"}};
 SCHOOL_SKINS.tsubasa={"label": "橘つばさ", "src": "assets/images/school-skins-tsubasa/src.webp"};
 const MELEE_ART={
   sayaka:{label:BLADE_STUDENT,src:'assets/images/melee-art/sayaka-src.webp',portrait:'assets/images/melee-art/sayaka-portrait.webp'},
