@@ -41,7 +41,7 @@ function sendControl(kind,extra={}){
   else applyControl(0,{kind,...extra});
 }
 function fightUI(on){
-  $('battleControls').hidden=!on;$('audioBtn').hidden=!on;$('battleAuto').hidden=!on;
+  $('battleControls').hidden=!on;$('audioBtn').hidden=true;$('battleAuto').hidden=!on;
   if(on)renderBattleAuto();
   if(!on){clearBattleTouch();openSoundPanel(false);$('upgradeStrip').replaceChildren();}
 }

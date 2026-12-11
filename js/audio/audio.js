@@ -444,6 +444,11 @@ function weaponTileOf(id){
   const b=WEAPONS[id];
   return b?{t:b.short,c:b.color}:{t:id,c:'#8ddcff'};
 }
+// 初期武器（キャラの武器）の所持者は、その味方の持ち主の分だけ
+function baseWeaponsOf(R,slot){
+  return [...new Set((R.allies??[]).filter(a=>a.owner===slot&&a.c?.wpn).map(a=>a.c.wpn))];
+}
+function iconKeyOfWeapon(id){return id==='MAGIC'?'MISSILE':id;}
 function strapTile(inner,title,color,count=null,cls=''){
   const el=document.createElement('span');
   el.className='wtile'+(cls?' '+cls:'');el.style.setProperty('--u',color);el.title=title;
@@ -456,6 +461,11 @@ function renderUpgradeStrip(){
   if(!run){$('upgradeStrip').replaceChildren();return;}
   const tiles=[strapTile(`<span>Lv${run.level}</span>`,`レベル ${run.level}｜経験値 ${run.xp}/${xpNeed(run.level)}`,'#e8eef9',null,'lv')];
   // 武器も強化カードと同じアイコンで、×の数で出す（文字のタイルは出さない）
+  // 最初から持っている武器（キャラ固有の武器）も先頭に出す
+  for(const id of baseWeaponsOf(run,meSlot)){
+    const w=weaponTileOf(id);
+    tiles.push(strapTile(upgradeIconSvg(iconKeyOfWeapon(id)),`${w.t}｜初期装備`,w.c,null,'base'));
+  }
   const cc=charCardOf(run,meSlot),lvUp=charLvOf(run,meSlot)-1;
   if(cc&&lvUp>0)tiles.push(strapTile(upgradeIconSvg('star'),`${cc.t}｜Lv${lvUp}`,'#ffd36b',lvUp,'char'));
   for(const [id,lv] of Object.entries(run.cardLevelsBy?.[meSlot]??{})){
@@ -478,10 +488,18 @@ function renderBattleMenu(){
   const R=run,meSlot=N.role==='guest'?N.slot:0,body=$('battleMenuBody');
   if(!R){body.replaceChildren();return;}
   const out=[menuHead('レベル'),menuRow('プレイヤーLv',`Lv.${R.level}｜経験値 ${R.xp}/${xpNeed(R.level)}`,'#e8eef9')];
+  const bases=baseWeaponsOf(R,meSlot);
   const weapons=Object.entries(R.weaponLevels?.[meSlot]??{}).filter(([,lv])=>lv>0);
   out.push(menuHead('武器'));
-  if(!weapons.length)out.push(menuRow('まだありません','',''));
-  for(const [id,lv] of weapons){const w=weaponTileOf(id);out.push(menuRow(w.t,`Lv${lv}`,w.c));}
+  if(!bases.length&&!weapons.length)out.push(menuRow('まだありません','',''));
+  for(const id of bases){
+    const w=weaponTileOf(id),lv=R.weaponLevels?.[meSlot]?.[id]??0;
+    out.push(menuRow(w.t,lv>0?`初期装備＋Lv${lv}`:'初期装備',w.c));
+  }
+  for(const [id,lv] of weapons){
+    if(bases.includes(id))continue;
+    const w=weaponTileOf(id);out.push(menuRow(w.t,`Lv${lv}`,w.c));
+  }
   const cc=charCardOf(R,meSlot),lvUp=charLvOf(R,meSlot)-1;
   out.push(menuHead('キャラ固有'));
   out.push(cc&&lvUp>0?menuRow(cc.t,`Lv${lvUp}`,'#ffd36b'):menuRow('まだ強化していません','',''));
@@ -489,6 +507,19 @@ function renderBattleMenu(){
   out.push(menuHead('強化'));
   if(!cards.length)out.push(menuRow('まだありません','',''));
   for(const [id,lv] of cards.sort((a,b)=>b[1]-a[1]))out.push(menuRow(CARDS[id].t,`Lv${lv}`,'#bfe6ff'));
+  // 操作：音量と撤退は戦闘メニューの中から行う
+  out.push(menuHead('操作'));
+  const sound=document.createElement('button');
+  sound.type='button';sound.className='chip bm-action';sound.textContent='音量';
+  sound.onclick=()=>{toggleBattleMenu(false);openSoundPanel(true);};
+  out.push(sound);
+  const retreat=$('campRetreat');
+  if(!retreat.hidden&&!R.online){
+    const quit=document.createElement('button');
+    quit.type='button';quit.className='chip bm-action';quit.textContent=retreat.textContent;
+    quit.onclick=()=>{toggleBattleMenu(false);retreat.click();};
+    out.push(quit);
+  }
   body.replaceChildren(...out);
 }
 function toggleBattleMenu(open=!battleMenuOpen){

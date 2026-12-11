@@ -130,6 +130,9 @@ canvas{touch-action:none}
 #netMissionSelect{max-width:100%;font:inherit;color:#eef3ff;background:#182847;border:1px solid #4b6cb7;border-radius:6px;padding:8px}
 #campRetreat,#netExit{z-index:4}
 #campRetreat{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 44px)}
+/* 撤退は戦闘メニューの中から押す（ボタン自体は画面に出さない） */
+#campRetreat{display:none !important}
+.battle-menu .bm-action{display:block;width:100%;margin:6px 0}
 #radioLine:not(:empty){padding:6px 12px;background:#1b2b52;border-radius:8px}
 #cardOv,#overOv{justify-content:safe center;touch-action:pan-y}
 #saveResetOv{z-index:7;justify-content:safe center;touch-action:pan-y}
