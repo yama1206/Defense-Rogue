@@ -59,13 +59,13 @@ const MONSTERS=[
   {id:38,name:'浮綿草',tier:'一般',group:'植物',move:'浮遊',attack:'種子爆弾',base:'normal',behavior:'barrage',art:'assets/monsters/38-urawatasou.webp'},
   {id:39,name:'粘液獣',tier:'上級',group:'異形',move:'変形移動',attack:'分裂・合体',base:'normal',behavior:'armor',art:'assets/monsters/39-nenekijuu.webp'},
   {id:40,name:'一眼巨人',tier:'大ボス',group:'魔物',move:'二足歩行',attack:'眼からの光線',base:'tank',behavior:'fan',art:'assets/monsters/40-ichigankyojin.webp'},
-  {id:41,name:'骨翼鳥',tier:'中ボス',group:'魔物',move:'飛行',attack:'骨の羽根を飛ばす',base:'fast',behavior:'homing',art:'assets/monsters/41-kotsuyokuchou.webp'},
-  {id:42,name:'浮眼魔',tier:'上級',group:'魔物',move:'浮遊',attack:'追尾光線',base:'normal',behavior:'homing',art:'assets/monsters/42-fugenma.webp'},
+  {id:41,name:'骨翼鳥',tier:'中ボス',group:'魔物',move:'飛行',attack:'骨の羽根を飛ばす',base:'fast',behavior:'homing',ranged:true,art:'assets/monsters/41-kotsuyokuchou.webp'},
+  {id:42,name:'浮眼魔',tier:'上級',group:'魔物',move:'浮遊',attack:'追尾光線',base:'normal',behavior:'homing',ranged:true,art:'assets/monsters/42-fugenma.webp'},
   {id:43,name:'大口地虫',tier:'上級',group:'魔物',move:'地中移動',attack:'地中からの奇襲',base:'tank',behavior:'charge',art:'assets/monsters/43-ookuchijimushi.webp'},
   {id:44,name:'首無騎士',tier:'大ボス',group:'魔物',move:'二足歩行',attack:'大剣による連続斬撃',base:'tank',behavior:'barrage',art:'assets/monsters/44-kubinashikishi.webp'},
   {id:45,name:'岩石巨兵',tier:'中ボス',group:'精霊・鉱物',move:'二足歩行',attack:'重量級の打撃',base:'tank',behavior:'armor',art:'assets/monsters/45-ganseki-kyohei.webp'},
-  {id:46,name:'結晶獣',tier:'一般',group:'精霊・鉱物',move:'浮遊',attack:'結晶弾',base:'normal',behavior:'barrage',art:'assets/monsters/46-kesshoujuu.webp'},
-  {id:47,name:'焔魂',tier:'上級',group:'精霊',move:'浮遊',attack:'火球・炎上',base:'fast',behavior:'homing',art:'assets/monsters/47-honogatamashii.webp'},
+  {id:46,name:'結晶獣',tier:'一般',group:'精霊・鉱物',move:'浮遊',attack:'結晶弾',base:'normal',behavior:'barrage',ranged:true,art:'assets/monsters/46-kesshoujuu.webp'},
+  {id:47,name:'焔魂',tier:'上級',group:'精霊',move:'浮遊',attack:'火球・炎上',base:'fast',behavior:'homing',ranged:true,art:'assets/monsters/47-honogatamashii.webp'},
   {id:48,name:'旋風魔',tier:'上級',group:'精霊',move:'浮遊',attack:'吸引・風刃',base:'normal',behavior:'wave',art:'assets/monsters/48-senpuma.webp'},
   {id:49,name:'鏡面魔',tier:'中ボス',group:'精霊',move:'浮遊',attack:'攻撃反射',base:'normal',behavior:'armor',art:'assets/monsters/49-kyomenma.webp'},
   {id:50,name:'虚空門',tier:'大ボス',group:'精霊',move:'瞬間移動',attack:'瞬間移動・モンスター召喚',base:'tank',behavior:'fan',art:'assets/monsters/50-kokuukumon.webp'},
@@ -89,6 +89,8 @@ const MONSTER_QUESTS={
 
 const monsterArtOf=id=>MONSTERS[id-1].art;
 const monsterBehavior=id=>MONSTER_BEHAVIOR[MONSTERS[id-1]?.behavior]??null;
+// 遠距離（弾を撃つ）敵。ボスは別に弾を撃つ。
+const monsterIsRanged=id=>{const m=MONSTERS[id-1];return !!m&&(!!m.ranged||m.tier==='大ボス'||m.tier==='中ボス');};
 
 // 敵1体ごとに出すモンスター（1..50、0は「絵なし」）。
 // 場面（章・イベント・訓練・チャレンジ）の割り振りから、敵の型に合うものを選ぶ。

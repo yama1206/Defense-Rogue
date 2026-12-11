@@ -459,7 +459,15 @@ function update(dt){
     e.engaged=!!eng;
     e.atk-=dt;
     if(stopAtCover(R,e,nextY,dt))continue;
-    if(eng&&e.atk<=0){
+    // 弾を撃つのは遠距離の敵（一部）だけ。それ以外の敵は、ぶつかった味方に直接ダメージを与える。
+    const ranged=monsterIsRanged(e.mon);
+    const holding=!ranged&&!!eng&&Math.hypot(eng.x-e.x,eng.y-e.y)<=e.r+12;
+    if(holding&&e.atk<=0){
+      e.atk=e.iv;
+      damageUnit(eng,e.dmg,e.element);
+      soundEvent(R,'hit');
+    }
+    if(ranged&&eng&&e.atk<=0){
       e.atk=e.iv;
       const dx=eng.x-e.x,dy=eng.y-5-e.y,len=Math.hypot(dx,dy)||1,base=Math.atan2(dy,dx);
       if(beh?.dash)e.dash=.7;
@@ -470,9 +478,9 @@ function update(dt){
       }
       soundEvent(R,'enemy');
     }
-    // 射撃時だけ歩みを緩め、壁を越えてゆっくりと迫る。
+    // 射撃時だけ歩みを緩め、壁を越えてゆっくりと迫る。ぶつかっている間はその場に留まる。
     if(e.breached)e.y=WALL()-18;
-    else e.y=nextY;
+    else if(!holding)e.y=nextY;
   }
   R.enemies=R.enemies.filter(e=>{
     if(e.boss||e.y<WALL()||e.hp<=0)return true;
