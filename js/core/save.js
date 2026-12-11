@@ -26,7 +26,7 @@ function rarityStat(c,level,key,promoted=false){
   const rank=validLimit(level);
   return rank===LIMIT_MAX?cap:current+(cap-current)*rank/LIMIT_MAX;
 }
-const STUDENT_LEVEL_MAX=30,STAMINA_MAX=100,STAMINA_INTERVAL=8*60*1000;
+const STUDENT_LEVEL_MAX=30,STAMINA_MAX=100,STAMINA_OVER_ADD=400,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=8*60*1000,STAMINA_OVER_INTERVAL=16*60*1000;
 const studentLevelOf=n=>Number.isSafeInteger(n)&&n>=1?Math.min(STUDENT_LEVEL_MAX,n):1;
 const studentGrowth=n=>1+(studentLevelOf(n)-1)*.01;
 const levelXP=lv=>32+(lv-1)*6;
@@ -40,15 +40,25 @@ function loadStudentLevels(raw,ids){
   return out;
 }
 function readStamina(raw,now=Date.now()){
-  return {amount:Number.isSafeInteger(raw?.amount)?Math.max(0,Math.min(STAMINA_MAX,raw.amount)):STAMINA_MAX,
+  return {amount:Number.isSafeInteger(raw?.amount)?Math.max(0,Math.min(STAMINA_CAP,raw.amount)):STAMINA_MAX,
     stamp:Number.isSafeInteger(raw?.stamp)&&raw.stamp>=0?raw.stamp:now};
 }
 let studentLevels=Object.create(null),studentXP=Object.create(null),trainingStamina=readStamina();
+// 100まではふつうの速さ（8分に1個）。100を超えた分は半分の速さ（16分に1個）で、上限500まで溜まる。
 function staminaStatus(now=Date.now(),source=trainingStamina){
-  const {amount,stamp}=source, recovered=Math.max(0,Math.floor((now-stamp)/STAMINA_INTERVAL));
-  const nextAmount=Math.min(STAMINA_MAX,amount+recovered);
-  const nextStamp=nextAmount===STAMINA_MAX?Math.max(stamp,now):stamp+recovered*STAMINA_INTERVAL;
-  return {amount:nextAmount,stamp:nextStamp,nextIn:nextAmount===STAMINA_MAX?0:Math.max(0,nextStamp+STAMINA_INTERVAL-now)};
+  let {amount,stamp}=source;
+  if(amount<STAMINA_MAX){
+    const fast=Math.min(STAMINA_MAX-amount,Math.max(0,Math.floor((now-stamp)/STAMINA_INTERVAL)));
+    amount+=fast;stamp+=fast*STAMINA_INTERVAL;
+  }
+  if(amount>=STAMINA_MAX&&amount<STAMINA_CAP){
+    const slow=Math.min(STAMINA_CAP-amount,Math.max(0,Math.floor((now-stamp)/STAMINA_OVER_INTERVAL)));
+    amount+=slow;stamp+=slow*STAMINA_OVER_INTERVAL;
+  }
+  const full=amount>=STAMINA_CAP;
+  if(full)stamp=Math.max(stamp,now);
+  const interval=amount<STAMINA_MAX?STAMINA_INTERVAL:STAMINA_OVER_INTERVAL;
+  return {amount,stamp,nextIn:full?0:Math.max(0,stamp+interval-now)};
 }
 function spendSortieStamina(stage){
   const cost=sortieCost(stage);

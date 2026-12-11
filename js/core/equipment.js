@@ -214,7 +214,7 @@ function cancelGearQuest(){
   const refunded=Date.now()-equipQuest.start<=GEAR_QUEST_REFUND_MS;
   if(refunded){
     const current=staminaStatus();
-    trainingStamina={amount:Math.min(STAMINA_MAX,current.amount+q.cost),stamp:current.stamp};
+    trainingStamina={amount:Math.min(STAMINA_CAP,current.amount+q.cost),stamp:current.stamp};
   }
   equipQuest=null;gearQuestMessage=refunded?'撤退しました。スタミナは戻りました。':'撤退しました。スタミナは戻りません。';
   save();renderGearQuest();

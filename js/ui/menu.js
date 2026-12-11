@@ -108,7 +108,7 @@ function raiseLimit(id){
 function renderStudentTraining(){
   renderGearQuest();
   const {amount,nextIn}=staminaStatus();
-  $('trainingStamina').textContent=`スタミナ ${amount} / ${STAMINA_MAX}`;
+  $('trainingStamina').textContent=`スタミナ ${amount} / ${STAMINA_CAP}`;
   $('trainingStaminaBar').value=amount;
   $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 8分で1回復';
   $('drillCost').textContent=`消費スタミナ ${DRILL_GROWTH.cost}`;
