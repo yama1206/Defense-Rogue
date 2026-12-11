@@ -3,11 +3,13 @@
 const WAVE_OFFSETS=[0,2,4,7,10,13,16,20,24,28];
 const wavePlan=(start,step=1)=>WAVE_OFFSETS.map(n=>start+Math.round(n*step));
 // 時間制：2分ごとにフェーズが進み、1回は5フェーズ（約10分）。
-const PHASE_SECONDS=120,RUN_PHASES=5,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=4,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
+const PHASE_SECONDS=120,RUN_PHASES=5,CAMPAIGN_PHASES=3,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=4,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
 const FREE_WAVES=wavePlan(12);
 const FREE_FIELD={pace:1.35,hp:1,fast:.25,tank:.15};
 const waveTotal=waves=>waves.reduce((sum,n)=>sum+n,0);
 const wavesFor=()=>Array(RUN_PHASES).fill(0);
+// キャンペーンの章は3フェーズ、イベント・訓練・挑戦・自由出撃は従来どおり
+const phaseCountOf=stage=>stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;
 function waveInterval(stage,phase,players=1){
   return Math.max(.52,(stage.pace*.74+.20-(phase-1)*.029)/(1+.12*(players-1)));
@@ -28,7 +30,7 @@ const CAMPAIGN=[
   {"id":"keeper","title":"風車守の小屋","place":"丘の中腹","waves":[12,15,17],"pace":1.13,"hp":1.34,"fast":0.35,"tank":0.2,"color":["#322d51","#4a3a48"],"intro":"丘の中腹で風車守を見つけ、予備の灯具を風車へ運ぶ。","first":[80],"repeat":[17],"clear":"予備の灯具を手に入れた。"},
   {"id":"ridge","title":"灯具を運ぶ尾根","place":"丘の尾根道","waves":[12,16],"pace":1.11,"hp":1.35,"fast":0.41,"tank":0.15,"color":["#37334f","#513d4a"],"intro":"風の強い尾根道を守り、予備の灯具を風車の修理班に届ける。","first":[86],"repeat":[18],"clear":"灯具を修理班に渡しました。取り付けを始めるそうです。"},
   {"id":"windmill","title":"丘にともる灯","place":"丘の風車","waves":[13,16,18],"pace":1.11,"hp":1.38,"fast":0.37,"tank":0.2,"color":["#302740","#503448"],"intro":"修理班が新しい灯具を取り付ける間、丘の風車を守る。","first":[95],"repeat":[20],"clear":"風車に灯りが戻り、帰り道が照らされた。"}
-].map(stage=>({...stage,waves:wavePlan(Math.round(stage.waves[0]*1.5))}));
+].map(stage=>({...stage,waves:wavePlan(Math.round(stage.waves[0]*1.5)).slice(0,CAMPAIGN_PHASES)}));
 const CAMPAIGN_CHAPTERS=[
   {id:'chapter-1',name:'第1章',title:'初めての現場実習',caption:'今日の授業は、教室の外で始まります。',alt:'夕暮れの実習地と学園の生徒たち',lastStage:'gate',enemyElementRate:0,boss:'rockTortoise'},
   {id:'chapter-2',name:'第2章',title:'水門の向こう',caption:'雨の運河。向こう岸では、帰りを待つ人がいる。',alt:'雨の運河町と水門、濡れた石畳に映る灯り',lastStage:'ferry',enemyElementRate:.08,boss:'canalCatfish',field:'rain',skins:{fast:'streamLizard',tank:'shellGuard'}},
@@ -638,7 +640,7 @@ function renderCampaign(){
   $('missionBrief').textContent=stage.intro;
   const [p]=stage.first,[rp]=stage.repeat;
   const joinReward=stage.id===CAMPAIGN[0].id&&!owned.includes(BLADE_STUDENT)?`\n初回加入：${BLADE_STUDENT}（近接）`:``;
-  $('missionReward').textContent=`${stage.place}｜全${RUN_PHASES}フェーズ（各2分）｜通常敵 ${waveTotal(stage.waves)}体\n出撃スタミナ ${CAMPAIGN_GROWTH.cost}｜参加キャラ経験値 ＋${CAMPAIGN_GROWTH.win}（敗北 ＋${CAMPAIGN_GROWTH.loss}）\nクリア：先生経験値 ＋${TEACHER_CLEAR_XP}｜学園ポイント ${p}（初回）／${rp}（再戦）\n初回クリア：${CAMPAIGN_CLEAR_COINS}コイン${joinReward}`;
+  $('missionReward').textContent=`${stage.place}｜全${phaseCountOf(stage)}フェーズ（各2分）｜通常敵 ${waveTotal(stage.waves)}体\n出撃スタミナ ${CAMPAIGN_GROWTH.cost}｜参加キャラ経験値 ＋${CAMPAIGN_GROWTH.win}（敗北 ＋${CAMPAIGN_GROWTH.loss}）\nクリア：先生経験値 ＋${TEACHER_CLEAR_XP}｜学園ポイント ${p}（初回）／${rp}（再戦）\n初回クリア：${CAMPAIGN_CLEAR_COINS}コイン${joinReward}`;
 }
 // Campaign dialogue is entirely local presentation, never a networking prerequisite.
 const STORY_ACTORS={

@@ -526,7 +526,7 @@ function update(dt){
   R.pops=R.pops.filter(p=>p.life>0);
   if(R.phaseT>=PHASE_SECONDS&&!R.paused&&!R.over){
     if(R.challenge)challengePhaseClear(R);
-    else if(R.stage&&R.phase>=RUN_PHASES){
+    else if(R.stage&&R.phase>=phaseCountOf(R.stage)){
       const boss=stageBoss(R.stage);
       if(!boss||R.bossDefeated)finishMission();
       else if(!R.bossStarted)beginChapterBoss(R,boss);

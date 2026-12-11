@@ -410,7 +410,7 @@ function renderUpgradeStrip(){
   lvChip.textContent=`Lv.${run?.level??1}｜経験値 ${run?.xp??0}/${xpNeed(run?.level??1)}`;
   $('upgradeStrip').replaceChildren(lvChip,...entries.map(([id,lv])=>{
     const chip=document.createElement('span');
-    chip.dataset.rarity=CARDS[id].rar;chip.style.setProperty('--lv',String(Math.min(lv,8)));
+    chip.style.setProperty('--lv',String(Math.min(lv,8)));
     chip.textContent=`${CARDS[id].t} ×${lv}`;return chip;
   }));
 }
@@ -455,8 +455,8 @@ function renderCards(){
   const phase=run.phase;
   for(const id of (run.cardIdsBy?.[me]??[])){
     const c=CARDS[id],b=document.createElement('button');
-    b.className='card';b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));b.dataset.rarity=c.rar;
-    b.setAttribute('aria-label',c.rar+' '+c.t+'。'+c.d);
+    b.className='card';b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
+    b.setAttribute('aria-label',c.t+'。'+c.d);
     const lv=run.upgradeLevels?.[id]??0;
     b.innerHTML=`<b>${c.t}</b><small>${c.d}</small><em>Lv.${lv} → ${lv+1}</em>`;
     b.onclick=()=>pickOption(id);
