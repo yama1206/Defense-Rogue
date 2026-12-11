@@ -24,7 +24,11 @@ function upgradeIconKey(c){
   return 'star';
 }
 // カードのアイコン（SVG文字列）と色
+// 武器の専用アイコン（画像）。ここにない武器は下の線画アイコンを使う。
+const WEAPON_ICON_FILES={HG:'hg',SMG:'smg',AR:'ar',SR:'sr',BLADE:'blade',MAGIC:'magic',MISSILE:'magic'};
 function upgradeIconSvg(key){
+  const file=WEAPON_ICON_FILES[key];
+  if(file)return `<img class="wicon" src="assets/images/weapon-icons/${file}.webp" alt="" draggable="false">`;
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${UPGRADE_ICON_PATHS[key]??UPGRADE_ICON_PATHS.star}"/></svg>`;
 }
 function upgradeIconColor(c){

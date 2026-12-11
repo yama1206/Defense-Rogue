@@ -72,6 +72,8 @@ canvas{touch-action:none}
 #upgradeStrip:empty{display:none}
 .wtile{position:relative;display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 4px;border-radius:8px;border:2px solid var(--u,#8ddcff);background:#101a2ce6;color:#fff;font:700 10px/1 system-ui,sans-serif;box-shadow:0 0 6px var(--u,#8ddcff66)}
 .wtile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.wicon{display:block;width:26px;height:26px;object-fit:contain;pointer-events:none;user-select:none}
+.wtile .wicon{width:26px;height:26px}
 .wtile em{position:absolute;right:-4px;bottom:-5px;font-style:normal;font-size:9px;background:#0b1120;border:1px solid var(--u,#8ddcff);border-radius:6px;padding:1px 3px}
 .wtile.lv{min-width:0;padding:0 7px;font-size:11px}
 .wtile.char{border-width:2px}
