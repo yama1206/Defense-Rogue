@@ -55,7 +55,6 @@ canvas{touch-action:none}
 #skillBtn{background:#8053a4;max-width:42vw}
 #skillBtn:disabled{opacity:.67}
 .upgrade-strip{display:flex;flex-wrap:wrap;gap:4px;padding:2px 4px;pointer-events:none}
-.upgrade-strip span{--u:#8ddcff;--lv:1;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#101a2cd9;color:#fff;border:1px solid var(--u);box-shadow:0 0 calc(var(--lv)*2px) var(--u)}
 .upgrade-strip span[data-rarity="SR"]{--u:#d6b0ff}
 .upgrade-strip span[data-rarity="SSR"]{--u:#ffe09a}
 #cards .card em{font-style:normal;font-size:12px;color:#ffe9a8;font-weight:700}
@@ -67,6 +66,23 @@ canvas{touch-action:none}
 #cards .card.char-card b{color:#fff3c9}
 .cu-tag{display:inline-block;font-size:10px;font-weight:700;color:#2a1d00;background:#ffd36b;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:middle}
 .cu-chip.char-chip{border-color:#ffd36b;color:#ffe9a8;background:linear-gradient(180deg,#4a3a12,#241d0b)}
+
+/* 戦闘中の左上アイコン（取った武器・固有・強化） */
+#upgradeStrip{position:fixed;left:max(8px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 123px);z-index:2;display:flex;flex-wrap:wrap;gap:4px;width:min(64vw,250px);pointer-events:none}
+#upgradeStrip:empty{display:none}
+.wtile{position:relative;display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 4px;border-radius:8px;border:2px solid var(--u,#8ddcff);background:#101a2ce6;color:#fff;font:700 10px/1 system-ui,sans-serif;box-shadow:0 0 6px var(--u,#8ddcff66)}
+.wtile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.wtile em{position:absolute;right:-4px;bottom:-5px;font-style:normal;font-size:9px;background:#0b1120;border:1px solid var(--u,#8ddcff);border-radius:6px;padding:1px 3px}
+.wtile.lv{min-width:0;padding:0 7px;font-size:11px}
+.wtile.char{border-width:2px}
+/* 戦闘メニュー */
+.battle-menu{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:12px;background:#05080fd9}
+.battle-menu[hidden]{display:none}
+.battle-menu-box{width:min(92vw,420px);max-height:86vh;overflow:auto;background:#182742;border:1px solid #637ba7;border-radius:12px;padding:12px;color:#fff;box-shadow:0 8px 24px #0008}
+.bm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.battle-menu h3{margin:10px 0 4px;font-size:12px;color:#b4d8ff}
+.bm-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff1f;font-size:13px}
+.bm-row small{margin-left:auto;color:#ffe9a8;font-weight:700}
 .cu-icon{flex:0 0 52px;height:52px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,color-mix(in srgb,var(--ic) 42%,#000),#0c1430);border:2px solid var(--ic);box-shadow:0 0 12px color-mix(in srgb,var(--ic) 45%,transparent)}
 .cu-icon svg,.cu-mini svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cu-mini svg{width:14px;height:14px;stroke-width:2.4}

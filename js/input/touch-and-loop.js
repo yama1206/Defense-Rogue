@@ -329,10 +329,12 @@ function setBattleSpeed(v){
   renderBattleSpeed();
 }
 $('speedBtn').onclick=()=>setBattleSpeed(battleSpeed%4+1);
+$('battleMenuBtn').onclick=()=>toggleBattleMenu();
+$('battleMenuClose').onclick=()=>toggleBattleMenu(false);
 renderBattleSpeed();
 function frame(now){
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
-  if(run&&!run.paused&&!run.over&&N.role!=='guest'){
+  if(run&&!run.paused&&!run.over&&N.role!=='guest'&&!battleMenuOpen){
     for(let i=0;i<battleSpeed&&!run.paused&&!run.over;i++)update(dt);
     updateHUD();
   }

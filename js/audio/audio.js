@@ -437,20 +437,68 @@ function dropCardSlot(slot){
   else{renderCards();N.snapshot();}
 }
 // 取った強化を画面に並べる。同じ強化を重ねるほど光が強くなる。
+// 左上のアイコン並び。武器・固有・強化を、取った数つきのアイコンで並べる（自分の分だけ）。
+const WEAPON_TILE_NAMES={DAGGER:{t:'ダガー',c:'#d9c27a'},SG:{t:'散弾',c:'#ffb08a'},MISSILE:{t:'魔法',c:'#c9a6ff'}};
+function weaponTileOf(id){
+  if(WEAPON_TILE_NAMES[id])return WEAPON_TILE_NAMES[id];
+  const b=WEAPONS[id];
+  return b?{t:b.short,c:b.color}:{t:id,c:'#8ddcff'};
+}
+function strapTile(inner,title,color,count=null,cls=''){
+  const el=document.createElement('span');
+  el.className='wtile'+(cls?' '+cls:'');el.style.setProperty('--u',color);el.title=title;
+  el.innerHTML=inner+(count!==null?`<em>×${count}</em>`:'');
+  return el;
+}
 function renderUpgradeStrip(){
-  // 表示は自分の強化だけ（協力中は他のプレイヤーの分を足さない）
+  // 表示は自分の分だけ（協力中は他のプレイヤーの分を足さない）
   const meSlot=N.role==='guest'?N.slot:0;
-  const entries=Object.entries(run?.cardLevelsBy?.[meSlot]??{}).filter(([id,lv])=>CARDS[id]&&lv>0).sort((a,b)=>b[1]-a[1]);
-  const lvChip=document.createElement('span');
-  lvChip.textContent=`Lv.${run?.level??1}｜経験値 ${run?.xp??0}/${xpNeed(run?.level??1)}`;
-  const cc=run?charCardOf(run,meSlot):null,lvUp=run?charLvOf(run,meSlot)-1:0;
-  const charChip=cc&&lvUp>0?Object.assign(document.createElement('span'),{className:'cu-chip char-chip',textContent:`${cc.t} ×${lvUp}`}):null;
-  $('upgradeStrip').replaceChildren(lvChip,...(charChip?[charChip]:[]),...entries.map(([id,lv])=>{
-    const chip=document.createElement('span');
-    chip.style.setProperty('--lv',String(Math.min(lv,8)));
-    chip.className='cu-chip';chip.style.setProperty('--ic',upgradeIconColor(CARDS[id]));
-    chip.innerHTML=`<span class="cu-mini">${upgradeIconSvg(upgradeIconKey(CARDS[id]))}</span>${CARDS[id].t} ×${lv}`;return chip;
-  }));
+  if(!run){$('upgradeStrip').replaceChildren();return;}
+  const tiles=[strapTile(`<span>Lv${run.level}</span>`,`レベル ${run.level}｜経験値 ${run.xp}/${xpNeed(run.level)}`,'#e8eef9',null,'lv')];
+  for(const [id,lv] of Object.entries(run.weaponLevels?.[meSlot]??{})){
+    if(!(lv>0))continue;
+    const w=weaponTileOf(id);
+    tiles.push(strapTile(`<span>${w.t}</span>`,`${w.t}｜Lv${lv}`,w.c,lv));
+  }
+  const cc=charCardOf(run,meSlot),lvUp=charLvOf(run,meSlot)-1;
+  if(cc&&lvUp>0)tiles.push(strapTile('<span>固有</span>',`${cc.t}｜Lv${lvUp}`,'#ffd36b',lvUp,'char'));
+  for(const [id,lv] of Object.entries(run.cardLevelsBy?.[meSlot]??{})){
+    const c=CARDS[id];
+    if(!c||!(lv>0))continue;
+    tiles.push(strapTile(upgradeIconSvg(upgradeIconKey(c)),`${c.t}｜Lv${lv}`,upgradeIconColor(c),lv));
+  }
+  $('upgradeStrip').replaceChildren(...tiles);
+}
+// 戦闘メニュー：取った武器・強化・レベルを一覧で見る（開いている間は戦闘を止める）
+let battleMenuOpen=false;
+function menuRow(name,value,color){
+  const row=document.createElement('div');row.className='bm-row';
+  const n=document.createElement('span');n.textContent=name;n.style.color=color;
+  const v=document.createElement('small');v.textContent=value;
+  row.append(n,v);return row;
+}
+function menuHead(text){const h=document.createElement('h3');h.textContent=text;return h;}
+function renderBattleMenu(){
+  const R=run,meSlot=N.role==='guest'?N.slot:0,body=$('battleMenuBody');
+  if(!R){body.replaceChildren();return;}
+  const out=[menuHead('レベル'),menuRow('プレイヤーLv',`Lv.${R.level}｜経験値 ${R.xp}/${xpNeed(R.level)}`,'#e8eef9')];
+  const weapons=Object.entries(R.weaponLevels?.[meSlot]??{}).filter(([,lv])=>lv>0);
+  out.push(menuHead('武器'));
+  if(!weapons.length)out.push(menuRow('まだありません','',''));
+  for(const [id,lv] of weapons){const w=weaponTileOf(id);out.push(menuRow(w.t,`Lv${lv}`,w.c));}
+  const cc=charCardOf(R,meSlot),lvUp=charLvOf(R,meSlot)-1;
+  out.push(menuHead('キャラ固有'));
+  out.push(cc&&lvUp>0?menuRow(cc.t,`Lv${lvUp}`,'#ffd36b'):menuRow('まだ強化していません','',''));
+  const cards=Object.entries(R.cardLevelsBy?.[meSlot]??{}).filter(([id,lv])=>CARDS[id]&&lv>0);
+  out.push(menuHead('強化'));
+  if(!cards.length)out.push(menuRow('まだありません','',''));
+  for(const [id,lv] of cards.sort((a,b)=>b[1]-a[1]))out.push(menuRow(CARDS[id].t,`Lv${lv}`,'#bfe6ff'));
+  body.replaceChildren(...out);
+}
+function toggleBattleMenu(open=!battleMenuOpen){
+  battleMenuOpen=open;
+  $('battleMenu').hidden=!open;
+  if(open)renderBattleMenu();
 }
 function sanitizeUpgrades(o){
   const out={};
@@ -525,6 +573,7 @@ function chooseCard(id,owner){
   else{renderCards();if(run.online)N.snapshot();}
 }
 function showResult(){
+  toggleBattleMenu(false);
   fightUI(false);
   $('campRetreat').hidden=true;$('netExit').hidden=true;
   creditSortie(run);
