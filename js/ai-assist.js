@@ -11,7 +11,9 @@ const AI_WEIGHTS={
   HG:{near:1, breach:0, engaged:0, durable:0, finish:2},
   SMG:{near:0, breach:1, engaged:0, durable:0, finish:0},
   AR:{near:1, breach:0, engaged:2, durable:0, finish:0},
-  SR:{near:0, breach:0, engaged:0, durable:1, finish:0}
+  SR:{near:0, breach:0, engaged:0, durable:1, finish:0},
+  // 魔法：近くの敵をまとめて狙う（爆発で周りもまとめて削る）
+  MAGIC:{near:1, breach:0, engaged:1, durable:0, finish:0}
 };
 
 function incomingDamage(enemies,bullets){
@@ -27,7 +29,8 @@ function incomingDamage(enemies,bullets){
 }
 
 function pickTarget(wpn,cands,x,range,damage,pending,y=TY(),element){
-  const w=AI_WEIGHTS[wpn];
+  // 重みが未登録の武器でも止まらないよう、標準（HG）の重みで代用する
+  const w=AI_WEIGHTS[wpn]??AI_WEIGHTS.HG;
   let best=null,bestScore=-Infinity;
   for(const e of cands){
     if(e.hp<=(pending.get(e)||0))continue;
