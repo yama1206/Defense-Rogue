@@ -257,7 +257,9 @@ const GACHA_POOLS=Object.fromEntries(['SSR','SR','R'].map(rar=>[rar,CHARS.filter
 const LIMITED_BANNERS=[
   {id:'scarlet-escort',character:'橘つばさ',title:'紅の護衛',rate:2.5,srPickupShare:.75,
    srPickup:[{name:'栗原こむぎ',role:'遮蔽物を修復'},{name:'春野まひる',role:'味方のHPを回復'}],
-   from:Date.parse('2026-12-10T00:00:00+09:00'),until:Date.parse('2026-12-25T00:00:00+09:00')}
+   from:Date.parse('2026-12-10T00:00:00+09:00'),until:Date.parse('2026-12-25T00:00:00+09:00')},
+  {id:'frost-study',character:'氷室ネネ',title:'氷結の授業',rate:2.5,srPickupShare:0,srPickup:[],
+   from:Date.parse('2026-12-26T00:00:00+09:00'),until:Date.parse('2027-01-09T00:00:00+09:00')}
 ];
 const JST_DATE=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric'});
 let recruit=null;
@@ -450,7 +452,7 @@ function pull(limited=false,count=1){
   recruit={...best,results,refundTotal,limited,revealed:false,timer:null};
   renderMenu();openRecruit();
 }
-const GACHA_EXTRA_ART={"shizuku":"assets/images/gacha-extra-art/shizuku.webp","hinata":"assets/images/gacha-extra-art/hinata.webp","kanade":"assets/images/gacha-extra-art/kanade.webp","komugi":"assets/images/gacha-extra-art/komugi.webp","aoi":"assets/images/gacha-extra-art/aoi.webp","yukari":"assets/images/gacha-extra-art/yukari.webp","mahiru":"assets/images/gacha-extra-art/mahiru.webp"};
+const GACHA_EXTRA_ART={"braid":"assets/images/gacha-extra-art/braid.webp","shizuku":"assets/images/gacha-extra-art/shizuku.webp","hinata":"assets/images/gacha-extra-art/hinata.webp","kanade":"assets/images/gacha-extra-art/kanade.webp","komugi":"assets/images/gacha-extra-art/komugi.webp","aoi":"assets/images/gacha-extra-art/aoi.webp","yukari":"assets/images/gacha-extra-art/yukari.webp","mahiru":"assets/images/gacha-extra-art/mahiru.webp"};
 const SSR_REVEALS=new Set(['midori','iroha','yume','rei','tsubasa','koharu']);
 const SSR_NEW_ART={midori:'assets/ssr/midori.webp',tsubasa:'assets/ssr/tsubasa.webp'};
 function gachaArt(c){return SSR_NEW_ART[c.skin]??SSR_RIGS[c.skin]?.full??MELEE_ART[c.skin]?.portrait??GACHA_EXTRA_ART[c.skin]??STORY_ART[c.skin]??SCHOOL_SKINS[c.skin].src;}

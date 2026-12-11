@@ -500,7 +500,7 @@ function update(dt){
     if(!target&&!aim){a.fireCd=.05;continue;}
     const p=target||aim;
     a.fireCd=1/(w.rate*1.5*stOf(R,a.owner).rateMul*trait(a,'rate')*(a.boost>0?a.boostMul:1));
-    bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR'});
+    bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR',blast:a.c.wpn==='MAGIC'});
     if(target)pending.set(target,(pending.get(target)||0)+enemyDamageAmount(target,damage,a.c.element));
     if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
   }
