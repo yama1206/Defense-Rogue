@@ -869,6 +869,9 @@ function readGachaPity(raw){
 }
 // 学園からの手紙を追加する場合はここへ。id は配布・既読の記録に使うので公開後は変更・再利用しない。
 const SCHOOL_MAIL=[
+  {id:'apology-bug-2000',date:'2026-12-11',subject:'不具合のお詫び',
+    body:'先生へ\n\n協力プレイやガチャなどで、ご迷惑をおかけしました。お詫びとして、2,000コインをお届けします。今後ともよろしくお願いします。\n\n迎撃学園 事務局',
+    gift:{kind:'coins',amount:2000}},
   {id:'launch-celebration-3000',date:'2026-12-11',subject:'リリース記念プレゼント',
     body:'先生へ\n\n迎撃学園へようこそ！ リリースを記念して、3,000コインをお届けします。新しい仲間を迎えるときにお役立てください。\n\n迎撃学園 事務局',
     gift:{kind:'coins',amount:3000}},
