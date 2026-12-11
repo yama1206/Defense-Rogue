@@ -12,6 +12,7 @@ const BGM_PATTERNS={
 const FX_TYPES=new Set(['HG','SMG','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR']);
 const AUDIO={
   ctx:null,music:null,effects:null,out:null,noise:null,step:0,next:0,mode:null,level:{bgm:.55,se:.7},last:new Map(),
+  titleBuf:null,titleSrc:null,titleFailed:false,titleLoading:false,
   load(){
     let old=null;try{old=JSON.parse(gameStorage.getItem('dd_audio')||'null');}catch{}
     for(const k of ['bgm','se'])if(typeof old?.[k]==='number'&&Number.isFinite(old[k]))this.level[k]=clamp(old[k],0,1);
@@ -46,6 +47,7 @@ const AUDIO={
         // 音専用の乱数。ゲームのルームコードのシードには影響させない。
         for(let i=0;i<raw.length;i++)raw[i]=Math.random()*2-1;
         this.mix();
+        this.loadTitle();
       }
       if(this.ctx.state==='suspended'||this.ctx.state==='interrupted')return this.ctx.resume().catch(()=>{});
       return Promise.resolve();
@@ -102,8 +104,38 @@ const AUDIO={
       case 'recruitSSR':for(const [i,f] of [392,523,659,784,1047,1319].entries())note(f,f,.33,.135,'triangle',t+i*.070);break;
     }
   },
+  // タイトル・メニューのBGMは音源ファイルをループ再生する。読めなかったときだけ合成BGMに戻す。
+  loadTitle(){
+    if(this.titleBuf||this.titleLoading||this.titleFailed||!this.ctx)return;
+    this.titleLoading=true;
+    fetch('assets/audio/title-bgm.mp3')
+      .then(r=>{if(!r.ok)throw new Error('bgm '+r.status);return r.arrayBuffer();})
+      .then(b=>this.ctx.decodeAudioData(b))
+      .then(buf=>{this.titleBuf=buf;})
+      .catch(()=>{this.titleFailed=true;})
+      .finally(()=>{this.titleLoading=false;});
+  },
+  playTitle(){
+    if(this.titleSrc||!this.ctx||!this.titleBuf||!this.music)return;
+    const c=this.ctx,src=c.createBufferSource(),g=c.createGain();
+    src.buffer=this.titleBuf;src.loop=true;g.gain.value=.62;
+    src.connect(g);g.connect(this.music);
+    src.onended=()=>{src.disconnect();g.disconnect();};
+    src.start(c.currentTime+.02);
+    this.titleSrc=src;
+  },
+  stopTitle(){
+    const src=this.titleSrc;if(!src)return;
+    this.titleSrc=null;
+    try{src.stop();}catch{}
+  },
   tick(mode){
     if(this.ctx?.state!=='running')return;
+    if(mode==='menu'&&!this.titleFailed){
+      if(this.titleBuf)this.playTitle();
+      return;
+    }
+    this.stopTitle();
     const c=this.ctx,now=c.currentTime;
     if(mode!==this.mode||this.next<now-.1){this.mode=mode;this.next=now+.025;this.step=0;}
     if(this.level.bgm<=0){this.next=now+.03;return;}
