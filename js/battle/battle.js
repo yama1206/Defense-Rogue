@@ -1,0 +1,518 @@
+// ---- 更新 ----
+// ---- アクション戦闘：ホスト（ソロでは端末自身）が計算 ----
+function charLvOf(R,s){return R?.charLv?.[s]??1;}
+function charMul(c,lv){return 1+(c.passive.mul-1)*lv;}
+function trait(a,key){return a.c.passive.stat===key?charMul(a.c,charLvOf(run,a.owner)):1;}
+function makeCover(){
+  return [0.2,0.5,0.8].map(f=>({x:Math.round(W*f),y:zoneTop(),w:Math.min(72,W*.20),h:14,hp:42,max:42}));
+}
+function unitRange(a,R){
+  const S=stOf(R,a.owner);
+  if(a.c.wpn==='BLADE')return weaponOf(a.c).range+S.rangeAdd*.45+Math.min(30,(S.splash||0)*8);
+  return (weaponOf(a.c).range+S.rangeAdd)*trait(a,'range');
+}
+function bladeSwing(R,a,angle,radius,damage,arc,markSeconds=0){
+  let hits=0;
+  const ox=a.x,oy=a.y;
+  const cx=Math.cos(angle),cy=Math.sin(angle),edge=Math.cos(arc);
+  for(const e of R.enemies){
+    if(e.hp<=0||e.y<-e.r)continue;
+    const dx=e.x-ox,dy=e.y-oy,d=Math.hypot(dx,dy);
+    if(d>radius||arc<Math.PI&&d>1&&(cx*dx+cy*dy)/d<edge)continue;
+    if(damageEnemy(e,damage,a.c.element)>0){hits++;if(markSeconds&&e.hp>0)e.mark=Math.max(e.mark||0,markSeconds);}
+  }
+  a.gunAngle=angle;a.flash=.16;
+  (R.slashes??=[]).push({x:ox,y:oy,angle,radius,arc,t:.22,element:a.c.element});
+  soundEvent(R,'blade',a.owner);
+  return hits;
+}
+function updateBlade(a,R,aim,dt){
+  a.fireCd-=dt;
+  if(a.fireCd>0)return;
+  const range=unitRange(a,R);
+  const target=aim||nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=range),a.x,a.y);
+  if(!target)return;
+  const angle=Math.hypot(target.x-a.x,target.y-a.y)>1?Math.atan2(target.y-a.y,target.x-a.x):(a.gunAngle??-Math.PI/2);
+  bladeSwing(R,a,angle,range,baseAttack(a.c,a.level,a.promoted,a.studentLevel)*stOf(R,a.owner).dmgMul,stOf(R,a.owner).pierce?1.46:1.03);
+  a.fireCd=1/(weaponOf(a.c).rate*1.5*stOf(R,a.owner).rateMul*(a.boost>0?a.boostMul:1));
+  if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
+}
+function damageUnit(a,dmg,element){
+  if(a.hp<=0)return;
+  const affinity=elementMultiplier(element,a.c.element);
+  const amount=dmg*affinity*trait(a,'guard')*(a.guard>0?a.guardMul:1);
+  a.hp=Math.max(0,a.hp-amount);
+  pop(a.x,a.y-38,'-'+Math.ceil(amount)+hitMultiplierText(affinity),affinity<1?'#a4e0ff':'#ff8080');
+}
+function enemyDamageAmount(e,dmg,element){
+  return dmg*elementMultiplier(element,e.element)*(e.mark>0?1.3:1);
+}
+function damageEnemy(e,dmg,element){
+  const actual=Math.min(Math.max(0,e.hp),enemyDamageAmount(e,dmg,element));
+  if(actual<=0)return 0;
+  e.hp-=actual;
+  return actual;
+}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function walkTo(a,x,y,dt){
+  x=clamp(x,18,W-18);y=clamp(y,45,WALL()-13);
+  const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy)||1;
+  const m=Math.min(1,weaponOf(a.c).speed*trait(a,'speed')*dt/len);
+  a.x+=dx*m;a.y+=dy*m;
+}
+function manualUnit(R,owner){
+  if(owner<0)return null;
+  return R.allies.find(a=>a.owner===owner&&a.idx===R.controlled[owner]&&a.hp>0)||
+    R.allies.find(a=>a.owner===owner&&a.hp>0)||null;
+}
+function applyControl(owner,m){
+  if(!run||run.over||run.paused||owner<0||owner>=COOP_SLOTS)return;
+  if((m.kind==='autoMove'||m.kind==='autoSkill')&&typeof m.on==='boolean'){
+    run[m.kind][owner]=m.on;
+    if(m.kind==='autoMove'){run.moves[owner]=run.aim[owner]=run.lastPoint[owner]=null;}
+    if(run.online)N.snapshot();
+    return;
+  }
+  if(run.autoMove[owner]&&['move','moveStop','aim','stop'].includes(m.kind))return;
+  if(m.kind==='select'&&Number.isInteger(m.idx)&&run.allies.some(a=>a.owner===owner&&a.idx===m.idx&&a.hp>0)){
+    run.controlled[owner]=m.idx;run.moves[owner]=null;run.aim[owner]=null;
+  }else if(m.kind==='moveStop'){
+    run.moves[owner]=null;
+  }else if(m.kind==='move'&&Number.isFinite(m.dx)&&Number.isFinite(m.dy)){
+    const dx=clamp(m.dx,-1,1),dy=clamp(m.dy,-1,1),norm=Math.max(1,Math.hypot(dx,dy));
+    run.moves[owner]=Math.hypot(dx,dy)>.001?{dx:dx/norm,dy:dy/norm,t:.30}:null;
+  }else if(m.kind==='aim'&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&m.y<zoneTop()){
+    const point={x:clamp(m.x,0,W),y:clamp(m.y,0,zoneTop()-1)};
+    const prev=run.aim[owner],held=m.held===true;
+    run.aim[owner]={...point,t:held?.35:.7,held,spent:held&&prev?.spent===true};
+    run.lastPoint[owner]=point;
+  }else if(m.kind==='stop'&&run.aim[owner]?.held){
+    const f=run.aim[owner];
+    if(f.spent||m.cancel===true)run.aim[owner]=null;
+    else{f.held=false;f.t=.35;}
+  }else if(m.kind==='skill'){
+    const a=manualUnit(run,owner);
+    if(a)triggerSkill(run,a,run.autoMove[owner]?null:run.lastPoint[owner]);
+  }
+}
+function bulletAt(R,a,x,y,{target=null,damage,range,angle=0,pierce=false,skill=false,radius=3}){
+  const main=Math.atan2(y-(a.y-15),x-a.x),theta=main+angle,speed=700;
+  a.gunAngle=main;a.flash=.145;
+  if(!skill)soundEvent(R,a.c.wpn,a.owner);
+  const off=gunOffset(main),reach=(GUN_ART[a.c.wpn]??GUN_ART.HG).length;
+  const sx=a.x+off.x+Math.cos(theta)*reach,sy=a.y+off.y+Math.sin(theta)*reach;
+  R.bullets.push({x:sx,y:sy,vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,target,hit:new Set(),
+    life:target?Math.min(3,range/500+.25):range/speed,dmg:damage,element:a.c.element,owner:a,pierce,skill,radius});
+}
+function triggerSkill(R,a,point){
+  const skill=a.c.active,{kind,p1,p2}=skill;
+  if(R.over||R.paused||a.hp<=0||a.skillCd>0)return false;
+  const near=nearest(R.enemies.filter(e=>e.hp>0),a.x,a.y);
+  const pos=point||near||{x:a.x,y:Math.max(0,a.y-160)};
+  if((kind==='burst'||kind==='slow')&&!R.enemies.some(e=>e.hp>0&&Math.hypot(e.x-pos.x,e.y-pos.y)<=p1))return false;
+  if((kind==='repair'||kind==='repairAll')&&!R.cover.some(w=>!w.temp&&w.hp<w.max))return false;
+  const wounded=R.allies.filter(v=>v.hp>0&&v.hp<v.maxHp&&Math.hypot(v.x-a.x,v.y-a.y)<=p1).sort((b,c)=>b.hp/b.maxHp-c.hp/c.maxHp);
+  if((kind==='heal'||kind==='healOne')&&!wounded.length)return false;
+  const marked=kind==='mark'?nearest(R.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-pos.x,e.y-pos.y)<=p1),pos.x,pos.y):null;
+  if(kind==='mark'&&!marked)return false;
+  if(kind==='bladeRing'&&!R.enemies.some(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=p1)&&!R.enemyShots.some(b=>Math.hypot(b.x-a.x,b.y-a.y)<=p1))return false;
+  if(kind==='bladeStep'&&!point&&(!near||Math.hypot(near.x-a.x,near.y-a.y)>p1+58))return false;
+  if(kind==='bladeMoon'&&!R.enemies.some(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=p1))return false;
+  a.skillCd=SKILL_COOLDOWN;
+  if(kind==='boost'||kind==='teamboost')for(const v of (kind==='boost'?[a]:R.allies)){if(v.hp>0){v.boost=Math.max(v.boost,p1);v.boostMul=Math.max(v.boostMul,p2);}}
+  if(kind==='reload'){refill(a);a.hp=Math.min(a.maxHp,a.hp+p2);}
+  if(kind==='guard'||kind==='teamguard'||kind==='nearGuard')for(const v of (kind==='guard'?[a]:kind==='nearGuard'?R.allies.filter(v=>Math.hypot(v.x-a.x,v.y-a.y)<=155):R.allies)){
+    if(v.hp>0){v.guard=Math.max(v.guard,p1);v.guardMul=Math.min(v.guardMul,p2);}
+  }
+  if(kind==='heal'||kind==='healOne')for(const v of (kind==='heal'?wounded:wounded.slice(0,1)))v.hp=Math.min(v.maxHp,v.hp+p2);
+  if(kind==='repair'||kind==='repairAll')for(const w of R.cover.filter(w=>!w.temp&&w.hp<w.max).sort((b,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(a.x-c.x,a.y-c.y)).slice(0,p1))w.hp=Math.min(w.max,w.hp+p2);
+  if(marked)marked.mark=p2;
+  if(kind==='bladeStep'||kind==='bladeMoon'){
+    const dx=pos.x-a.x,dy=pos.y-a.y,d=Math.hypot(dx,dy);
+    const angle=d>1?Math.atan2(dy,dx):(a.gunAngle??-Math.PI/2);
+    if(kind==='bladeStep'){
+      const dash=Math.max(0,Math.min(p1,d-(near===pos?26:0)));
+      a.x=clamp(a.x+Math.cos(angle)*dash,18,W-18);a.y=clamp(a.y+Math.sin(angle)*dash,45,WALL()-13);
+      if(a.owner>=0&&manualUnit(R,a.owner)===a)R.moves[a.owner]=null;
+      a.guard=Math.max(a.guard,3);a.guardMul=Math.min(a.guardMul,.7);
+      bladeSwing(R,a,angle,63,p2,1.08);
+    }else bladeSwing(R,a,angle,p1,p2,1.40,5);
+  }
+  if(kind==='bladeRing'){
+    bladeSwing(R,a,a.gunAngle??-Math.PI/2,p1,p2,Math.PI);
+    R.enemyShots=R.enemyShots.filter(b=>Math.hypot(b.x-a.x,b.y-a.y)>p1);
+  }
+  if(kind==='barrier'){
+    R.cover=R.cover.filter(w=>!w.temp||w.owner!==a.owner);
+    R.cover.push({x:a.x,y:a.y-26,w:92,h:12,hp:p2,max:p2,temp:true,t:p1,owner:a.owner});
+  }
+  if(kind==='burst'||kind==='slow'){
+    for(const e of R.enemies)if(Math.hypot(e.x-pos.x,e.y-pos.y)<=p1){
+      if(kind==='slow')e.slow=Math.max(e.slow||0,p2);else damageEnemy(e,p2,a.c.element);
+    }
+    pop(pos.x,pos.y,kind==='slow'?'減速':'爆発','#e4afff');
+  }
+  if(kind==='pierce'||kind==='pierceWide'||kind==='fan'||kind==='triple'){
+    const count=kind==='pierce'?1:p1;
+    for(let i=0;i<count;i++)bulletAt(R,a,pos.x,pos.y,{damage:p2,range:Math.hypot(W,H),angle:(i-(count-1)/2)*(kind==='triple'?.13:.18),pierce:kind!=='fan',skill:true,radius:kind==='pierceWide'?12:3});
+  }
+  pop(a.x,a.y-48,skill.name,'#ffd690');soundEvent(R,'skill',a.owner);
+  return true;
+}
+function circleHit(x,y,dx,dy,cx,cy,r){
+  const px=x-cx,py=y-cy,A=dx*dx+dy*dy,C=px*px+py*py-r*r;
+  if(C<=0)return 0;
+  if(A===0)return Infinity;
+  const B=px*dx+py*dy,D=B*B-A*C;
+  const t=D>=0?(-B-Math.sqrt(D))/A:Infinity;
+  return t>=0&&t<=1?t:Infinity;
+}
+function coverHit(x,y,dx,dy,w){
+  let lo=0,hi=1;
+  for(const [v,d,min,max] of [[x,dx,w.x-w.w/2,w.x+w.w/2],[y,dy,w.y-w.h/2,w.y+w.h/2]]){
+    if(Math.abs(d)<.0001){if(v<min||v>max)return Infinity;continue;}
+    const p=(min-v)/d,q=(max-v)/d;lo=Math.max(lo,Math.min(p,q));hi=Math.min(hi,Math.max(p,q));
+    if(lo>hi)return Infinity;
+  }
+  return lo;
+}
+function damageCover(R,wall,damage){
+  if(wall.hp<=0)return;
+  wall.hp=Math.max(0,wall.hp-damage);
+  soundEvent(R,'cover');
+  if(wall.hp===0&&!wall.temp)pop(wall.x,wall.y-17,'遮蔽物破壊','#ffbd8b');
+}
+function advanceEnemyBullets(R,dt){
+  R.enemyShots=R.enemyShots.filter(b=>{
+    b.life-=dt;const dx=b.vx*dt,dy=b.vy*dt;
+    let t=Infinity,wall=null,ally=null;
+    for(const c of R.cover)if(c.hp>0){const k=coverHit(b.x,b.y,dx,dy,c);if(k<t){t=k;wall=c;}}
+    for(const a of R.allies)if(a.hp>0){
+      const k=circleHit(b.x,b.y,dx,dy,a.x,a.y-5,12);
+      if(k<t){t=k;ally=a;wall=null;}
+    }
+    if(wall){damageCover(R,wall,b.dmg);return false;}
+    if(ally){damageUnit(ally,b.dmg,b.element);soundEvent(R,'hit',ally.owner);return false;}
+    b.x+=dx;b.y+=dy;
+    return b.life>0&&b.y<=H+12&&b.x>=-12&&b.x<=W+12;
+  });
+}
+const BLAST_FX_TIME=.24,BLAST_FX_LIMIT=24;
+function addBlastImpact(R,x,y,tier,element){
+  const effects=R.blastImpacts??=[];
+  if(effects.length>=BLAST_FX_LIMIT)effects.shift();
+  effects.push({x,y,tier,element:element??null,life:BLAST_FX_TIME});
+}
+function tickBlastImpacts(R,dt){
+  if(!R.blastImpacts?.length)return;
+  for(let i=R.blastImpacts.length-1;i>=0;i--){
+    if((R.blastImpacts[i].life-=dt)<=1e-6)R.blastImpacts.splice(i,1);
+  }
+}
+function advancePlayerBullets(R,dt){
+  const alive=new Set(R.enemies.filter(e=>e.hp>0));
+  R.bullets=R.bullets.filter(b=>{
+    const step=Math.min(dt,b.life);b.life-=dt;
+    if(step<=0)return false;
+    if(b.target&&alive.has(b.target)&&!b.hit.has(b.target)){
+      const dx=b.target.x-b.x,dy=b.target.y-b.y,len=Math.hypot(dx,dy)||1;
+      b.vx=dx/len*700;b.vy=dy/len*700;
+    }
+    const dx=b.vx*step,dy=b.vy*step;
+    const hits=[];
+    for(const e of R.enemies)if(e.hp>0&&!b.hit.has(e)){
+      const t=circleHit(b.x,b.y,dx,dy,e.x,e.y,e.r+(b.radius||3));if(t!==Infinity)hits.push([t,e]);
+    }
+    hits.sort((a,b)=>a[0]-b[0]);
+    for(const [impact,e] of hits){
+      if(e.hp<=0)continue;b.hit.add(e);
+      const mult=elementMultiplier(b.element,e.element),used=damageEnemy(e,b.dmg,b.element);
+      if(used){pop(e.x,e.y-e.r,String(Math.ceil(used))+hitMultiplierText(mult),mult>1?'#ffe19b':mult<1?'#a4c4e2':'#fff');soundEvent(R,'hit',b.owner?.owner??-1);}
+      const S=stOf(R,b.owner?.owner??0);
+      if(S.splash>0){
+        addBlastImpact(R,b.x+dx*impact,b.y+dy*impact,Math.min(3,S.splash),b.element);
+        const area=40+S.splash*14;
+        for(const o of R.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<area)damageEnemy(o,b.dmg*.5,b.element);
+      }
+      if(!b.pierce&&!S.pierce)return false;
+    }
+    b.x+=dx;b.y+=dy;
+    return b.life>0&&b.y>-40&&b.y<H+30&&b.x>-40&&b.x<W+40;
+  });
+}
+
+function bossStopY(e){return Math.max(e.r+18,TY()-136);}
+const bossLanes=()=>[.17,.5,.83].map(f=>W*f);
+const beaconLanes=e=>(e.attackCount%2?[.18,.50,.82]:[.34,.66]).map(f=>W*f);
+function beginChapterBoss(R,boss){
+  const group=R.online?Math.max(1,N.activeSlots().length):1;
+  const hp=boss.hp*(1+.4*(group-1));
+  const e={type:'tank',boss:true,element:boss.element??null,x:W/2,y:0,vy:boss.speed,r:boss.radius,hp,max:hp,
+    dmg:boss.damage,iv:boss.interval,atk:1.6,attackCount:0,engaged:false};
+  e.y=R.stage?.event?bossStopY(e):Math.max(e.r+16,bossStopY(e)-110);
+  if(R.stage?.event)e.atk=.94;
+  R.bossStarted=true;
+  R.enemies.unshift(e);
+  pop(W/2,e.y-35,boss.name+' 出現','#ffe1a4');
+  soundEvent(R,'card');
+}
+function updateChapterBoss(R,e,alive,dt){
+  if(e.hp<=0)return;
+  const stop=bossStopY(e);
+  e.y=Math.min(stop,e.y+e.vy*dt*(e.slow>0?.4:1));
+  const boss=stageBoss(R.stage);
+  const owl=boss?.pattern==='feathers',paper=boss?.pattern==='paper';
+  e.x=clamp(e.x+Math.sin(R.t*(paper?1.7:owl?1.35:.7))*(paper?86:owl?72:21)*dt,e.r+5,W-e.r-5);
+  if(e.y<stop){e.engaged=false;return;}
+  const target=nearest(alive.filter(a=>a.hp>0),e.x,e.y);
+  if(!target)return;
+  e.atk-=dt;e.engaged=e.atk<=.72;
+  if(e.engaged&&boss?.pattern==='charge'&&e.markedX==null)e.markedX=target.x;
+  if(e.atk>0)return;
+  e.atk=e.iv;e.engaged=false;
+  if(boss?.pattern==='charge'){
+    const line=e.markedX??e.x;
+    for(const offset of [-21,0,21])R.enemyShots.push({x:line+offset,y:e.y,vx:0,vy:285,dmg:e.dmg,element:e.element,life:2.0});
+    e.markedX=null;
+  }else if(boss?.pattern==='crossfire'){
+    for(const lane of beaconLanes(e))for(const dx of [-11,11]){
+      R.enemyShots.push({x:lane+dx,y:e.y,vx:dx*1.1,vy:235,dmg:e.dmg,element:e.element,life:2.4});
+    }
+    e.attackCount++;
+  }else if(boss?.pattern==='lanes'){
+    for(const lane of bossLanes())for(const dx of [-12,12]){
+      R.enemyShots.push({x:lane+dx,y:e.y,vx:0,vy:208,dmg:e.dmg,element:e.element,life:2.4});
+    }
+  }else{
+    const angle=Math.atan2(target.y-e.y,target.x-e.x);
+    const spread=paper?(e.attackCount++%2?[-.54,-.18,.18,.54]:[-.68,-.34,0,.34,.68]):owl?[-.56,-.28,0,.28,.56]:[-.32,0,.32];
+    for(const offset of spread){
+      const a=angle+offset,speed=owl?239-Math.abs(offset)*47:212;
+      R.enemyShots.push({x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,dmg:e.dmg,element:e.element,life:2.4});
+    }
+  }
+  soundEvent(R,'enemy');
+}
+
+// Each lane is secured by its fixed cover, including the visible space beside it.
+function stopAtCover(R,enemy,nextY,dt){
+  if(enemy.breached||enemy.coverPassed||nextY<zoneTop()-enemy.r-9)return false;
+  let lane=enemy.coverLane;
+  if(lane==null){
+    let best=Infinity;
+    for(let i=0;i<R.cover.length;i++){
+      const wall=R.cover[i];
+      if(wall.temp)continue;
+      const distance=Math.abs(wall.x-enemy.x);
+      if(distance<best){best=distance;lane=i;}
+    }
+  }
+  const wall=R.cover[lane];
+  if(!wall||wall.temp)return false;
+  const front=wall.y-wall.h/2-enemy.r;
+  if(nextY<front)return false;
+  if(enemy.y-enemy.r>wall.y+wall.h/2){enemy.coverPassed=true;return false;}
+  enemy.coverLane=lane;
+  const flank=Math.max(4,wall.w/2-enemy.r-2);
+  const dx=clamp(enemy.x,wall.x-flank,wall.x+flank)-enemy.x;
+  const step=Math.max(64,enemy.vy*.9)*dt;
+  enemy.x+=clamp(dx,-step,step);
+  const aligned=Math.abs(dx)<=step+1e-6;
+  if(wall.hp<=0&&aligned){enemy.coverPassed=true;return false;}
+  enemy.y=front;enemy.engaged=true;
+  if(aligned&&enemy.atk<=0){
+    enemy.atk=enemy.iv;
+    damageCover(R,wall,enemy.dmg);
+  }
+  return true;
+}
+// 追加武器：レベルアップで得る。1人6個／2人4個／3人3個／4人2個まで（人数で上限が変わる）。
+const EXTRA_WEAPONS={
+  DAGGER:{interval:1.4,dmg:8,fire:(R,a,t,d)=>{for(const g of [-.18,0,.18])bulletAt(R,a,t.x,t.y,{damage:d,range:500,angle:g,skill:true});}},
+  ORB:{interval:2.4,dmg:6,fire:(R,a,t,d)=>{for(let i=0;i<8;i++)bulletAt(R,a,a.x,a.y-115,{damage:d,range:260,angle:i*Math.PI/4,skill:true});}},
+  MISSILE:{interval:1.8,dmg:14,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{target:t,damage:d,range:420,skill:true});}},
+  // 基本武器を追加武器として持つ場合（味方全員が撃つ）
+  HG:{interval:1/WEAPONS.HG.rate,dmg:WEAPONS.HG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.HG.range,skill:true});}},
+  SMG:{interval:1/WEAPONS.SMG.rate,dmg:WEAPONS.SMG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SMG.range,skill:true});}},
+  AR:{interval:1/WEAPONS.AR.rate,dmg:WEAPONS.AR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.AR.range,skill:true});}},
+  SR:{interval:1/WEAPONS.SR.rate,dmg:WEAPONS.SR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SR.range,skill:true});}},
+  BLADE:{interval:0.9,dmg:WEAPONS.BLADE.dmg,fire:(R,a,t,d)=>{bladeSwing(R,a,Math.atan2(t.y-a.y,t.x-a.x),110,d*1.5,Math.PI*.9);}}
+};
+function weaponCap(R){
+  const n=R.online?Math.max(1,N.activeSlots().length):1;
+  return {1:6,2:4,3:3,4:2}[n]??2;
+}
+function weaponAvailableFor(R,id,slot){
+  const mine=R.weaponLevels?.[slot]??{};
+  if(mine[id])return true;
+  return Object.keys(mine).length<weaponCap(R);
+}
+// 武器カードは、選ぶ全員がまだ持てる武器だけ出す。
+function weaponAvailable(R,id){
+  return (R.cardPending?.length?R.cardPending:[0]).every(s=>weaponAvailableFor(R,id,s));
+}
+function addWeapon(R,slot,id){
+  const mine=(R.weaponLevels[slot]??={});
+  mine[id]=(mine[id]??0)+1;
+}
+// 武器は、取った本人の味方だけが撃つ。
+function tickExtraWeapons(R,dt){
+  if(R.paused||R.over)return;
+  for(const [slotKey,mine] of Object.entries(R.weaponLevels??{})){
+    const slot=Number(slotKey);
+    for(const [id,lv] of Object.entries(mine)){
+      const w=EXTRA_WEAPONS[id];
+      if(!w||lv<=0)continue;
+      const key=slot+':'+id;
+      R.weaponCd[key]=(R.weaponCd[key]??0)-dt;
+      if(R.weaponCd[key]>0)continue;
+      R.weaponCd[key]=w.interval/(1+.15*(lv-1));
+      const targets=R.enemies.filter(e=>e.hp>0);
+      if(!targets.length)continue;
+      const dmg=w.dmg*stOf(R,slot).dmgMul*(1+.35*(lv-1));
+      for(const ally of R.allies){
+        if(ally.owner!==slot||ally.hp<=0||ally.dead)continue;
+        w.fire(R,ally,nearest(targets,ally.x,ally.y),dmg);
+      }
+    }
+  }
+}
+function update(dt){
+  const R=run;
+  R.t+=dt;
+  if(!R.paused&&!R.bossStarted)R.phaseT+=dt;
+  tickBlastImpacts(R,dt);
+  tickExtraWeapons(R,dt);
+  if(R.slashes)R.slashes=R.slashes.filter(s=>(s.t-=dt)>0);
+  R.cover=R.cover.filter(w=>!w.temp||((w.t-=dt)>0&&w.hp>0));
+  for(let i=0;i<COOP_SLOTS;i++){const f=R.aim[i];if(f&&(f.t-=dt)<=0)R.aim[i]=null;}
+  const chapter=campaignChapter(R.stage);
+  R.spawnCd-=dt;
+  if(R.spawnCd<=0&&!R.bossStarted&&R.phaseT<PHASE_SECONDS){
+    const n=waveBurst(R.phase)*ENEMY_DENSITY,step=R.phase-1,late=Math.max(0,R.phase-5);
+    const stage=R.challenge?CHALLENGE_FIELD:R.stage??FREE_FIELD,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
+    R.spawnCd=waveInterval(stage,R.phase,groupSize);
+    const tankShare=stage.tank+late*(R.challenge ? .022 : .009);
+    const sc=(1+(R.challenge ? .19 : .105)*step)*(1+.025*late)*stage.hp*(1+.13*(groupSize-1));
+    const gutter=14,lane=(W-gutter*2)/n;
+    for(let i=0;i<n;i++){
+      const r=rnd(),type=r<tankShare?'tank':r<tankShare+stage.fast?'fast':'normal';
+      const T={normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}}[type];
+      const element=rollEnemyElement(R.stage);
+      const skin=chapter?.skins?.[type],factor=skin==='shellGuard'?1.12:1;
+      const x=gutter+(i+.15+.7*rnd())*lane;
+      R.enemies.push({type,element,x,y:-20-rnd()*9,vy:T.v+Math.min(23,step*2.6)-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor,max:T.hp*sc*factor,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04)),iv:T.iv,atk:.3,ph:rnd()*6,engaged:false});
+    }
+    R.spawned+=n;
+  }
+
+  // キャラ同士の押し合いは行わない。操作中の1体だけスワイプを優先する。
+  const alive=R.allies.filter(a=>a.hp>0);
+  const selected=R.controlled.map((_,slot)=>manualUnit(R,slot));
+  selected.forEach((a,slot)=>{if(a&&R.controlled[slot]!==a.idx){R.controlled[slot]=a.idx;R.moves[slot]=null;R.aim[slot]=null;}});
+  const manual=selected.map((a,slot)=>R.autoMove[slot]?null:a);
+  for(const a of alive){
+    a.flash=Math.max(0,a.flash-dt);
+    a.skillCd=a.skillCd-dt>1e-7?a.skillCd-dt:0;
+    a.guard=Math.max(0,a.guard-dt);if(a.guard===0)a.guardMul=1;
+    a.boost=Math.max(0,a.boost-dt);if(a.boost===0)a.boostMul=1;
+    const x0=a.x,y0=a.y;
+    if(manual[a.owner]===a){
+      const p=R.moves[a.owner];
+      if(p){
+        const elapsed=Math.min(dt,Math.max(0,p.t)),speed=weaponOf(a.c).speed*trait(a,'speed');
+        a.x=clamp(a.x+p.dx*speed*elapsed,18,W-18);a.y=clamp(a.y+p.dy*speed*elapsed,45,WALL()-13);
+        p.t-=dt;if(p.t<=0)R.moves[a.owner]=null;
+      }
+    }
+    else moveAlly(a,dt,alive,R);
+    const dx=a.x-x0,dy=a.y-y0;
+    a.vertical=Math.abs(dy)>Math.max(.01,Math.abs(dx)*.55)?Math.sign(dy):0;
+  }
+
+  for(const e of R.enemies){
+    e.slow=Math.max(0,(e.slow||0)-dt);e.mark=Math.max(0,(e.mark||0)-dt);
+    if(e.hp<=0)continue;
+    if(e.boss){updateChapterBoss(R,e,alive,dt);continue;}
+    const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
+    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20)*dt,10,W-10);
+    const eng=nearest(alive.filter(a=>a.hp>0&&Math.abs(a.y-e.y)<ENGAGE&&Math.abs(a.x-e.x)<105),e.x,e.y);
+    const nextY=e.y+e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1);
+    e.engaged=!!eng;
+    e.atk-=dt;
+    if(stopAtCover(R,e,nextY,dt))continue;
+    if(eng&&e.atk<=0){
+      e.atk=e.iv;
+      const dx=eng.x-e.x,dy=eng.y-5-e.y,len=Math.hypot(dx,dy)||1;
+      R.enemyShots.push({x:e.x,y:e.y,vx:dx/len*230,vy:dy/len*230,dmg:e.dmg,element:e.element,life:2});soundEvent(R,'enemy');
+    }
+    // 射撃時だけ歩みを緩め、壁を越えてゆっくりと迫る。
+    if(e.breached)e.y=WALL()-18;
+    else e.y=nextY;
+  }
+  R.enemies=R.enemies.filter(e=>{
+    if(e.boss||e.y<WALL()||e.hp<=0)return true;
+    for(const a of alive)damageUnit(a,5,e.element);
+    // 有限フェーズで突破した敵も倒せるようにし、突破ダメージは一度だけ。
+    e.breached=true;R.breachCount++;e.y=WALL()-18;
+    pop(e.x,e.y-20,'防衛線突破','#ff8080');
+    return true;
+  });
+  advanceEnemyBullets(R,dt);
+
+  const pending=incomingDamage(R.enemies,R.bullets);
+  for(const a of alive){
+    if(a.hp<=0)continue;
+    const w=weaponOf(a.c),direct=manual[a.owner]===a;
+    if(a.c.wpn==='BLADE'){updateBlade(a,R,direct?R.aim[a.owner]:null,dt);continue;}
+    if(a.reloadCd>0){a.reloadCd=Math.max(0,a.reloadCd-dt);if(a.reloadCd===0)refill(a);continue;}
+    a.fireCd-=dt;
+    const range=unitRange(a,R),aim=direct?R.aim[a.owner]:null;
+    if(a.ammo<=0||(!aim&&canEarlyReload(a,R,range))){startReload(a);continue;}
+    if(aim)a.gunAngle=Math.atan2(aim.y-(a.y-15),aim.x-a.x);
+    if(a.fireCd>0)continue;
+    const damage=baseAttack(a.c,a.level,a.promoted,a.studentLevel)*trait(a,'dmg')*stOf(R,a.owner).dmgMul;
+    const targets=aim?[]:R.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-a.x,e.y-a.y)<=range);
+    // 手動入力がない間だけ、操作キャラは最寄りの射程内の敵に射撃する。
+    const target=aim?null:direct?nearest(targets,a.x,a.y):pickTarget(a.c.wpn,targets,a.x,range,damage,pending,a.y,a.c.element);
+    if(!target&&!aim){a.fireCd=.05;continue;}
+    const p=target||aim;
+    a.fireCd=1/(w.rate*1.5*stOf(R,a.owner).rateMul*trait(a,'rate')*(a.boost>0?a.boostMul:1));
+    a.ammo--;
+    if(a.ammo===0)startReload(a);
+    bulletAt(R,a,p.x,p.y,{target,damage,range});
+    if(target)pending.set(target,(pending.get(target)||0)+enemyDamageAmount(target,damage,a.c.element));
+    if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
+  }
+  // CPU援軍、またはスキルAUTOにしたプレイヤーの隊員だけが自動発動する。
+  for(const a of alive)if(a.hp>0&&a.skillCd===0&&(a.owner===CPU_OWNER||R.autoSkill[a.owner])){
+    const kind=a.c.active.kind;
+    if(kind==='reload'&&a.ammo>2&&a.hp>a.maxHp*.65)continue;
+    if((kind==='guard'||kind==='nearGuard'||kind==='barrier')&&!R.enemyShots.length)continue;
+    if(['boost','teamboost','pierce','pierceWide','triple','fan','mark','burst','slow'].includes(kind)&&!R.enemies.some(e=>e.hp>0&&Math.hypot(e.x-a.x,e.y-a.y)<unitRange(a,R)))continue;
+    triggerSkill(R,a,null);
+  }
+  advancePlayerBullets(R,dt);
+
+  R.enemies=R.enemies.filter(e=>{
+    if(e.hp>0)return true;
+    if(e.boss){R.bossDefeated=true;R.total++;return false;}
+    R.kills++;R.total++;R.xp+=1;
+    return false;
+  });
+  for(const a of R.allies)if(a.hp<=0&&!a.dead){a.dead=true;pop(a.x,a.y-42,'戦闘不能','#ff8080');}
+  if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
+  for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
+  R.pops=R.pops.filter(p=>p.life>0);
+  if(R.phaseT>=PHASE_SECONDS&&!R.paused&&!R.over){
+    if(R.challenge)challengePhaseClear(R);
+    else if(R.stage&&R.phase>=RUN_PHASES){
+      const boss=stageBoss(R.stage);
+      if(!boss||R.bossDefeated)finishMission();
+      else if(!R.bossStarted)beginChapterBoss(R,boss);
+    }else if(!R.stage&&R.phase>=RUN_PHASES){R.won=true;gameOver();}
+    else{phaseChest(R);advancePhase(R);}
+  }
+  if(!R.paused&&!R.over&&R.xp>=xpNeed(R.level))levelUp(R);
+}
+

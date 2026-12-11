@@ -1,0 +1,510 @@
+// ---- 外部音源不要のオリジナルBGM・効果音 ----
+const BGM_PATTERNS={
+  menu:{
+    beat:.275, lead:[69,0,72,76,74,72,0,67,69,0,72,76,79,76,74,0,65,0,69,72,71,69,0,64,67,0,71,74,76,74,71,0],
+    bass:[45,48,41,43], arp:[[57,64,69],[60,67,72],[53,60,65],[55,62,67]]
+  },
+  battle:{
+    beat:.177, lead:[64,0,67,69,0,71,69,67,64,0,67,71,72,0,71,67,62,0,65,67,0,69,67,65,59,0,62,66,69,67,66,0],
+    bass:[40,48,50,47], arp:[[52,59,64],[48,55,60],[50,57,62],[47,54,59]]
+  }
+};
+const FX_TYPES=new Set(['HG','SMG','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR']);
+const AUDIO={
+  ctx:null,music:null,effects:null,out:null,noise:null,step:0,next:0,mode:null,level:{bgm:.55,se:.7},last:new Map(),
+  load(){
+    let old=null;try{old=JSON.parse(gameStorage.getItem('dd_audio')||'null');}catch{}
+    for(const k of ['bgm','se'])if(typeof old?.[k]==='number'&&Number.isFinite(old[k]))this.level[k]=clamp(old[k],0,1);
+    for(const k of ['bgm','se']){
+      const prefixes=['','settings-'];
+      const sync=()=>{
+        const value=String(Math.round(this.level[k]*100));
+        for(const key of prefixes){$(key+k+'Volume').value=value;$(key+k+'Value').textContent=value+'%';}
+      };
+      sync();
+      for(const key of prefixes){
+        const input=$(key+k+'Volume');
+        input.oninput=()=>{
+          this.level[k]=clamp(Number(input.value)/100,0,1);sync();this.mix();
+          try{gameStorage.setItem('dd_audio',JSON.stringify(this.level));}catch{}
+        };
+        input.onchange=()=>{if(k==='se')this.fx('coin');};
+      }
+    }
+  },
+  arm(){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    try{
+      if(!this.ctx){
+        const c=new AC();this.ctx=c;this.music=c.createGain();this.effects=c.createGain();
+        this.out=c.createDynamicsCompressor();
+        this.out.threshold.value=-16;this.out.ratio.value=7;
+        this.music.connect(this.out);this.effects.connect(this.out);this.out.connect(c.destination);
+        this.noise=c.createBuffer(1,Math.ceil(c.sampleRate*.24),c.sampleRate);
+        const raw=this.noise.getChannelData(0);
+        // 音専用の乱数。ゲームのルームコードのシードには影響させない。
+        for(let i=0;i<raw.length;i++)raw[i]=Math.random()*2-1;
+        this.mix();
+      }
+      if(this.ctx.state==='suspended'||this.ctx.state==='interrupted')return this.ctx.resume().catch(()=>{});
+      return Promise.resolve();
+    }catch{}
+  },
+  mix(){
+    if(!this.music||!this.effects)return;
+    const t=this.ctx.currentTime;
+    this.music.gain.setTargetAtTime(this.level.bgm*.48,t,.025);
+    this.effects.gain.setTargetAtTime(this.level.se*.55,t,.022);
+  },
+  tone(bus,t,from,to,d,gain,type='triangle'){
+    const c=this.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type=type;o.frequency.setValueAtTime(from,t);
+    if(to!==from)o.frequency.exponentialRampToValueAtTime(to,t+d*.82);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+Math.min(.014,d*.25));
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.01);o.onended=()=>{o.disconnect();g.disconnect();};
+  },
+  noiseHit(bus,t,d,frequency,gain){
+    const c=this.ctx,n=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();
+    n.buffer=this.noise;f.type='lowpass';f.frequency.value=frequency;
+    g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    n.connect(f);f.connect(g);g.connect(bus);n.start(t,0,d);n.onended=()=>{n.disconnect();f.disconnect();g.disconnect();};
+  },
+  fx(kind,own=true){
+    if(this.ctx?.state!=='running'||this.level.se<=0||!FX_TYPES.has(kind))return;
+    const t=this.ctx.currentTime+.008, stamp=kind+(own?'1':'0');
+    if(t-(this.last.get(stamp)??-1)<(kind==='hit'||kind==='cover'?.075:own?.039:.105))return;
+    this.last.set(stamp,t);
+    const bus=this.effects,v=own?1:.38;
+    const hit=(d,h,g)=>this.noiseHit(bus,t,d,h,g*v);
+    const note=(from,to,d,g,type='triangle',start=t)=>this.tone(bus,start,from,to,d,g*v,type);
+    switch(kind){
+      case 'HG':hit(.055,2200,.22);note(173,94,.07,.16);break;
+      case 'SMG':hit(.033,3200,.19);note(235,147,.044,.12);break;
+      case 'AR':hit(.074,1770,.23);note(144,76,.084,.17);break;
+      case 'SR':hit(.12,1180,.28);note(125,48,.14,.19);break;
+      case 'blade':hit(.083,3600,.11);note(740,430,.074,.08,'sine');break;
+      case 'enemy':note(185,94,.08,.10);break;
+      case 'hit':note(470,209,.053,.11);break;
+      case 'cover':hit(.09,790,.17);note(223,142,.055,.10);break;
+      case 'reload':hit(.06,3900,.145);note(670,488,.055,.12,'triangle',t+.071);break;
+      case 'skill':for(const [i,f] of [392,523,659,784].entries())note(f,f,.17,.15,'triangle',t+i*.052);break;
+      case 'card':for(const [i,f] of [523,659,784].entries())note(f,f,.2,.12,'sine',t+i*.12);break;
+      case 'over':note(330,186,.31,.14);note(247,116,.44,.13,'triangle',t+.17);break;
+      case 'coin':note(720,960,.085,.11);break;
+      case 'recruitScan':note(310,520,.23,.13,'sine');note(410,700,.25,.10,'sine',t+.16);break;
+      case 'recruitVerify':note(480,580,.20,.10,'sine');note(630,730,.22,.08,'sine',t+.15);break;
+      case 'recruitLock':for(const [i,f] of [440,554,740].entries())note(f,f,.25,.09,'triangle',t+i*.082);break;
+      case 'recruitPickupLock':for(const [i,f] of [392,587,784,1175].entries())note(f,f,.30,.09,'sine',t+i*.09);break;
+      case 'recruitR':note(523,784,.16,.12,'triangle');break;
+      case 'recruitSR':for(const [i,f] of [523,659,880].entries())note(f,f,.21,.13,'triangle',t+i*.075);break;
+      case 'recruitSSR':for(const [i,f] of [392,523,659,784,1047,1319].entries())note(f,f,.33,.135,'triangle',t+i*.070);break;
+    }
+  },
+  tick(mode){
+    if(this.ctx?.state!=='running')return;
+    const c=this.ctx,now=c.currentTime;
+    if(mode!==this.mode||this.next<now-.1){this.mode=mode;this.next=now+.025;this.step=0;}
+    if(this.level.bgm<=0){this.next=now+.03;return;}
+    const p=BGM_PATTERNS[mode],hz=n=>440*2**((n-69)/12);
+    while(this.next<now+.11){
+      const t=this.next,i=this.step++%32,part=Math.floor(i/8),s=i%8,b=this.music;
+      if(p.lead[i]){const f=hz(p.lead[i]);this.tone(b,t,f,f,p.beat*.86,.09,'triangle');}
+      if(s%2===0){const f=hz(p.arp[part][(s/2)%3]);this.tone(b,t+.022,f,f,p.beat*1.04,.042,'sine');}
+      if(s===0||s===4){const n=hz(p.bass[part]);this.tone(b,t,n,n,p.beat*1.9,.09,'triangle');}
+      if(mode==='battle'&&(s===0||s===4))this.tone(b,t,108,42,.105,.12,'sine');
+      if(mode==='battle'&&s%2===1)this.noiseHit(b,t,.033,4000,.045);
+      this.next+=p.beat;
+    }
+  }
+};
+function openSoundPanel(open){
+  $('audioPanel').hidden=!open;$('audioBtn').setAttribute('aria-expanded',String(open));
+  if(open)AUDIO.arm();
+}
+function setupSound(){
+  AUDIO.load();
+  $('audioBtn').onclick=()=>openSoundPanel($('audioPanel').hidden);
+  $('audioClose').onclick=()=>openSoundPanel(false);
+  addEventListener('pointerdown',()=>AUDIO.arm(),{capture:true,passive:true});
+  addEventListener('keydown',()=>AUDIO.arm(),{capture:true});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('audioPanel').hidden)openSoundPanel(false);});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&AUDIO.ctx?.state==='running')AUDIO.ctx.suspend().catch(()=>{});
+    else if(!document.hidden&&AUDIO.ctx)AUDIO.arm();
+  });
+}
+
+// 発生番号付きの効果音。ゲストは同じイベントを2度鳴らさない。
+function soundEvent(R,k,owner=-1){
+  if(!R||!FX_TYPES.has(k))return;
+  if(R.online){R.soundEvents.push([++R.soundSeq,k,owner]);if(R.soundEvents.length>18)R.soundEvents.shift();}
+  AUDIO.fx(k,owner===0||owner<0&&k!=='enemy');
+}
+function takeSounds(sounds){
+  if(!Array.isArray(sounds)||sounds.length>18)return;
+  for(const e of sounds){
+    if(!Array.isArray(e)||!Number.isSafeInteger(e[0])||e[0]<=N.soundSeen||!FX_TYPES.has(e[1]))continue;
+    N.soundSeen=e[0];AUDIO.fx(e[1],e[2]===N.slot||e[2]<0&&e[1]!=='enemy');
+  }
+}
+
+// 画面に重ねる玩具風の武器。元の立ち絵はそのまま使う。
+const GUN_ART={
+ HG:{length:13,body:8,tint:'#83b9dc'},
+ SMG:{length:18,body:12,tint:'#9acfa6'},
+ AR:{length:22,body:15,tint:'#dfac70'},
+ SR:{length:25,body:13,tint:'#bfa1e8'}
+};
+function gunOffset(angle){return {x:Math.cos(angle)*6,y:-15};}
+const ACTION_POSES={"up":["assets/images/action-poses/up-0.webp",[[7,2,58,96],[74,2,67,96],[149,2,62,96],[223,2,57,96],[5,102,61,96],[76,102,64,96],[149,102,61,96],[218,102,68,96],[2,202,67,96],[74,202,68,96],[150,202,60,96],[222,202,59,96]]],"fire":["assets/images/action-poses/fire-0.webp",[[3,2,66,96],[74,9,68,89],[146,4,68,94],[218,2,67,96],[2,102,68,96],[74,106,68,92],[146,104,68,94],[218,107,68,91],[2,211,68,87],[74,209,68,89],[147,202,65,96],[218,202,67,96]]],"down":["assets/images/action-poses/down-0.webp",[[4,2,64,96],[74,12,68,86],[146,12,68,86],[218,5,68,93],[5,102,61,96],[74,113,68,85],[146,108,68,90],[218,120,68,78],[2,212,68,86],[74,221,68,77],[148,202,64,96],[220,202,63,96]]],"starter":["assets/images/action-poses/starter-0.webp",[[6,2,60,96],[79,2,58,96],[150,2,59,96],[220,2,64,96],[15,102,41,96],[82,102,52,96],[160,102,40,96],[225,102,53,96],[10,202,51,96],[79,202,58,96],[155,202,50,96],[218,203,68,95]]]};
+function unitPose(a){
+  if(a.c.wpn==='BLADE')return null;
+  if(a.vertical<0)return 'up';
+  if(a.vertical>0)return 'down';
+  return a.skin?null:'down';
+}
+const STARTER_POSES={'レイン':0,'ミナ':1,'ヨル':2,'エマ':3};
+const POSE_ROSTER=['shizuku','luna','hinata','yukari','kanade','komugi','aoi','midori','yume','koharu','mahiru','iroha'];
+const POSE_CACHE={};
+const REDRAWN_POSES={"kanade":{"up":"assets/images/redrawn-poses/kanade-up.webp","down":"assets/images/redrawn-poses/kanade-down.webp","fire":"assets/images/redrawn-poses/kanade-fire.webp"},"aoi":{"up":"assets/images/redrawn-poses/aoi-up.webp","down":"assets/images/redrawn-poses/aoi-down.webp","fire":"assets/images/redrawn-poses/aoi-fire.webp"}};
+const TSUBASA_POSES={"fire": "assets/images/tsubasa-poses/fire.webp", "up": "assets/images/tsubasa-poses/up.webp", "down": "assets/images/tsubasa-poses/down.webp"};
+function poseFrame(a,pose){
+  if(!pose)return null;
+  const poses=REDRAWN_POSES[a.skin]??(a.skin==='tsubasa'?TSUBASA_POSES:null);
+  if(poses){
+    const key=a.skin+'-'+pose,src=poses[pose];
+    if(!src)return null;
+    const img=POSE_CACHE[key]||(POSE_CACHE[key]=Object.assign(new Image(),{src}));
+    return img.complete&&img.naturalWidth?{img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight}:null;
+  }
+  const student=POSE_ROSTER.indexOf(a.skin);
+  const key=student>=0?pose:'starter';
+  const i=student>=0?student:['fire','up','down'].indexOf(pose)*4+STARTER_POSES[a.c.name];
+  const set=ACTION_POSES[key],rect=set?.[1][i];
+  if(!rect)return null;
+  const img=POSE_CACHE[key]||(POSE_CACHE[key]=Object.assign(new Image(),{src:set[0]}));
+  if(!img.complete||!img.naturalWidth)return null;
+  const [x,y,w,h]=rect;
+  return {img,x,y,w,h};
+}
+// Cosmetic silhouettes only: the existing attack ranges and hitboxes are unchanged.
+const WEAPON_SHAPES={
+  HG:{main:[[-6,-5],[9,-5],[12,-3],[12,1],[2,1],[0,7],[-5,7],[-4,1],[-6,1]],trim:[[-5,-4],[9,-4],[9,-2],[-5,-2]],parts:[[9,-3,4,3]]},
+  SMG:{main:[[-9,-3],[-3,-3],[-1,-5],[13,-5],[16,-3],[16,1],[8,1],[8,8],[4,8],[4,1],[0,1],[-1,5],[-5,5],[-5,1],[-9,1]],trim:[[-3,-4],[14,-4],[14,-2],[-3,-2]],parts:[[15,-3,3,3],[-9,-2,4,2]]},
+  AR:{main:[[-11,-5],[-5,-5],[-2,-4],[15,-4],[17,-3],[17,1],[9,1],[10,6],[8,8],[5,4],[5,1],[0,1],[-1,5],[-4,4],[-4,1],[-8,1],[-11,3]],trim:[[-3,-3],[15,-3],[15,-1],[-3,-1]],parts:[[15,-2,7,2],[2,-6,8,2]]},
+  SR:{main:[[-12,-5],[-5,-5],[-3,-3],[13,-3],[14,-2],[14,1],[7,1],[6,4],[3,4],[3,1],[-1,1],[-2,5],[-6,4],[-6,0],[-11,2]],trim:[[-3,-2],[11,-2],[11,0],[-3,0]],parts:[[12,-1.6,13,1.8],[0,-7,12,3],[2,-5,2,2],[8,-5,2,2],[22,-2.5,3,3]]}
+};
+function weaponPoly(p,points,fill,outline){
+  p.beginPath();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();
+  p.fillStyle=fill;p.fill();
+  if(outline){p.strokeStyle='#121722';p.lineWidth=1.15;p.stroke();}
+}
+function paintWeapon(p,type,flash=0,rarity='R'){
+  if(type==='BLADE'){
+    const edge=rarity==='SSR'?'#b6edff':rarity==='SR'?'#f5ffe9':'#e1b783';
+    p.fillStyle='#352b2e';p.fillRect(0,-2,10,4);
+    p.fillStyle=rarity==='SSR'?'#bbcdef':'#d6ad62';p.fillRect(9,-5,2,10);
+    weaponPoly(p,[[11,-3],[28,-3],[32,0],[27,2],[11,3]],edge,true);
+    return;
+  }
+  const spec=GUN_ART[type],shape=WEAPON_SHAPES[type];if(!spec||!shape)return;
+  weaponPoly(p,shape.main,'#27384b',true);
+  weaponPoly(p,shape.trim,spec.tint,false);
+  for(const bit of shape.parts){p.fillStyle='#c5d2e2';p.fillRect(...bit);}
+  if(flash>0){
+    p.save();p.translate(spec.length,-1.2);p.globalAlpha=Math.min(1,flash/.07);
+    weaponPoly(p,[[0,0],[5,-3.4],[9,-.5],[6,.7],[4,2.4]],'#ffc871',false);
+    p.fillStyle='#fff4c7';p.fillRect(.5,-1.1,4,2);p.restore();
+  }
+}
+// Selected purely from the rendered aim angle; movement and projectiles are unchanged.
+const FIRE_RECTS={"shizuku":[[31,5,54,90,170,35,182,301],[146,5,55,90,96,145,186,305],[254,5,72,90,4,113,242,303],[371,5,69,90,223,114,232,304]],"mahiru":[[31,103,54,90,179,40,188,315],[147,103,53,90,108,170,190,324],[255,103,69,90,6,141,249,324],[372,103,67,90,233,141,242,324]],"yume":[[30,201,56,90,195,48,202,325],[141,201,65,90,119,164,234,322],[252,201,76,90,9,139,274,324],[368,201,76,90,269,139,272,324]],"hinata":[[29,299,58,90,183,17,193,299],[144,299,60,90,98,158,199,301],[251,299,78,90,8,127,266,305],[368,299,76,90,253,127,255,303]],"yukari":[[31,397,53,90,169,8,178,304],[147,397,54,90,96,151,184,306],[250,397,79,90,6,136,268,305],[368,397,75,90,245,127,252,304]],"koharu":[[28,495,59,90,191,10,203,309],[141,495,66,90,119,158,226,307],[247,495,85,90,6,126,292,309],[364,495,84,90,282,129,288,310]],"luna":[[30,593,56,90,175,7,198,318],[142,593,64,90,127,263,228,320],[236,593,108,90,6,160,380,317],[353,593,105,90,367,152,375,320]],"aoi":[[32,691,52,90,175,7,185,318],[146,691,55,90,97,259,191,313],[238,691,103,90,6,145,353,308],[354,691,103,90,348,142,354,310]],"iroha":[[32,789,52,90,174,4,185,318],[147,789,54,90,93,280,188,312],[240,789,99,90,6,158,341,310],[353,789,105,90,351,155,358,307]]};
+let directionalFireAtlas;
+function firingDirection(angle){
+  const dx=Math.cos(angle),dy=Math.sin(angle);
+  return Math.abs(dy)>Math.abs(dx)?dy<0?0:1:dx<0?2:3;
+}
+function firingFrame(a){
+  const frames=FIRE_RECTS[a.skin];
+  if(!frames||a.c.wpn==='BLADE')return null;
+  if(!directionalFireAtlas){
+    directionalFireAtlas=new Image();directionalFireAtlas.decoding='async';
+    directionalFireAtlas.src='assets/battle/fire-directions.webp';
+  }
+  if(!(a.flash>0)||!directionalFireAtlas.complete||!directionalFireAtlas.naturalWidth)return null;
+  const [x,y,w,h,mx,my,srcW,srcH]=frames[firingDirection(a.gunAngle??-Math.PI/2)];
+  return {img:directionalFireAtlas,x,y,w,h,mx:mx/srcW,my:my/srcH};
+}
+function drawSpriteFlash(a,x,y){
+  if(!(a.flash>.075))return;
+  const angle=Number.isFinite(a.gunAngle)?a.gunAngle:-Math.PI/2;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=.82;
+  weaponPoly(ctx,[[0,0],[3,-2.4],[7,-2],[4,.35],[6,2],[1,1.45]],shotColor(a.c.element,'#ffc871'),false);
+  ctx.fillStyle='#fffdf0';ctx.fillRect(1,-.5,2,1);ctx.restore();
+}
+function drawWeapon(a,bob=0){
+  const angle=Number.isFinite(a.gunAngle)?a.gunAngle:-1.3;
+  const blade=a.c.wpn==='BLADE',grip=blade?{x:0,y:-13}:gunOffset(angle);
+  const recoil=!blade&&a.flash>0?Math.min(2,a.flash*15):0;
+  ctx.save();ctx.translate(a.x+grip.x,a.y+grip.y+bob);ctx.rotate(angle);
+  if(Math.cos(angle)<0)ctx.scale(1,-1);
+  ctx.translate(-recoil,0);paintWeapon(ctx,a.c.wpn,a.flash,a.c.rar);ctx.restore();
+}
+
+// Four-direction layered fallback also supports rifles without a dedicated atlas.
+function drawLayeredShot(a,direction){
+  const angle=Number.isFinite(a.gunAngle)?a.gunAngle:-Math.PI/2;
+  const vertical=direction<2,sign=direction===2?-1:1;
+  const x=direction===0?8:direction===1?0:sign*8;
+  const y=direction===0?-29:direction===1?-22:-22;
+  ctx.save();ctx.translate(a.x+x,a.y+y);ctx.rotate(angle);
+  if(Math.cos(angle)<0)ctx.scale(1,-1);
+  const shrink=vertical?(direction===0?.78:.53):.9;
+  ctx.scale(shrink,.88);ctx.translate(-Math.min(2,a.flash*11),0);
+  paintWeapon(ctx,a.c.wpn,a.flash,a.c.rar);
+  if(direction!==0){
+    ctx.fillStyle='#f1c5a2';ctx.strokeStyle='#211f33';ctx.lineWidth=.8;
+    for(const [x,y] of (a.c.wpn==='HG'?[[0,3],[5,1]]:[[0,3],[10,2]])){
+      ctx.beginPath();ctx.ellipse(x,y,2.5,2.2,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function makeRun(groups,online=false,stage=null){
+  const lineup=groups.flatMap(({slot,team,levels,trained,promo})=>team.map(name=>({name,slot,skin:skinOf(charOf(name)),level:validLimit(levels?.[name]),studentLevel:studentLevelOf(trained?.[name]),promoted:slot!==CPU_OWNER&&promo===name&&!!validPromotion(name)})));
+  const n=lineup.length;
+  const allies=lineup.map(({name,slot,skin,level,studentLevel,promoted},i)=>{
+    const c=charOf(name),maxHp=limitHP(c,level,promoted,studentLevel),loadedMag=magCapacity(c,1);
+    return{c,skin,level,studentLevel,promoted,rar:unitRarity(c,promoted,level),idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
+      fireCd:Math.min(i,5)*0.15,dead:false,ammo:loadedMag,loadedMag,reloadCd:0,reloadTotal:0};
+  });
+  return{
+    allies,online,stage,won:false,reward:null,breachCount:0,phase:1,phaseT:0,need:0,kills:0,total:0,coins:0,t:0,
+    enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],blastImpacts:[],spawnCd:0,spawned:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
+    controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
+    autoMove:Array(COOP_SLOTS).fill(false),autoSkill:Array(COOP_SLOTS).fill(false),
+    moves:Array(COOP_SLOTS).fill(null),aim:Array(COOP_SLOTS).fill(null),lastPoint:Array(COOP_SLOTS).fill(null),
+    upgradeLevels:{},cardLevelsBy:{},weaponLevels:{},weaponCd:{},level:1,xp:0,cardPending:[],cardPicks:{},stBy:{},charLv:{}
+  };
+}
+function startMission(){
+  const stage=campaignStage(selectedMission),team=netParty(party);
+  if(!stage||campaignIndex(stage.id)>campaignSave.cleared||!team.length||run||N.mode||!spendSortieStamina(stage))return;
+  reseed('mission-'+stage.id);
+  run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,stage);
+  $('campaignOv').classList.remove('show');$('campRetreat').textContent='撤退して作戦一覧へ';$('campRetreat').hidden=false;
+  fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
+}
+function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
+
+function xpNeed(level){return 6+3*level;}
+function hasPicked(R,slot){return Object.prototype.hasOwnProperty.call(R.cardPicks||{},slot);}
+function sanitizePicks(o){
+  const out={};
+  if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
+    const s=Number(k);
+    if(Number.isInteger(s)&&s>=0&&s<COOP_SLOTS&&Number.isInteger(v)&&(v===HEAL_PICK||(CARDS[v]&&!CARDS[v].retired)))out[s]=v;
+  }
+  return out;
+}
+function sanitizeCharLv(o){
+  const out={};
+  if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
+    const slot=Number(k),lv=Number(v);
+    if(Number.isInteger(slot)&&slot>=0&&slot<COOP_SLOTS&&Number.isInteger(lv)&&lv>=1&&lv<=UPGRADE_MAX_LEVEL)out[slot]=lv;
+  }
+  return out;
+}
+function sanitizeStBy(o){
+  const out={};
+  const num=(x,d)=>Number.isFinite(x)?x:d;
+  if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
+    const s=Number(k);
+    if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!v||typeof v!=='object')continue;
+    out[s]={dmgMul:num(v.dmgMul,1),rateMul:num(v.rateMul,1),rangeAdd:num(v.rangeAdd,0),pierce:v.pierce===true,splash:num(v.splash,0),magMul:num(v.magMul,1),reloadMul:num(v.reloadMul,1)};
+  }
+  return out;
+}
+function sanitizeCardIdsBy(o){
+  const out={};
+  if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
+    const s=Number(k);
+    if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!Array.isArray(v))continue;
+    out[s]=v.filter(i=>Number.isInteger(i)&&CARDS[i]&&!CARDS[i].retired).slice(0,3);
+  }
+  return out;
+}
+function sanitizeWeapons(o){
+  const out={};
+  if(o&&typeof o==='object')for(const [slot,mine] of Object.entries(o)){
+    const s=Number(slot);
+    if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!mine||typeof mine!=='object')continue;
+    out[s]={};
+    for(const [id,lv] of Object.entries(mine))if(EXTRA_WEAPONS[id]&&Number.isInteger(lv)&&lv>0&&lv<=UPGRADE_MAX_LEVEL)out[s][id]=lv;
+  }
+  return out;
+}
+// レベルアップ。全員が同時に止まり、各自1枚ずつ選ぶ。
+function offerCards(){
+  run.paused=true;run.moves.fill(null);run.aim.fill(null);soundEvent(run,'card');
+  run.cardPending=run.online?N.activeSlots():[0];
+  run.cardPicks={};
+  run.cardIdsBy={};
+  for(const s of run.cardPending)run.cardIdsBy[s]=drawUpgradeCards(run,s);
+  renderCards();if(run.online)N.snapshot();
+}
+function levelUp(R){R.xp-=xpNeed(R.level);R.level++;offerCards();}
+// 取った強化をプレイヤーごとに記録する（上限Lv4もこの人ごと）。
+function bumpCard(R,slot,id){
+  const mine=(R.cardLevelsBy[slot]??={});
+  mine[id]=(mine[id]??0)+1;
+  R.upgradeLevels[id]=(R.upgradeLevels[id]??0)+1;
+}
+// フェーズ終わりの宝箱。強化される人をランダムに選び、その人が持つ武器・強化カードのレベルを上げる。
+// 確率で1・3・5回。
+function phaseChest(R){
+  const roll=rnd(),count=roll<.6?1:roll<.9?3:5;
+  const slots=R.online?N.activeSlots():[0];
+  for(let n=0;n<count;n++){
+    const owners=slots.filter(s=>charLvOf(R,s)<UPGRADE_MAX_LEVEL||Object.keys(R.cardLevelsBy[s]??{}).map(Number).some(i=>CARDS[i]&&!CARDS[i].retired&&(R.cardLevelsBy[s][i]??0)<UPGRADE_MAX_LEVEL));
+    const slot=owners.length?owners[Math.floor(rnd()*owners.length)]:slots[Math.floor(rnd()*slots.length)];
+    const own=Object.keys(R.cardLevelsBy[slot]??{}).map(Number).filter(i=>CARDS[i]&&!CARDS[i].retired&&(R.cardLevelsBy[slot][i]??0)<UPGRADE_MAX_LEVEL);
+    let ids=own;
+    if(!ids.length)ids=CARDS.map((c,i)=>i).filter(i=>!CARDS[i].retired&&!CARDS[i].weapon&&!CARDS[i].heal&&(!CARDS[i].available||CARDS[i].available(R,slot))&&(R.cardLevelsBy[slot]?.[i]??0)<UPGRADE_MAX_LEVEL);
+    const opts=ids.slice();
+    if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL)opts.push('char');
+    if(!opts.length)break;
+    const pick=opts[Math.floor(rnd()*opts.length)];
+    if(pick==='char'){R.charLv??={};R.charLv[slot]=charLvOf(R,slot)+1;}
+    else{CARDS[pick].f(R,slot);bumpCard(R,slot,pick);}
+  }
+  pop(W/2,TY()-80,count>1?`宝箱！強化 ×${count}`:'強化','#ffe09a');
+}
+function advancePhase(R){
+  R.phase++;R.phaseT=0;R.kills=0;R.spawned=0;
+  save();if(R.online)N.snapshot();
+}
+function applyPicks(){
+  for(const slot of run.cardPending){
+    const id=run.cardPicks[slot];
+    if(id===undefined)continue;
+    if(id===HEAL_PICK){healOwnAllies(run,slot);continue;}
+    CARDS[id].f(run,slot);bumpCard(run,slot,id);
+  }
+  run.cardPending=[];run.cardPicks={};run.paused=false;stopCardTimer();
+  save();$('cardOv').classList.remove('show');
+  if(run.online)N.snapshot();
+}
+function dropCardSlot(slot){
+  run.cardPending=run.cardPending.filter(s=>s!==slot);delete run.cardPicks[slot];
+  if(!run.cardPending.length||run.cardPending.every(s=>hasPicked(run,s)))applyPicks();
+  else{renderCards();N.snapshot();}
+}
+// 取った強化を画面に並べる。同じ強化を重ねるほど光が強くなる。
+function renderUpgradeStrip(){
+  const entries=Object.entries(run?.upgradeLevels??{}).filter(([id,lv])=>CARDS[id]&&lv>0).sort((a,b)=>b[1]-a[1]);
+  const lvChip=document.createElement('span');
+  lvChip.textContent=`Lv.${run?.level??1}｜経験値 ${run?.xp??0}/${xpNeed(run?.level??1)}`;
+  $('upgradeStrip').replaceChildren(lvChip,...entries.map(([id,lv])=>{
+    const chip=document.createElement('span');
+    chip.dataset.rarity=CARDS[id].rar;chip.style.setProperty('--lv',String(Math.min(lv,8)));
+    chip.textContent=`${CARDS[id].t} ×${lv}`;return chip;
+  }));
+}
+function sanitizeUpgrades(o){
+  const out={};
+  if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
+    const i=Number(k);
+    if(Number.isInteger(i)&&CARDS[i]&&!CARDS[i].retired&&Number.isInteger(v)&&v>0&&v<=999)out[i]=v;
+  }
+  return out;
+}
+// 協力プレイでは、選択画面に制限時間を付ける。時間切れは3枚からランダムに自動選択。
+const CARD_TIME_LIMIT_MS=15000;
+let cardTimer=null;
+function stopCardTimer(){if(cardTimer){clearInterval(cardTimer);cardTimer=null;}$('cardTimer').textContent='';}
+function startCardTimer(own){
+  stopCardTimer();
+  if(!own||!run?.online)return;
+  const end=Date.now()+CARD_TIME_LIMIT_MS;
+  const tick=()=>{
+    if(!run||!run.paused||!$('cardOv').classList.contains('show')){stopCardTimer();return;}
+    const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+    $('cardTimer').textContent=`残り ${left} 秒。時間切れになると自動で選ばれます`;
+    if(left>0)return;
+    stopCardTimer();
+    const picks=[...$('cards').querySelectorAll('button.card:not([disabled])')];
+    if(picks.length)picks[Math.floor(Math.random()*picks.length)].click();
+  };
+  tick();cardTimer=setInterval(tick,250);
+}
+function renderCards(){
+  stopCardTimer();
+  const me=N.role==='guest'?N.slot:0, pending=run.cardPending||[];
+  const own=pending.includes(me)&&!hasPicked(run,me);
+  const picked=pending.filter(s=>hasPicked(run,s)).length;
+  $('cardTitle').textContent=own?`レベルアップ！ Lv.${run.level} 強化を1つ選んでください`:`選択中…（${picked}/${pending.length}人）`;
+  showCampaignRadio();
+  const milestone=run.challenge&&CHALLENGE_PRIZES.find(p=>p.phase===run.phase);
+  $('challengeCardNote').textContent=run.challenge?`フェーズ ${run.phase} / ${CHALLENGE_PHASES.length} クリア`+
+    (milestone?(run.challenge.awards.includes(run.phase)?`｜報酬：${milestone.coins}コイン`:'｜今月の報酬は受取済み'):''):`フェーズ ${run.phase} / ${wavesFor(run.stage).length} クリア`;
+  const box=$('cards');box.innerHTML='';
+  const phase=run.phase;
+  for(const id of (run.cardIdsBy?.[me]??[])){
+    const c=CARDS[id],b=document.createElement('button');
+    b.className='card';b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));b.dataset.rarity=c.rar;
+    b.setAttribute('aria-label',c.rar+' '+c.t+'。'+c.d);
+    const lv=run.upgradeLevels?.[id]??0;
+    b.innerHTML=`<b>${c.t}</b><small>${c.d}</small><em>Lv.${lv} → ${lv+1}</em>`;
+    b.onclick=()=>pickOption(id);
+    box.appendChild(b);
+  }
+  const heal=document.createElement('button');
+  heal.className='card heal';heal.disabled=!own;
+  heal.innerHTML='<b>ヒール</b><small>カードは取れません。自分の味方のHPを50%回復します（その場しのぎ）</small>';
+  heal.onclick=()=>pickOption(HEAL_PICK);
+  box.appendChild(heal);
+  $('cardOv').classList.add('show');
+  startCardTimer(own);
+}
+function pickOption(id){
+  if(N.role==='guest'){
+    if(N.send(N.link,{t:'card',id:N.gameId,phase:run.phase,i:id}))for(const button of $('cards').children)button.disabled=true;
+  }else chooseCard(id,0);
+}
+function chooseCard(id,owner){
+  if(!run||!run.paused||!run.cardPending?.includes(owner)||hasPicked(run,owner)||challengeExpired())return;
+  if(id!==HEAL_PICK&&(!(run.cardIdsBy?.[owner]??[]).includes(id)||(CARDS[id].weapon&&!weaponAvailableFor(run,CARDS[id].weapon,owner))))return;
+  run.cardPicks[owner]=id;
+  if(run.cardPending.every(slot=>hasPicked(run,slot)))applyPicks();
+  else{renderCards();if(run.online)N.snapshot();}
+}
+function showResult(){
+  fightUI(false);
+  $('campRetreat').hidden=true;$('netExit').hidden=true;
+  creditSortie(run);
+  const q=run.challenge;
+  $('overTitle').textContent=q?(q.expired?'報酬期間が切り替わりました':run.won?'チャレンジ制覇！':'チャレンジ終了'):
+    run.stage?.training?(run.won?'演習クリア！':'演習終了'):run.won?'作戦クリア！':run.stage?'作戦失敗…':'味方全滅…';
+  $('overChallenge').textContent=q?`クリアしたフェーズ：${q.cleared} / ${CHALLENGE_PHASES.length}\n今回の報酬：${numJP(run.coins)}コイン`+
+    (q.awards.length?`（フェーズ${q.awards.join('・')}）`:'')+(q.expired?'\n獲得済みの報酬は保存されています。次回は新しい月の挑戦になります。':''):'';
+  $('missionOutro').textContent=run.won?(run.stage?.clear||''):'';
+  const loot=run.reward;
+  renderCampaignReport(run.stage,run.won?loot:null);
+  $('overChapterBonus').textContent=[...(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)} ／ 恒常チケット ＋${b.tickets}枚`)].join('\n');
+  $('overGrowth').textContent=(run.growthReward||[]).map(a=>`${displayName(charOf(a.id))}：`+
+    (a.gain?`経験値 ＋${a.gain}${a.level>a.before?`　Lv.${a.before} → Lv.${a.level}`:''}`:'最大レベル')).join('\n');
+  $('overTeacher').textContent=loot&&!loot.training&&!loot.event?`先生経験値 ＋${loot.teacherXP}`+
+    (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
+  $('overTxt').textContent=q?'':`到達フェーズ ${run.phase}｜撃破数 ${run.total}`+
+    (loot?.newBlade?`\n${BLADE_STUDENT}（近接）が加入！`:``)+
+    (loot?.event&&loot.coins?`\n初クリア報酬：コイン ＋${loot.coins}`:'')+(loot?.event&&loot.tickets?`\n章クリア報酬：限定チケット ＋${loot.tickets}`:'')+
+    (loot&&!loot.training&&!loot.event?`\n${loot.first?'初回クリア':'再クリア'}報酬：${loot.coins?`コイン ＋${loot.coins}／`:``}学園ポイント ＋${loot.points}`:'');
+  $('retryBtn').textContent=run.stage?.event?(run.online?(N.role==='host'?'部屋に戻る':'退出してイベントへ'):'イベントへ'):run.stage?.training?(run.online&&N.role==='host'?'部屋に戻る':'訓練施設へ') :q?(run.online?(N.role==='host'?'部屋に戻る':'退出してチャレンジへ'):'チャレンジに戻る'):run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
+  $('overOv').classList.add('show');
+  if(run.won&&run.stage&&!run.stage.training)openStory(run.stage,'outro',null,$('retryBtn'));
+}
+function gameOver(){run.over=true;soundEvent(run,'over');save();showResult();if(run.online)N.snapshot();}
+

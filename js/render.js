@@ -1,0 +1,213 @@
+// ---- 描画 ----
+function drawElementRing(x,y,rx,ry,element,width=2){
+  const oldWidth=ctx.lineWidth;
+  ctx.lineWidth=width;ctx.strokeStyle=shotColor(element,'#e2e9f2');
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.stroke();
+  ctx.lineWidth=oldWidth;
+}
+function drawControlMarker(x,y,color){
+  ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y-5);ctx.lineTo(x,y+1);ctx.closePath();
+  ctx.fillStyle=color;ctx.fill();
+}
+function drawReload(a){
+  if(a.reloadCd<=0||a.c.wpn==='BLADE')return;
+  const x=clamp(a.x,39,W-39),y=Math.max(33,a.y-68);
+  const fraction=a.reloadTotal>0?clamp(1-a.reloadCd/a.reloadTotal,0,1):0;
+  ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center';
+  ctx.fillStyle='#111d31ee';ctx.fillRect(x-37,y-26,74,14);
+  ctx.fillStyle='#ecf8ff';ctx.fillText('リロード中',x,y-15);
+  ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#111d31ee';ctx.fill();
+  ctx.lineWidth=2.4;ctx.strokeStyle='#5f7391';ctx.stroke();
+  if(fraction>0){
+    ctx.beginPath();ctx.arc(x,y,9,-Math.PI/2,-Math.PI/2+fraction*2*Math.PI);
+    ctx.strokeStyle='#aff2ff';ctx.lineCap='round';ctx.stroke();
+  }
+  ctx.restore();
+}
+function draw(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  const colors=run?.challenge?CHALLENGE_FIELD.color:run?.stage?.color;
+  g.addColorStop(0,colors?.[0]||'#0b1230');g.addColorStop(1,colors?.[1]||'#1a0f2a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(!run)return;
+  const weather=run.stage?.field??campaignChapter(run.stage)?.field;
+  if(weather){
+    ctx.strokeStyle=weather==='rain'?'rgba(128,203,232,.18)':'rgba(235,202,158,.18)';
+    ctx.beginPath();
+    const t=performance.now()*.001;
+    for(let i=0;i<16;i++){
+      const rain=weather==='rain',x=(i*71+t*(rain?16:59))%(W+32)-16,y=(i*43+t*(rain?105:10))%(zoneTop()+14)-14;
+      ctx.moveTo(x,y);ctx.lineTo(x+(rain?-5:16),y+(rain?12:-3));
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle='rgba(45,83,130,.18)';ctx.fillRect(0,zoneTop(),W,H-zoneTop());
+  ctx.strokeStyle='#53759c';ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(0,zoneTop());ctx.lineTo(W,zoneTop());ctx.stroke();ctx.setLineDash([]);
+  for(const w of run.cover){
+    ctx.fillStyle=w.hp<=0?'#2b3340':w.temp?'#5a6fe0':'#64718b';
+    ctx.fillRect(w.x-w.w/2,w.y-w.h/2,w.w,w.h);
+    ctx.fillStyle='#161d2c';ctx.fillRect(w.x-w.w/2,w.y-w.h/2-5,w.w,3);
+    ctx.fillStyle=w.temp?'#9baaff':'#8ee8ae';ctx.fillRect(w.x-w.w/2,w.y-w.h/2-5,w.w*Math.max(0,w.hp/w.max),3);
+  }
+  // 城壁ライン
+  ctx.fillStyle='#1d2a4d';ctx.fillRect(0,WALL(),W,H-WALL());
+  ctx.fillStyle='#4b6cb7';ctx.fillRect(0,WALL(),W,3);
+
+  // 味方
+  for(const a of run.allies){
+    if(a.dead){
+      ctx.fillStyle='#444';ctx.beginPath();ctx.arc(a.x,a.y,16,0,Math.PI*2);ctx.fill();
+      continue;
+    }
+    const w=weaponOf(a.c);
+    const controlled=run.controlled[a.owner]===a.idx;
+    if(controlled){ctx.strokeStyle='rgba(140,170,255,.14)';ctx.setLineDash([6,8]);
+    ctx.beginPath();ctx.arc(a.x,a.y,unitRange(a,run),0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([]);}
+    const color=PLAYER_COLORS[a.owner]||'#abb5ca';
+    const fired=firingFrame(a),direction=firingDirection(a.gunAngle??-Math.PI/2);
+    const layeredShot=!fired&&a.flash>0&&a.c.wpn!=='BLADE';
+    const pose=layeredShot?(direction===0?'up':direction===1?'down':null):unitPose(a);
+    const frame=fired||poseFrame(a,pose),sprite=frame?.img||loadSkin(a.skin);
+    const bob=fired||layeredShot?0:a.vertical?Math.sin(performance.now()*.023+a.idx)*1.4:0;
+    const ready=!!(sprite?.complete&&sprite.naturalWidth>0);
+    drawElementRing(a.x,ready?a.y-24:a.y,ready?23:20,ready?28:20,a.c.element);
+    if(controlled)drawControlMarker(a.x,ready?a.y-55:a.y-24,color);
+    ctx.textAlign='center';ctx.font='bold 9px system-ui';
+    if(ready){
+      const sw=frame?.w||sprite.naturalWidth,sh=frame?.h||sprite.naturalHeight;
+      const scale=fired?Math.min(50/sh,63/sw):Math.min(48/sh,38/sw);
+      const height=sh*scale,width=sw*scale;
+      ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(a.x,a.y+2,13,4,0,0,Math.PI*2);ctx.fill();
+      if(frame){
+        if(layeredShot&&direction===0)drawLayeredShot(a,direction);
+        const sidestep=fired?(direction===2?Math.max(0,width-34)*.25:direction===3?-Math.max(0,width-34)*.25:0):0;
+        const x=a.x-width/2+sidestep,y=a.y-height+bob;
+        ctx.drawImage(sprite,frame.x,frame.y,sw,sh,x,y,width,height);
+        if(fired)drawSpriteFlash(a,x+fired.mx*width,y+fired.my*height);
+      }
+      else if(Math.cos(a.gunAngle??-1.3)<0){
+        ctx.save();ctx.translate(a.x,0);ctx.scale(-1,1);
+        ctx.drawImage(sprite,-width/2,a.y-height+bob,width,height);ctx.restore();
+      }else ctx.drawImage(sprite,a.x-width/2,a.y-height+bob,width,height);
+      ctx.fillStyle=w.color;ctx.fillText(a.owner===CPU_OWNER?'CPU '+w.short:w.short,a.x,a.y+14);
+    }else{
+      ctx.fillStyle=w.color;ctx.beginPath();ctx.arc(a.x,a.y,17,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#0b0f1a';ctx.fillText(a.owner===CPU_OWNER?'CPU '+w.short:w.short,a.x,a.y+4);
+    }
+    if(layeredShot){
+      if(direction!==0||!ready||!frame)drawLayeredShot(a,direction);
+    }else if(!fired)drawWeapon(a,bob);
+    const allyElement=ELEMENTS[a.c.element];
+    if(allyElement){ctx.beginPath();ctx.fillStyle='#11202f';ctx.arc(a.x+17,a.y-25,7,0,Math.PI*2);ctx.fill();
+      ctx.font='bold 9px system-ui';ctx.fillStyle=allyElement.color;ctx.fillText(allyElement.label,a.x+17,a.y-22);}
+    const ratio=Math.max(0,a.hp/a.maxHp);
+    ctx.fillStyle='#ddd';ctx.font='10px system-ui';
+    if(a.c.wpn==='BLADE')ctx.fillText('近接',a.x,a.y+36);
+    else if(a.reloadCd<=0)ctx.fillText(`${a.ammo}/${a.loadedMag??magOf(a)}`,a.x,a.y+36);
+    ctx.fillStyle='#222';ctx.fillRect(a.x-22,a.y+24,44,4);
+    ctx.fillStyle=ratio>0.3?'#7dff9a':'#ff7070';ctx.fillRect(a.x-22,a.y+24,44*ratio,4);
+  }
+
+  // 敵
+  for(const e of run.enemies)drawEnemy(e);
+  for(const s of run.slashes||[]){
+    ctx.save();ctx.globalAlpha=Math.min(1,s.t/.18);
+    ctx.lineCap='round';ctx.strokeStyle=shotColor(s.element,'#f8d78a');ctx.lineWidth=7;
+    ctx.beginPath();ctx.arc(s.x,s.y,s.radius,s.angle-s.arc,s.angle+s.arc);ctx.stroke();
+    ctx.strokeStyle='#fff8e0';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(s.x,s.y,s.radius-3,s.angle-s.arc*.87,s.angle+s.arc*.87);ctx.stroke();
+    ctx.restore();
+  }
+
+  // 弾
+  for(const b of run.bullets){
+    ctx.fillStyle=shotColor(b.element,'#fff3b0');
+    const angle=b.angle??(Number.isFinite(b.vx)&&Number.isFinite(b.vy)?Math.atan2(b.vy,b.vx):null);
+    if(angle!==null){
+      ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2.5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(b.x-Math.cos(angle)*13,b.y-Math.sin(angle)*13);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+    }
+    ctx.beginPath();ctx.arc(b.x,b.y,3.6,0,Math.PI*2);ctx.fill();
+    // 敵弾とは違い、味方の弾には白い芯を付ける。
+    ctx.fillStyle='#fffdf0';ctx.beginPath();ctx.arc(b.x,b.y,1.25,0,Math.PI*2);ctx.fill();
+  }
+
+  for(const b of run.enemyShots){ctx.fillStyle=shotColor(b.element,'#fb735e');ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();}
+  run.aim.forEach((f,i)=>{if(f){ctx.strokeStyle=PLAYER_COLORS[i];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(f.x,f.y,8,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}});
+  for(const a of run.allies)if(!a.dead)drawReload(a);
+  drawBlastImpacts(run.blastImpacts);
+  // ポップアップ
+  ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  for(const p of run.pops){
+    ctx.globalAlpha=Math.max(0,p.life/0.8);
+    ctx.fillStyle=p.c;ctx.fillText(p.t,p.x,p.y);
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawBlastImpacts(effects){
+  if(!effects?.length)return;
+  const reduce=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  ctx.save();
+  for(const e of effects){
+    const t=clamp(1-e.life/BLAST_FX_TIME,0,1),alpha=1-t;
+    const radius=(reduce ? .65 : .25+t*.75)*(18+e.tier*4);
+    ctx.globalAlpha=alpha*.18;ctx.fillStyle=shotColor(e.element,'#ffab58');
+    ctx.beginPath();ctx.arc(e.x,e.y,radius*.88,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=alpha*.83;ctx.strokeStyle=shotColor(e.element,'#ffd088');ctx.lineWidth=1.7;
+    ctx.beginPath();ctx.arc(e.x,e.y,radius,0,Math.PI*2);ctx.stroke();
+    if(!reduce){
+      ctx.globalAlpha=alpha*.60;ctx.strokeStyle='#ffe5ac';ctx.lineCap='round';ctx.lineWidth=1.8;
+      ctx.beginPath();
+      for(let i=0;i<4;i++){
+        const angle=i*Math.PI/2+.32,dx=Math.cos(angle),dy=Math.sin(angle);
+        ctx.moveTo(e.x+dx*radius*.58,e.y+dy*radius*.58);
+        ctx.lineTo(e.x+dx*radius*1.16,e.y+dy*radius*1.16);
+      }
+      ctx.stroke();
+      if(t<.38){
+        ctx.globalAlpha=.5*(1-t/.38);ctx.fillStyle='#fff3c9';
+        ctx.beginPath();ctx.arc(e.x,e.y,3.5+t*9,0,Math.PI*2);ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+function drawEnemy(e){
+  const boss=e.boss&&stageBoss(run?.stage);
+  const skin=boss?.art??run?.stage?.enemyArt??campaignChapter(run?.stage)?.skins?.[e.type];
+  const attr=ELEMENTS[e.element],img=(skin&&enemySprite(skin))||enemySprite(e.type);
+  ctx.fillStyle=img?'rgba(13,17,25,.48)':attr?.fill||'#e04f5f';
+  ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();
+  drawElementRing(e.x,e.y,e.r+1,e.r+1,e.element,e.type==='tank'?2.5:2);
+  if(boss&&e.engaged){
+    if(boss.pattern==='lanes'||boss.pattern==='crossfire'||boss.pattern==='charge'){
+      const lanes=boss.pattern==='crossfire'?beaconLanes(e):boss.pattern==='charge'?[e.markedX??e.x]:bossLanes();
+      ctx.fillStyle=boss.pattern==='lanes'?'rgba(101,200,255,.14)':'rgba(255,156,86,.22)';
+      for(const x of lanes)ctx.fillRect(x-23,e.y,46,WALL()-e.y);
+    }
+    ctx.strokeStyle=ELEMENTS[e.element]?.color??'#fcb773';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(e.x,e.y,e.r+6,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;
+  }
+  if(img){
+    const diameter=e.r*2+1.5;
+    const scale=diameter/Math.max(img.naturalWidth,img.naturalHeight);
+    const w=Math.max(img.naturalWidth*scale,e.type==='fast'?e.r*1.45:0),h=img.naturalHeight*scale;
+    ctx.drawImage(img,e.x-w/2,e.y-h/2,w,h);
+  }
+  if(e.engaged&&!boss){ctx.fillStyle='#ffedba';ctx.beginPath();ctx.arc(e.x+e.r+5,e.y,2.2,0,Math.PI*2);ctx.fill();}
+  if(attr){
+    const x=e.x+e.r*.79,y=e.y+e.r*.78;
+    ctx.fillStyle='#141c2bee';ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();
+    ctx.textAlign='center';ctx.font='bold 9px system-ui';ctx.fillStyle=attr.color;ctx.fillText(attr.label,x,y+3);
+  }
+  ctx.fillStyle='#222';ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2,3);
+  ctx.fillStyle=boss?'#ffbe78':'#7dff9a';ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2*Math.max(0,e.hp/e.max),3);
+  if(boss){
+    ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffedca';
+    ctx.fillText(e.engaged?(boss.warning??'溜め攻撃'):boss.name,e.x,e.y-e.r-10);
+  }
+}
+

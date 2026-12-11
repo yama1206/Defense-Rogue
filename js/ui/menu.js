@@ -1,0 +1,830 @@
+// ---- メニュー ----
+function renderMenu(){
+  renderMailBadge();
+  renderAchievements();
+  $('eventHomeHint').textContent=EVENT_NAME+' · '+eventCleared+' / '+EVENT_STAGES.length;
+  renderPromotion();
+  renderTeacher();
+  const challengeUnlocked=teacherProgress().level>=CHALLENGE_LEVEL;
+  $('challengeHomeHint').textContent=challengeUnlocked?'月替わりの段階報酬':'先生Lv.10で解放';
+  $('challengeBtn').dataset.locked=String(!challengeUnlocked);
+  $('coinTxt').textContent=numJP(coins);
+  $('catalogHomeHint').textContent=`所持 ${owned.length} / ${CHARS.length}人`;
+  if($('catalogOv').classList.contains('show'))renderCatalog();
+  $('gachaCoins').textContent=`所持コイン：${GACHA_PREVIEW?coins.toLocaleString('ja-JP'):coins}｜恒常チケット：${normalTickets}枚｜限定チケット：${limitedTickets}枚`;
+  if(GACHA_PREVIEW){
+    const note=$('gachaPreviewNote'),ended=previewEnded();
+    note.dataset.ended=String(ended);
+    note.textContent=ended?'ガチャお試し期間は終了しました。':'ガチャお試し中：結果は通常セーブに保存されません。12/12 23:59まで（日本時間）。';
+  }
+  $('homeParty').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}`;
+  $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
+  const figures=$('campusParty'),key=JSON.stringify(party);
+  if(figures.dataset.members!==key){
+    figures.dataset.members=key;
+    const slots=Array.from({length:MAX_PARTY},(_,i)=>{
+      const slot=document.createElement('span'),c=charOf(party[i]);
+      slot.className='campus-member'+(c?'':' vacancy');slot.dataset.element=c?.element??'';
+      if(c){
+        const im=skinThumb(c.skin);
+        if(im.children.length)im.children[0].alt='';
+        else im.alt='';
+        slot.appendChild(im);
+      }
+      else slot.textContent='＋';
+      return slot;
+    });
+    figures.replaceChildren(...slots);
+  }
+  const art=$('campusBanner'),source=$('titleArt').getAttribute('src');
+  if(source&&!art.getAttribute('src'))art.setAttribute('src',source);
+  if(rosterMigrated){
+    $('rosterMigration').hidden=false;
+    $('rosterMigration').textContent='旧ガチャ版は統合しました。凸・ピースは引き継ぎ、旧SSRは同じ武器種の新SSRに移行しています。';
+  }
+  const list=$('ownList');list.innerHTML='';
+  for(const n of owned){
+    const c=charOf(n);
+    const b=document.createElement('button');
+    b.className='chip charChip'+(party.includes(n)?' sel':'');
+    b.setAttribute('aria-pressed',String(party.includes(n)));
+    const label=document.createElement('span'),tag=document.createElement('small');
+    label.className='char-name';label.textContent=displayName(c);
+    const effectiveRarity=unitRarity(c,n===promotedStarter,limitLevels[n]);
+    b.dataset.rarity=effectiveRarity;
+    tag.className='rar-'+effectiveRarity;
+    tag.textContent=[edition(c),effectiveRarity,weaponOf(c).short,limitLevels[n]?limitLevels[n]+'凸':''].filter(Boolean).join('・');
+    const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性';
+    const lv=document.createElement('small');lv.textContent='Lv.'+studentLevelOf(studentLevels[n]);lv.className='roster-level';
+    b.append(skinThumb(c.skin),label,tag,element,lv);
+    b.onclick=()=>toggleParty(n);
+    list.appendChild(b);
+  }
+  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c),rank=limitLevels[n]||0,promoted=n===promotedStarter,lv=studentLevelOf(studentLevels[n]);return `${fullDisplayName(c)} Lv.${lv}〔${unitRarity(c,promoted,rank)}／${elementLabel(c)}属性／${w.name}／${rank}凸〕
+  最大HP ${limitHP(c,rank,promoted,lv)}／基本攻撃 ${shownAttack(c,rank,promoted,lv)}
+  技：${c.active.name}（${c.active.desc}）／固有カード：${passiveText(c)}`;});
+  $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
+  $('pullBtn').disabled=!!recruit||previewEnded()||!pullPayment(false,1);
+  $('pullTenBtn').disabled=!!recruit||previewEnded()||!pullPayment(false,10);
+  $('gachaPity').textContent=gachaPityText(null);
+  renderLimited();
+  renderLimits();
+  if($('facilityOv').classList.contains('show'))renderStudentTraining();
+}
+function renderLimits(){
+  const list=$('limitList'),rows=[];
+  const ready=id=>(limitPieces[id]||0)>0&&(limitLevels[id]||0)<LIMIT_MAX;
+  const names=[...owned].sort((a,b)=>Number(ready(b))-Number(ready(a)));
+  const count=names.filter(ready).length;
+  $('limitSummary').textContent=count?'限界突破（'+count+'人が強化可能）':'限界突破（凸）';
+  $('limitAll').disabled=!count;
+  for(const id of names){
+    const c=charOf(id),level=limitLevels[id]||0,pieces=limitPieces[id]||0,promoted=id===promotedStarter,trained=studentLevelOf(studentLevels[id]);
+    const row=document.createElement('div'),info=document.createElement('span'),stats=document.createElement('small'),button=document.createElement('button');
+    row.className='limitRow';
+    const rar=unitRarity(c,promoted,level);
+    info.textContent=fullDisplayName(c)+' '+rar+' '+level+'凸';
+    stats.textContent='ピース '+pieces+'個｜最大HP '+limitHP(c,level,promoted,trained)+'／基本攻撃 '+shownAttack(c,level,promoted,trained);
+    info.append(stats);
+    if(level<LIMIT_MAX){
+      const next=document.createElement('small');
+      next.textContent=`${level+1}凸：HP ${limitHP(c,level+1,promoted,trained)}／攻撃 ${shownAttack(c,level+1,promoted,trained)}`;
+      info.append(next);
+    }
+    button.className='chip';button.type='button';button.disabled=!ready(id);
+    button.textContent=level>=LIMIT_MAX?'最大':'1段階強化';
+    button.setAttribute('aria-label',fullDisplayName(c)+' '+(level>=LIMIT_MAX?'最大':(level+1)+'凸にする'));
+    button.onclick=()=>raiseLimit(id);
+    row.append(info,button);rows.push(row);
+  }
+  list.replaceChildren(...rows);
+}
+$('limitAll').onclick=()=>{
+  if(!$('trainingOv').classList.contains('show'))return;
+  let total=0;const done=[];
+  for(const id of owned){
+    const start=limitLevels[id]||0;let level=start,pieces=limitPieces[id]||0;
+    while(level<LIMIT_MAX&&pieces>0){level++;pieces--;}
+    if(level>start){limitLevels[id]=level;limitPieces[id]=pieces;total+=level-start;done.push(fullDisplayName(charOf(id))+' '+level+'凸');}
+  }
+  if(!total){$('limitResult').textContent='強化できるキャラがいません。';return;}
+  save();renderMenu();
+  $('limitResult').textContent=`${total}段階強化しました：`+done.join('、');
+  AUDIO.fx('coin');
+};
+function raiseLimit(id){
+  if(!$('trainingOv').classList.contains('show')||!owned.includes(id))return false;
+  const level=limitLevels[id]||0,pieces=limitPieces[id]||0;
+  if(level>=LIMIT_MAX||pieces<1)return false;
+  limitLevels[id]=level+1;
+  limitPieces[id]=pieces-1;
+  save();renderMenu();
+  const c=charOf(id);
+  $('limitResult').textContent=fullDisplayName(c)+'が'+(level+1)+'凸になりました。';
+  AUDIO.fx('coin');
+  return true;
+}
+function renderStudentTraining(){
+  const {amount,nextIn}=staminaStatus();
+  $('trainingStamina').textContent=`スタミナ ${amount} / ${STAMINA_MAX}`;
+  $('trainingStaminaBar').value=amount;
+  $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 8分で1回復';
+  $('drillCost').textContent=`消費スタミナ ${DRILL_GROWTH.cost}`;
+  $('drillXP').textContent=`クリア経験値 ＋${DRILL_GROWTH.win} / 人`;
+  const team=netParty(party),short=amount<DRILL_GROWTH.cost;
+  $('facilitySolo').disabled=$('facilityHost').disabled=short||!team.length;
+  $('facilitySolo').textContent=short?'スタミナ不足':'1人で演習';
+  const roster=$('facilityRoster');
+  const key=JSON.stringify(team.map(id=>[id,studentLevels[id],studentXP[id]]));
+  if(roster.dataset.key===key)return;
+  roster.dataset.key=key;
+  roster.replaceChildren(...team.map(id=>{
+    const c=charOf(id),level=studentLevelOf(studentLevels[id]),xp=studentXP[id]||0;
+    const cell=document.createElement('article'),portrait=gachaPortrait(c);
+    const name=document.createElement('strong'),info=document.createElement('small'),progress=document.createElement('progress');
+    cell.className='drill-member';cell.dataset.element=c.element;
+    name.textContent=displayName(c);
+    info.textContent=level===STUDENT_LEVEL_MAX?`Lv.${level} · 最大`:`Lv.${level} · ${xp} / ${levelXP(level)} XP`;
+    progress.max=levelXP(level);progress.value=level===STUDENT_LEVEL_MAX?progress.max:xp;
+    progress.setAttribute('aria-label',fullDisplayName(c)+'の経験値');
+    cell.append(portrait,name,info,progress);return cell;
+  }));
+}
+function toggleParty(n){
+  if(party.includes(n)){
+    if(party.length>1)party=party.filter(x=>x!==n);
+  }else if(party.length<MAX_PARTY){
+    party.push(n);
+  }
+  save();renderMenu();
+}
+let catalogCharacter=null,catalogScroll=0,catalogReturn=null;
+function catalogRarity(c){return unitRarity(c,c.name===promotedStarter);}
+function renderCatalog(){
+  const filter=$('catalogFilter').value||'all',list=$('catalogList');
+  const choices=CHARS.filter(c=>filter==='all'||catalogRarity(c)===filter);
+  if(!choices.some(c=>c.name===catalogCharacter))catalogCharacter=choices[0]?.name??null;
+  $('catalogCount').textContent=`${choices.length}人 ｜ タップで詳細`;
+  list.replaceChildren();
+  for(const c of choices){
+    const b=document.createElement('button'),name=document.createElement('strong'),tag=document.createElement('small');
+    b.type='button';b.className='chip catalog-pick';b.dataset.id=c.name;b.dataset.rarity=catalogRarity(c);
+    const thumb=skinThumb(c.skin);thumb.alt='';thumb.loading='lazy';
+    name.textContent=displayName(c);tag.textContent=catalogRarity(c)+'・'+(owned.includes(c.name)?'所持':'未所持');
+    b.append(thumb,name,tag);
+    b.onclick=()=>openCatalogDetail(c.name,b);
+    list.appendChild(b);
+  }
+}
+function openCatalogDetail(name,button){
+  if(!$('catalogOv').classList.contains('show')||!charOf(name))return;
+  catalogCharacter=name;catalogReturn=button;catalogScroll=$('catalogOv').scrollTop||0;
+  $('catalogOv').classList.remove('show');$('catalogDetailOv').classList.add('show');$('catalogDetailOv').scrollTop=0;
+  renderCatalogDetail();$('catalogDetailTitle').focus?.();
+}
+function closeCatalogDetail(){
+  if(!$('catalogDetailOv').classList.contains('show'))return;
+  $('catalogDetailOv').classList.remove('show');$('catalogInfo').replaceChildren();
+  $('catalogOv').classList.add('show');$('catalogOv').scrollTop=catalogScroll;
+  catalogReturn?.focus?.({preventScroll:true});
+}
+$('catalogDetailBack').onclick=closeCatalogDetail;
+function renderCatalogDetail(){
+  const box=$('catalogInfo'),c=charOf(catalogCharacter);
+  box.replaceChildren();
+  for(const b of $('catalogList').children){
+    const on=b.dataset.id===catalogCharacter;b.className='chip catalog-pick'+(on?' sel':'');
+    b.setAttribute('aria-pressed',String(on));
+  }
+  if(!c)return;
+  $('catalogDetailTitle').textContent=displayName(c);
+  renderStudentDetail(box,c);
+}
+function renderStudentDetail(box,c){
+  box.replaceChildren();
+  const row=document.createElement('div'),copy=document.createElement('div'),img=gachaPortrait(c);
+  row.className='catalog-detail';copy.className='catalog-copy';
+  const title=document.createElement('h3');title.textContent=fullDisplayName(c);copy.append(title);
+  const rank=limitLevels[c.name]||0,promoted=c.name===promotedStarter,w=weaponOf(c),lv=studentLevelOf(studentLevels[c.name]);
+  const lines=[
+    [catalogRarity(c),elementLabel(c)+'属性',w.name,owned.includes(c.name)?'Lv.'+lv+'・'+rank+'凸':'未所持（Lv.1基準）'].join(' ｜ '),
+    '最大HP '+limitHP(c,rank,promoted,lv)+' ｜ 基本攻撃 '+shownAttack(c,rank,promoted,lv)+' ｜ 移動速度 '+Math.round(w.speed*(c.passive.stat==='speed'?c.passive.mul:1)),
+    'スキル：'+c.active.name+'（'+c.active.desc+'）','固有カード：'+passiveText(c),
+    c.limited?'入手：限定ガチャ':c.name===BLADE_STUDENT?'入手：1-1クリア、ガチャ':'入手：ガチャ'
+  ];
+  for(const s of lines){const p=document.createElement('p');p.className='note';p.textContent=s;copy.appendChild(p);}
+  const art=document.createElement('div'),aura=document.createElement('div');
+  const scene=document.createElement('div'),rig=document.createElement('div');
+  scene.className='ssr-scene';rig.className='ssr-rig';
+  scene.setAttribute('aria-hidden','true');rig.setAttribute('aria-hidden','true');
+  img.className='catalog-static-art';
+  art.className='catalog-art';art.dataset.rarity=catalogRarity(c);art.dataset.element=c.element??'';
+  aura.className='rarity-aura';aura.setAttribute('aria-hidden','true');
+  for(let i=0;i<5;i++)aura.appendChild(document.createElement('i'));
+  art.append(aura,img,scene,rig);row.append(art,copy);box.appendChild(row);
+  setSsrPresentation(art,scene,rig,c);
+}
+$('catalogFilter').onchange=renderCatalog;
+
+const GACHA_POOLS=Object.fromEntries(['SSR','SR','R'].map(rar=>[rar,CHARS.filter(c=>c.rar===rar&&!c.limited)]));
+const LIMITED_BANNERS=[
+  {id:'scarlet-escort',character:'橘つばさ',title:'紅の護衛',rate:2.5,srPickupShare:.75,
+   srPickup:[{name:'栗原こむぎ',role:'遮蔽物を修復'},{name:'春野まひる',role:'味方のHPを回復'}],
+   from:Date.parse('2026-12-10T00:00:00+09:00'),until:Date.parse('2026-12-25T00:00:00+09:00')}
+];
+const JST_DATE=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric'});
+let recruit=null;
+function activeBanner(now=Date.now()){return LIMITED_BANNERS.find(b=>now>=b.from&&now<b.until)||null;}
+function shownBanner(now=Date.now()){
+  return activeBanner(now)||LIMITED_BANNERS.find(b=>b.from>now)||LIMITED_BANNERS.at(-1);
+}
+function featuredSRPool(banner){
+  return (banner?.srPickup??[]).map(x=>charOf(x.name)).filter(c=>c?.rar==='SR'&&!c.limited);
+}
+function renderLimitedSR(banner){
+  const panel=$('limitedSR'),list=$('limitedSRList'),featured=featuredSRPool(banner);
+  panel.hidden=!featured.length;
+  if(panel.dataset.banner===banner.id)return;
+  panel.dataset.banner=banner.id;
+  list.replaceChildren();
+  const totalPct=banner.srPickupShare*100;
+  for(const c of featured){
+    const item=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),role=document.createElement('small');
+    const img=skinThumb(c.skin);img.alt='';
+    name.textContent=fullDisplayName(c);
+    role.textContent=banner.srPickup.find(x=>x.name===c.name).role;
+    info.append(name,role);item.append(img,info);list.appendChild(item);
+  }
+  $('limitedSROdds').textContent=featured.length?`SRを引いたとき合計${totalPct}％（通常抽選では各${GACHA_SR_PERCENT*banner.srPickupShare/featured.length}％）`:'';
+}
+function renderLimited(now=Date.now()){
+  const open=activeBanner(now),shown=shownBanner(now),c=charOf(shown.character);
+  const img=$('limitedArt');if(img.dataset.skin!==c.skin){img.src=SCHOOL_SKINS[c.skin].src;img.alt=displayName(c);img.dataset.skin=c.skin;}
+  $('limitedTitle').textContent=`${shown.title}｜SSR ${displayName(c)}`;
+  $('limitedWindow').textContent=`${JST_DATE.format(shown.from)}〜${JST_DATE.format(shown.until-1)} 23:59（日本時間）`+
+    (open?'':now<shown.from?'｜開催前':'｜終了');
+  $('limitedSkill').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}：${c.active.desc}｜限定補正：最大HP・基本攻撃＋${Math.round((LIMITED_STAT_BONUS-1)*100)}％`;
+  renderLimitedSR(shown);
+  const guaranteed=pityCounts(shown).featuredNext;
+  const featuredRate=guaranteed?GACHA_SSR_PERCENT:shown.rate;
+  $('limitedOdds').textContent=`通常抽選：SSR ${GACHA_SSR_PERCENT}％（限定 ${featuredRate}％・恒常SSR ${GACHA_SSR_PERCENT-featuredRate}％）／SR ${GACHA_SR_PERCENT}％／R ${100-GACHA_SSR_PERCENT-GACHA_SR_PERCENT}％`;
+  $('pullLimitedBtn').disabled=!!recruit||previewEnded()||!open||!pullPayment(true,1);
+  $('pullLimitedTenBtn').disabled=!!recruit||previewEnded()||!open||!pullPayment(true,10);
+  $('limitedPity').textContent=gachaPityText(shown)+' ｜ '+
+    (guaranteed?'次のSSR：ピックアップ100％':'SSR獲得時：ピックアップ50％')+
+    (open?'':'（次回へ引き継ぎ）');
+}
+$('gachaOdds').textContent=`排出率：SSR ${GACHA_SSR_PERCENT}％／SR ${GACHA_SR_PERCENT}％／R ${100-GACHA_SSR_PERCENT-GACHA_SR_PERCENT}％`;
+function rollGacha(tierRoll=Math.random(),charRoll=Math.random(),banner=null){
+  if(banner&&tierRoll<banner.rate/100)return charOf(banner.character);
+  const rar=tierRoll<GACHA_SSR_PERCENT/100?'SSR':tierRoll<(GACHA_SSR_PERCENT+GACHA_SR_PERCENT)/100?'SR':'R';
+  const pool=GACHA_POOLS[rar];
+  if(rar==='SR'&&banner){
+    const featured=featuredSRPool(banner);
+    const other=pool.filter(c=>!featured.includes(c));
+    const share=banner.srPickupShare;
+    if(featured.length&&other.length&&share>0&&share<1){
+      const high=charRoll<share;
+      const group=high?featured:other;
+      const index=high?charRoll/share:(charRoll-share)/(1-share);
+      return group[Math.min(group.length-1,Math.floor(index*group.length))];
+    }
+  }
+  return pool[Math.floor(charRoll*pool.length)]||null;
+}
+const pityKey=banner=>banner?'limited':'permanent';
+function pityCounts(banner){
+  return gachaPity[pityKey(banner)]??{srMisses:0,ssrMisses:0,featuredNext:false};
+}
+function gachaPityText(banner){
+  const counts=pityCounts(banner);
+  return `SR以上まで最大 ${GACHA_SR_CAP-counts.srMisses}回 ｜ SSRまで最大 ${GACHA_SSR_CAP-counts.ssrMisses}回`;
+}
+const atSSRPity=counts=>counts.ssrMisses>=GACHA_SSR_CAP-1;
+function rollWithPity(tierRoll,charRoll,banner,counts){
+  if(atSSRPity(counts)){
+    if(banner&&(counts.featuredNext||tierRoll<.5))return charOf(banner.character);
+    return rollGacha(0,charRoll,null);
+  }
+  if(counts.srMisses>=GACHA_SR_CAP-1&&tierRoll>=(GACHA_SSR_PERCENT+GACHA_SR_PERCENT)/100)
+    tierRoll=GACHA_SSR_PERCENT/100;
+  const c=rollGacha(tierRoll,charRoll,banner);
+  return banner&&counts.featuredNext&&c?.rar==='SSR'?charOf(banner.character):c;
+}
+// tierRoll と charRoll の境界で区切り、実際の抽選関数へ同じ条件を渡す。
+function gachaDistribution(banner,counts=null){
+  const rates=new Map();
+  const intersect=x=>Number.isFinite(x)&&x>=0&&x<=1;
+  const sorted=xs=>[...new Set(xs.filter(intersect))].sort((a,b)=>a-b);
+  const tiers=sorted([0,banner?.rate/100,GACHA_SSR_PERCENT/100,(GACHA_SSR_PERCENT+GACHA_SR_PERCENT)/100,.5,1]);
+  const chars=[0,1];
+  const subdivide=(start,span,count)=>{for(let i=0;i<=count&&count>0;i++)chars.push(start+span*i/count);};
+  for(const pool of Object.values(GACHA_POOLS))subdivide(0,1,pool.length);
+  const picked=featuredSRPool(banner),other=GACHA_POOLS.SR.filter(c=>!picked.includes(c));
+  const share=banner?.srPickupShare;
+  if(picked.length&&other.length&&share>0&&share<1){
+    subdivide(0,share,picked.length);subdivide(share,1-share,other.length);
+  }
+  const splits=sorted(chars);
+  for(let i=1;i<tiers.length;i++)for(let j=1;j<splits.length;j++){
+    const t=(tiers[i]+tiers[i-1])/2,u=(splits[j]+splits[j-1])/2;
+    const c=counts?rollWithPity(t,u,banner,counts):rollGacha(t,u,banner);
+    if(c)rates.set(c.name,(rates.get(c.name)||0)+100*(tiers[i]-tiers[i-1])*(splits[j]-splits[j-1]));
+  }
+  return rates;
+}
+const oddsFormat=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:4});
+let oddsLimitedMode=false,oddsOrigin=null;
+function renderOdds(now=Date.now()){
+  const active=activeBanner(now),banner=oddsLimitedMode?shownBanner(now):null,available=!banner||active===banner,canShowNext=available&&!previewEnded();
+  document.getElementById('oddsOv').dataset.active=active?.id??'';
+  $('oddsPermanent').setAttribute('aria-pressed',String(!oddsLimitedMode));
+  $('oddsLimited').setAttribute('aria-pressed',String(oddsLimitedMode));
+  $('oddsPermanent').className='chip'+(!oddsLimitedMode?' sel':'');
+  $('oddsLimited').className='chip'+(oddsLimitedMode?' sel':'');
+  $('oddsBanner').textContent=banner?banner.title+(available?'':now<banner.from?'（開催前）':'（終了）'):'常設ガチャ';
+  $('oddsNote').textContent='1回あたり。基本は天井・確定を含まない割合です。'+
+    (canShowNext?'次の1回には現在の天井とピックアップ確定を反映します。10連は1回ごとに状態が変わります。':'現在引けないため、次の1回は表示しません。')+
+    ' 表示は小数第4位までです。';
+  const base=gachaDistribution(banner),next=canShowNext?gachaDistribution(banner,pityCounts(banner)):null;
+  const list=$('oddsRows');list.replaceChildren();
+  const cands=CHARS.filter(c=>base.has(c.name)).sort((a,b)=>b.rar.length-a.rar.length||(banner?.character===a.name?-1:banner?.character===b.name?1:0));
+  const pct=n=>oddsFormat.format(n||0)+'％';
+  for(const c of cands){
+    const row=document.createElement('tr'),head=document.createElement('th'),line=document.createElement('span');
+    const label=document.createElement('span'),meta=document.createElement('small'),norm=document.createElement('td'),current=document.createElement('td');
+    head.setAttribute('scope','row');line.className='odds-row-label';
+    const img=skinThumb(c.skin);img.alt='';img.loading='lazy';
+    label.textContent=displayName(c);
+    meta.textContent=c.rar+(banner?.character===c.name||featuredSRPool(banner).includes(c)?'・PU':'');
+    label.appendChild(meta);line.append(img,label);head.appendChild(line);
+    norm.textContent=pct(base.get(c.name));current.textContent=next?pct(next.get(c.name)):'—';
+    row.append(head,norm,current);list.appendChild(row);
+  }
+}
+function openOdds(limited){
+  if(recruit||!$('gachaOv').classList.contains('show'))return;
+  oddsLimitedMode=limited;oddsOrigin=$(limited?'limitedRatesBtn':'permanentRatesBtn');
+  $('gachaOv').classList.remove('show');$('oddsOv').classList.add('show');$('oddsOv').scrollTop=0;
+  renderOdds();$('oddsTitle').focus?.();
+}
+$('permanentRatesBtn').onclick=()=>openOdds(false);
+$('limitedRatesBtn').onclick=()=>openOdds(true);
+$('oddsPermanent').onclick=()=>{oddsLimitedMode=false;renderOdds();};
+$('oddsLimited').onclick=()=>{oddsLimitedMode=true;renderOdds();};
+$('oddsBack').onclick=()=>{
+  $('oddsOv').classList.remove('show');$('gachaOv').classList.add('show');
+  renderMenu();oddsOrigin?.focus?.();
+};
+// チケットがあればチケットで引き、足りなければコインで引く。
+function pullPayment(limited,count){
+  if((limited?limitedTickets:normalTickets)>=count)return 'ticket';
+  if(coins>=count*GACHA_COST)return 'coins';
+  return null;
+}
+function pull(limited=false,count=1){
+  if(previewEnded()){renderMenu();return;}
+  const payment=pullPayment(limited,count);
+  if(recruit||![1,10].includes(count)||!payment)return;
+  const banner=limited?activeBanner():null;
+  if(limited&&!banner){renderLimited();return;}
+  const results=[],counts={...pityCounts(banner)};
+  for(let i=0;i<count;i++){
+    const limitedPity=!!banner&&atSSRPity(counts);
+    const c=rollWithPity(Math.random(),Math.random(),banner,counts);
+    if(!c)return;
+    // 天井・通常抽選のどちらでも、限定枠のSSRだけが確定を付与・消化する。
+    if(banner&&c.rar==='SSR')counts.featuredNext=c.name!==banner.character;
+    counts.srMisses=c.rar==='R'?counts.srMisses+1:0;
+    counts.ssrMisses=c.rar==='SSR'?0:counts.ssrMisses+1;
+    const pickedUpSR=c.rar==='SR'&&banner?.srPickup?.some(x=>x.name===c.name);
+    results.push({c,limitedPity,offBannerPity:limitedPity&&counts.featuredNext,pickedUpSR});
+  }
+  gachaPity[pityKey(banner)]=counts;
+  if(payment==='ticket'){if(limited)limitedTickets-=count;else normalTickets-=count;}
+  else coins-=count*GACHA_COST;
+  let refundTotal=0;
+  for(const entry of results){
+    const c=entry.c;
+    entry.isNew=!owned.includes(c.name);
+    const pieces=limitPieces[c.name]||0;
+    const enough=validLimit(limitLevels[c.name])+pieces>=LIMIT_MAX;
+    entry.refund=!entry.isNew&&enough?(c.rar==='SSR'?500:100):0;
+    if(entry.isNew)owned.push(c.name);
+    else if(!entry.refund)limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,pieces+1);
+    refundTotal+=entry.refund;
+    entry.msg=entry.isNew?'新キャラ獲得！':entry.refund?'重複：'+entry.refund+'コイン返還':'重複：専用ピース＋1';
+  }
+  coins+=refundTotal;
+  save();
+  // 抽選とセーブは演出と分離する。演出のスキップ・再読み込みでは再抽選しない。
+  const best=results.find(x=>x.c.rar==='SSR')??results.find(x=>x.c.rar==='SR')??results[0];
+  recruit={...best,results,refundTotal,limited,revealed:false,timer:null};
+  renderMenu();openRecruit();
+}
+const GACHA_EXTRA_ART={"shizuku":"assets/images/gacha-extra-art/shizuku.webp","hinata":"assets/images/gacha-extra-art/hinata.webp","kanade":"assets/images/gacha-extra-art/kanade.webp","luna":"assets/images/gacha-extra-art/luna.webp","komugi":"assets/images/gacha-extra-art/komugi.webp","aoi":"assets/images/gacha-extra-art/aoi.webp","yukari":"assets/images/gacha-extra-art/yukari.webp","mahiru":"assets/images/gacha-extra-art/mahiru.webp"};
+const SSR_REVEALS=new Set(['midori','iroha','yume','rei','tsubasa','koharu']);
+const SSR_NEW_ART={midori:'assets/ssr/midori.webp',tsubasa:'assets/ssr/tsubasa.webp'};
+function gachaArt(c){return SSR_NEW_ART[c.skin]??SSR_RIGS[c.skin]?.full??MELEE_ART[c.skin]?.portrait??GACHA_EXTRA_ART[c.skin]??STORY_ART[c.skin]??SCHOOL_SKINS[c.skin].src;}
+const SSR_SCENES={"midori":"assets/images/ssr-scenes/midori.webp","iroha":"assets/images/ssr-scenes/iroha.webp","yume":"assets/images/ssr-scenes/yume.webp","rei":"assets/images/ssr-scenes/rei.webp","tsubasa":"assets/images/ssr-scenes/tsubasa.webp","koharu":"assets/images/ssr-scenes/koharu.webp"};
+const SSR_RIGS={"midori":{"w":725,"h":590,"px":57.11,"py":27.41,"full":"assets/images/ssr-rigs/midori-full.webp","body":"assets/images/ssr-rigs/midori-body.webp","head":"assets/images/ssr-rigs/midori-head.webp","eyes":"assets/images/ssr-rigs/midori-eyes.webp","hair":"assets/images/ssr-rigs/midori-hair.webp","parts":{"hair":{"x":34.21,"y":33.39,"group":"body","kind":"hair","swing":4.8}}},"iroha":{"w":372,"h":590,"px":51.52,"py":24.32,"full":"assets/images/ssr-rigs/iroha-full.webp","body":"assets/images/ssr-rigs/iroha-body.webp","head":"assets/images/ssr-rigs/iroha-head.webp","eyes":"assets/images/ssr-rigs/iroha-eyes.webp","hair":"assets/images/ssr-rigs/iroha-hair.webp","parts":{"hair":{"x":34.14,"y":17.63,"group":"head","kind":"hair","swing":4.4}}},"yume":{"w":327,"h":590,"px":47.89,"py":23.1,"full":"assets/images/ssr-rigs/yume-full.webp","body":"assets/images/ssr-rigs/yume-body.webp","head":"assets/images/ssr-rigs/yume-head.webp","eyes":"assets/images/ssr-rigs/yume-eyes.webp","hair":"assets/images/ssr-rigs/yume-hair.webp","parts":{"hair":{"x":85.321,"y":21.864,"group":"body","kind":"float","swing":5}}},"rei":{"w":551,"h":590,"px":35.55,"py":21.83,"full":"assets/images/ssr-rigs/rei-full.webp","body":"assets/images/ssr-rigs/rei-body.webp","head":"assets/images/ssr-rigs/rei-head.webp","eyes":"assets/images/ssr-rigs/rei-eyes.webp","hair":"assets/images/ssr-rigs/rei-hair.webp","parts":{"hair":{"x":26.6425,"y":7.5424,"group":"head","kind":"cloth","swing":4.2,"behind":true}}},"tsubasa":{"w":361,"h":590,"px":40.04,"py":20.98,"full":"assets/images/ssr-rigs/tsubasa-full.webp","body":"assets/images/ssr-rigs/tsubasa-body.webp","head":"assets/images/ssr-rigs/tsubasa-head.webp","eyes":"assets/images/ssr-rigs/tsubasa-eyes.webp","hair":"assets/images/ssr-rigs/tsubasa-hair.webp","parts":{"hair":{"x":88.089,"y":14.068,"group":"body","kind":"prop","swing":4.1}}},"koharu":{"w":431,"h":590,"px":53.41,"py":20.94,"full":"assets/images/ssr-rigs/koharu-full.webp","body":"assets/images/ssr-rigs/koharu-body.webp","head":"assets/images/ssr-rigs/koharu-head.webp","eyes":"assets/images/ssr-rigs/koharu-eyes.webp","hair":"assets/images/ssr-rigs/koharu-hair.webp","extra":"assets/images/ssr-rigs/koharu-extra.webp","parts":{"hair":{"x":14.15,"y":39.15,"group":"body","kind":"cloth","swing":4.3},"extra":{"x":95.13,"y":2.37,"group":"body","kind":"float","swing":4.5}}}};
+function setSsrPresentation(host,scene,rig,c){
+  const skin=c?.rar==='SSR'&&SSR_SCENES[c.skin]?c.skin:'';
+  if(host.dataset.sceneKey===skin)return;
+  host.dataset.sceneKey=skin;host.dataset.rigReady='false';
+  if(skin)host.dataset.scene=skin;else delete host.dataset.scene;
+  scene.hidden=!skin;scene.replaceChildren();
+  rig.hidden=true;rig.replaceChildren();
+  if(!skin)return;
+  const bg=document.createElement('img'),fx=document.createElement('div'),motifs=document.createElement('div');
+  bg.className='ssr-scene-bg';bg.alt='';bg.decoding='async';bg.src=SSR_SCENES[skin];
+  fx.className='ssr-scene-fx';fx.setAttribute('aria-hidden','true');
+  for(let i=0;i<7;i++)fx.appendChild(document.createElement('i'));
+  motifs.className='ssr-motif';motifs.setAttribute('aria-hidden','true');
+  for(let i=0;i<4;i++)motifs.appendChild(document.createElement('i'));
+  scene.append(bg,fx,motifs);
+  const cfg=SSR_RIGS[skin];
+  if(!cfg||SSR_NEW_ART[skin])return;
+  const sources=['body','head',...['eyes','hair','extra'].filter(k=>cfg[k])];
+  const svgNS='http://www.w3.org/2000/svg';
+  const make=name=>document.createElementNS?document.createElementNS(svgNS,name):document.createElement(name);
+  const svg=make('svg');
+  svg.setAttribute('viewBox','0 0 '+cfg.w+' '+cfg.h);
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.setAttribute('style','--pivot-x:'+cfg.px+'%;--pivot-y:'+cfg.py+'%;--extra-x:'+(cfg.ex??cfg.px)+'%;--extra-y:'+(cfg.ey??cfg.py)+'%');
+  const loader=new Map();
+  const reveal=()=>{
+    if(host.dataset.sceneKey!==skin||!sources.every(k=>loader.get(k)?.complete&&loader.get(k).naturalWidth>0))return;
+    if(host.dataset.rigReady==='true')return;
+    const body=make('g'),head=make('g');
+    body.setAttribute('class','fine-body-group');head.setAttribute('class','fine-head-group');
+    const draw=(where,key)=>{
+      const part=make('image'),p=cfg.parts?.[key];
+      const kind=['hair','cloth','prop','float'].includes(p?.kind)?p.kind:(p?.group==='body'?'cloth':'hair');
+      part.setAttribute('class','ssr-rig-'+key+(p?' ssr-rig-part-'+kind:''));
+      part.setAttribute('href',cfg[key]);part.setAttribute('width',cfg.w);part.setAttribute('height',cfg.h);
+      if(p){
+        const swing=Number.isFinite(p.swing)?Math.max(.5,Math.min(8,p.swing)):kind==='float'?4:3.2;
+        part.setAttribute('style','--part-px:'+p.x+'%;--part-py:'+p.y+'%;--part-swing:'+swing+'deg;--part-time:'+(key==='extra'?4.6:3.8)+'s;--part-delay:'+(key==='extra'?'.48s':'-.27s'));
+      }
+      where.appendChild(part);
+    };
+    const local=['hair','extra'].filter(k=>cfg[k]);
+    for(const k of local)if(cfg.parts?.[k]?.group==='body'&&cfg.parts?.[k]?.behind)draw(body,k);
+    draw(body,'body');
+    for(const k of local)if(cfg.parts?.[k]?.group==='body'&&!cfg.parts?.[k]?.behind)draw(body,k);
+    for(const k of local)if(cfg.parts?.[k]?.group!=='body'&&cfg.parts?.[k]?.behind)draw(head,k);
+    draw(head,'head');
+    for(const k of local)if(cfg.parts?.[k]?.group!=='body'&&!cfg.parts?.[k]?.behind)draw(head,k);
+    if(cfg.eyes)draw(head,'eyes');
+    svg.append(body,head);
+    rig.replaceChildren(svg);rig.hidden=false;host.dataset.rigReady='true';
+  };
+  for(const k of sources){
+    const im=new Image();loader.set(k,im);im.onload=reveal;im.src=cfg[k];
+  }
+  reveal();
+}
+function gachaPortrait(c){
+  const img=document.createElement('img');
+  img.alt='';img.decoding='async';img.src=gachaArt(c);
+  return img;
+}
+function recruitCue(data){
+  if(data.results.some(x=>x.c.limited))return 'pickup';
+  return data.c.rar.toLowerCase();
+}
+const PICKUP_CAMEO_CHANCE=.25;
+function recruitCameo(results,random=Math.random){
+  const featured=results.find(({c})=>c.limited&&c.rar==='SSR')?.c;
+  return featured&&random()<PICKUP_CAMEO_CHANCE ? SCHOOL_SKINS[featured.skin]?.src : null;
+}
+function clearRecruitCameo(){
+  $('gachaFxDash').hidden=true;
+  $('gachaFxMini').removeAttribute('src');
+}
+function advanceRecruit(data,step,ms,fn){
+  data.timer=setTimeout(()=>{
+    if(recruit===data&&!data.revealed&&$('gachaFxFrame').dataset.step===step)fn();
+  },ms);
+}
+function verifyRecruit(data){
+  const frame=$('gachaFxFrame');
+  frame.dataset.step='verify';
+  $('gachaFxScanning').textContent='入隊信号を照合中…';
+  AUDIO.fx('recruitVerify');
+  advanceRecruit(data,'verify',880,()=>lockRecruit(data));
+}
+function lockRecruit(data){
+  const frame=$('gachaFxFrame'),cue=recruitCue(data);
+  frame.dataset.step='lock';
+  const batch=data.results.length===10;
+  frame.dataset.rarity=batch?'SR':data.c.rar;frame.dataset.cue=batch?'sr':cue;
+  $('gachaFxScanning').hidden=true;
+  if(data.cameo)$('gachaFxDash').hidden=false;
+  advanceRecruit(data,'lock',1650,revealRecruit);
+}
+const recruitReducedMotion=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+function openRecruit(){
+  const data=recruit,frame=$('gachaFxFrame'),c=data.c;
+  frame.dataset.step='scan';frame.dataset.rarity='R';frame.dataset.cue='';
+  $('gachaFxScanning').textContent='候補生のデータを照合中';
+  $('gachaFxHeading').textContent=(recruit.limited?'限定':'')+(recruit.results.length===10?'10連':'')+'入隊スキャン';
+  $('gachaFxBatch').hidden=true;$('gachaFxBatchList').replaceChildren();
+  $('gachaFxStudent').hidden=true;$('gachaFxStudentInfo').replaceChildren();
+  $('gachaFxScanning').hidden=false;$('gachaFxReveal').hidden=true;
+  $('gachaFxSkip').hidden=false;$('gachaFxDone').hidden=true;
+  $('gachaFxBrowse').hidden=true;$('gachaFxCount').hidden=true;
+  $('gachaFxQuote').hidden=true;$('gachaFxUnveil').hidden=true;
+  $('gachaOv').inert=true;$('gachaFxOv').hidden=false;
+  $('gachaFxArt').src=gachaArt(c);
+  $('gachaFxArt').alt='';
+  $('gachaFxSkip').focus?.();
+  AUDIO.arm()?.then(()=>{if(recruit===data&&!data.revealed)AUDIO.fx('recruitScan');});
+  clearRecruitCameo();
+  if(recruitReducedMotion())revealRecruit();
+  else {
+    data.cameo=recruitCameo(data.results);
+    if(data.cameo)$('gachaFxMini').src=data.cameo;
+    advanceRecruit(data,'scan',1450,()=>verifyRecruit(data));
+  }
+}
+function revealRecruit(skip=false){
+  if(!recruit||recruit.revealed)return;
+  clearTimeout(recruit.timer);recruit.revealed=true;clearRecruitCameo();
+  const results=recruit.results;
+  // Show the SSR lines first without changing the draw order in the results list.
+  recruit.revealOrder=[...results.filter(({c})=>c.rar==='SSR'),...results.filter(({c})=>c.rar!=='SSR')];
+  recruit.resultIndex=0;recruit.showingList=false;
+  const batch=recruit.results.length===10;
+  $('gachaFxScanning').hidden=true;$('gachaFxSkip').hidden=true;
+  $('gachaFxBrowse').hidden=!batch;$('gachaFxDone').hidden=batch;
+  $('gachaFxCount').hidden=!batch;
+  if(skip&&batch){recruit.resultIndex=-1;skipRecruitResults();return;}
+  if(skip&&recruit.c.rar!=='SSR')showRecruitEntry(recruit.results[0]);
+  else openRecruitCard();
+  if(batch)return;
+  const {c,msg}=recruit;
+  const result=$('gachaRes'),detail=document.createElement('span'),badge=document.createElement('strong'),note=document.createElement('small');
+  badge.className='rar-'+c.rar;badge.textContent=`[${c.rar}] ${fullDisplayName(c)}（${elementLabel(c)}属性／${weaponOf(c).name}）`;
+  note.textContent=msg+(unitRarity(c,c.name===promotedStarter,limitLevels[c.name])!==c.rar?`（所持キャラは${unitRarity(c,c.name===promotedStarter,limitLevels[c.name])}昇格済み）`:'')+'｜技：'+c.active.name+'／固有カード：'+passiveText(c);detail.append(badge,document.createElement('br'),note);
+  result.replaceChildren(gachaPortrait(c),detail);
+}
+const CARD_LIGHT_MS={r:540,sr:745};
+function openRecruitCard(){
+  const data=recruit,entry=data.revealOrder[data.resultIndex],frame=$('gachaFxFrame');
+  if(entry.c.rar==='SSR'||recruitReducedMotion()){showRecruitEntry(entry);return;}
+  const i=data.resultIndex,batch=data.results.length===10,tone=entry.c.rar.toLowerCase();
+  data.opening=true;data.inQuote=false;
+  frame.dataset.step='opening';frame.dataset.light=tone;frame.dataset.rarity='R';frame.dataset.cue='';
+  $('gachaFxQuote').hidden=true;$('gachaFxUnveil').hidden=true;
+  $('gachaFxReveal').hidden=true;$('gachaFxDone').hidden=true;
+  $('gachaFxBrowse').hidden=false;$('gachaFxList').hidden=!batch;
+  if(batch)$('gachaFxCount').textContent=`${i+1} / ${data.results.length}`;
+  $('gachaFxNext').hidden=false;$('gachaFxNext').textContent='スキップ';
+  $('gachaFxNext').focus?.({preventScroll:true});
+  data.timer=setTimeout(()=>{
+    if(recruit===data&&data.opening&&!data.showingList&&data.resultIndex===i)finishCardLight();
+  },CARD_LIGHT_MS[tone]);
+}
+function finishCardLight(){
+  if(!recruit?.opening)return;
+  clearTimeout(recruit.timer);recruit.opening=false;
+  showRecruitEntry(recruit.revealOrder[recruit.resultIndex]);
+}
+function playRecruitVideo(data,entry){
+  const frame=$('gachaFxFrame'),video=$('gachaFxVideo'),skip=$('gachaFxSkip');
+  let timeout=setTimeout(finish,3200);
+  function finish(){
+    if(data.videoFinish!==finish)return;
+    data.videoFinish=null;
+    clearTimeout(timeout);
+    video.onended=video.onerror=video.onplaying=null;
+    video.pause();video.hidden=true;
+    video.removeAttribute('src');video.load();
+    skip.hidden=true;
+    if(recruit===data)showRecruitCard(entry);
+  }
+  data.videoFinish=finish;
+  frame.dataset.step='video';
+  frame.dataset.rarity='SSR';
+  frame.dataset.cue=entry.c.limited?'pickup':'ssr';
+  video.onended=video.onerror=finish;
+  video.onplaying=()=>{
+    clearTimeout(timeout);
+    timeout=setTimeout(finish,8500);
+  };
+  video.volume=AUDIO.level.se;
+  video.muted=AUDIO.level.se===0;
+  video.hidden=false;
+  skip.hidden=false;skip.focus?.({preventScroll:true});
+  video.src='assets/ssr/'+entry.c.skin+'.mp4';
+  video.play().catch(error=>{
+    if(data.videoFinish!==finish)return;
+    if(error.name!=='NotAllowedError'||video.muted){finish();return;}
+    video.muted=true;
+    video.play().catch(finish);
+  });
+}
+const SSR_RECRUIT_LINES={
+  yukari:'先生、ちょっと深呼吸。……よし。私がいるうちは、誰も置いていきませんから。',
+  midori:'先生、壊れた壁は私に任せてください。帰ってこられる場所は、私が守ります。',
+  iroha:'先生、合図は一度で十分です。私が道を開けます。',
+  yume:'先生、怖いときは私の後ろにいて。……あ、逆か。今日は私が守る番です。',
+  koharu:'先生、冷えませんか？ ふふ、私は平気です。雪が降る日は、足音がよく聞こえるんですよ。',
+  rei:'騒がなくて大丈夫です、先生。次の一歩は、私が切り開きます。',
+  tsubasa:'先生、先頭は私が歩きます。いちばん後ろの子が帰るまで、私たちの任務です。'
+};
+function showRecruitEntry(entry){
+  const {c}=entry,frame=$('gachaFxFrame'),batch=recruit.results.length===10;
+  const quote=c.rar==='SSR'&&(SSR_RECRUIT_LINES[c.skin]??'先生、次の実習から私も連れていってください。');
+  recruit.inQuote=!!quote;
+  if(!quote){showRecruitCard(entry);return;}
+  frame.dataset.rarity=c.rar;frame.dataset.cue=c.limited?'pickup':'ssr';
+  frame.dataset.step='quote';
+  $('gachaFxReveal').hidden=true;$('gachaFxDone').hidden=true;
+  $('gachaFxBrowse').hidden=true;$('gachaFxNext').hidden=true;$('gachaFxList').hidden=true;
+  if(batch)$('gachaFxCount').textContent=`${recruit.resultIndex+1} / ${recruit.results.length}`;
+  $('gachaFxQuoteLine').textContent='「'+quote+'」';
+  $('gachaFxQuote').hidden=false;$('gachaFxUnveil').hidden=false;
+  $('gachaFxUnveil').setAttribute('aria-label',hasRecruitVideo(c)?'演出を再生':'結果を表示');
+  $('gachaFxUnveil').focus?.({preventScroll:true});
+}
+function hasRecruitVideo(c){
+  return SSR_REVEALS.has(c.skin)&&!recruitReducedMotion();
+}
+function unveilRecruitCard(skipVideo=false){
+  if(!recruit?.inQuote)return;
+  const entry=recruit.revealOrder[recruit.resultIndex];
+  recruit.inQuote=false;
+  $('gachaFxQuote').hidden=true;$('gachaFxBrowse').hidden=true;$('gachaFxUnveil').hidden=true;
+  if(!skipVideo&&hasRecruitVideo(entry.c))playRecruitVideo(recruit,entry);
+  else showRecruitCard(entry);
+}
+// Recruitment keeps the original animated firing pose; battle weapon rendering is unchanged.
+function showRecruitMini(c){
+  const mini=$('gachaResultMini'),idle=$('gachaResultIdle'),fire=$('gachaResultFire');
+  mini.dataset.skin=c.skin;mini.dataset.element=c.element??'';mini.dataset.weapon=c.wpn;mini.dataset.ready='no';
+  idle.src=SCHOOL_SKINS[c.skin].src;
+  if(recruitReducedMotion())return;
+  const sprite=loadSkin(c.skin);
+  const paint=()=>{
+    if(mini.dataset.skin!==c.skin)return;
+    const p=fire.getContext('2d');if(!p)return;
+    const pose=c.wpn==='BLADE'?null:poseFrame({skin:c.skin,c},'fire');
+    if(pose){
+      const {img,x,y,w,h}=pose;
+      const scale=Math.min((fire.width-14)/w,(fire.height-10)/h),dw=w*scale,dh=h*scale;
+      p.clearRect(0,0,fire.width,fire.height);
+      p.drawImage(img,x,y,w,h,(fire.width-dw)*.54,fire.height-dh-3,dw,dh);
+      mini.dataset.ready='yes';return;
+    }
+    if(!sprite?.complete||!sprite.naturalWidth)return;
+    const w=sprite.naturalWidth,h=sprite.naturalHeight;
+    const scale=Math.min((fire.width-33)/w,(fire.height-10)/h),dw=w*scale,dh=h*scale;
+    p.clearRect(0,0,fire.width,fire.height);
+    const sx=(fire.width-dw)*.37,sy=fire.height-dh-3;
+    p.drawImage(sprite,sx,sy,dw,dh);
+    p.save();p.translate(sx+dw*.66,sy+dh*.59);p.scale(1.52,1.52);p.rotate(-.42);
+    paintWeapon(p,c.wpn,.07,c.rar);p.restore();
+    if(c.wpn==='BLADE'){
+      p.save();p.strokeStyle=shotColor(c.element,'#e9ffe0');p.lineWidth=5;p.lineCap='round';
+      p.beginPath();p.arc(fire.width*.51,fire.height*.66,fire.width*.37,-1.31,.64);p.stroke();p.restore();
+    }
+    mini.dataset.ready='yes';
+  };
+  paint();
+  if(mini.dataset.ready!=='yes')sprite?.addEventListener?.('load',paint,{once:true});
+  if(c.wpn!=='BLADE'){
+    const key=REDRAWN_POSES[c.skin]||c.skin==='tsubasa'?c.skin+'-fire':POSE_ROSTER.includes(c.skin)?'fire':'starter';
+    const pending=POSE_CACHE[key];
+    if(pending&&!pending.complete)pending.addEventListener?.('load',paint,{once:true});
+  }
+}
+function showRecruitCard(entry){
+  const {c,msg,pickedUpSR}=entry,frame=$('gachaFxFrame');
+  const stage=$('recruitResultStage');stage.dataset.rarity=c.rar;stage.dataset.element=c.element??'';
+  setSsrPresentation(stage,$('gachaSsrScene'),$('gachaSsrRig'),c);
+  const batch=recruit.results.length===10;
+  recruit.inQuote=false;$('gachaFxQuote').hidden=true;$('gachaFxUnveil').hidden=true;
+  $('gachaFxBrowse').hidden=!batch;$('gachaFxDone').hidden=batch;$('gachaFxNext').hidden=!batch;
+  frame.dataset.rarity=c.rar;frame.dataset.cue=c.limited?'pickup':c.rar.toLowerCase();
+  frame.dataset.step='result';
+  const art=$('gachaFxArt'),src=gachaArt(c);
+  if(art.getAttribute('src')!==src)art.src=src;
+  showRecruitMini(c);
+  $('gachaFxStars').textContent='★'.repeat(c.rar==='SSR'?5:c.rar==='SR'?4:3);
+  $('gachaFxRarity').textContent=c.rar+(c.limited?'　限定':pickedUpSR?'　ピックアップ':'');
+  $('gachaFxName').textContent=fullDisplayName(c);
+  $('gachaFxDetails').textContent=`${elementLabel(c)}属性｜${weaponOf(c).name}｜${c.active.name}`;
+  $('gachaFxOutcome').textContent=msg;
+  $('gachaFxReveal').hidden=false;
+  if(batch){
+    $('gachaFxCount').textContent=`${recruit.resultIndex+1} / ${recruit.results.length}`;
+    const last=recruit.ssrOnly?nextSSR(recruit.resultIndex+1)===-1:recruit.resultIndex+1===recruit.results.length;
+    $('gachaFxNext').textContent=last?'結果一覧へ':'次の結果';
+    $('gachaFxList').hidden=last||!!recruit.ssrOnly;
+    $('gachaFxNext').focus?.();
+  }else $('gachaFxDone').focus?.();
+  AUDIO.fx('recruit'+c.rar);
+}
+function nextSSR(start){
+  return recruit.revealOrder.findIndex((entry,i)=>i>=start&&entry.c.rar==='SSR');
+}
+function skipRecruitResults(){
+  if(!recruit?.revealed||recruit.videoFinish||recruit.showingList||recruit.inQuote||recruit.results.length!==10)return;
+  clearTimeout(recruit.timer);
+  recruit.opening=false;recruit.ssrOnly=true;
+  const next=nextSSR(recruit.resultIndex+1);
+  if(next===-1){showRecruitList();return;}
+  recruit.resultIndex=next;openRecruitCard();
+}
+function nextRecruitResult(){
+  if(recruit?.videoFinish)return;
+  if(recruit?.opening){
+    finishCardLight();
+    return;
+  }
+  if(!recruit?.revealed||recruit.inQuote||recruit.showingList||recruit.results.length!==10)return;
+  if(recruit.ssrOnly){skipRecruitResults();return;}
+  const next=recruit.resultIndex+1;
+  if(next===recruit.results.length){showRecruitList();return;}
+  recruit.resultIndex=next;openRecruitCard();
+}
+function showRecruitList(){
+  if(!recruit?.revealed||recruit.showingList||recruit.results.length!==10)return;
+  clearTimeout(recruit.timer);recruit.opening=false;
+  recruit.showingList=true;recruit.inQuote=false;
+  $('gachaFxQuote').hidden=true;$('gachaFxUnveil').hidden=true;
+  const frame=$('gachaFxFrame');
+  frame.dataset.rarity=recruit.c.rar;frame.dataset.cue=recruitCue(recruit);
+  const counts=['SSR','SR','R'].map(r=>r+' '+recruit.results.filter(x=>x.c.rar===r).length+'体').join(' ／ ');
+  const summary=counts+(recruit.refundTotal?` ｜ ${recruit.refundTotal}コイン返還`:'');
+  $('gachaFxBatchSummary').textContent=summary;
+  for(const {c,isNew,refund,limitedPity,pickedUpSR} of recruit.results){
+    const li=document.createElement('li'),button=document.createElement('button'),rarity=document.createElement('b'),name=document.createElement('strong'),note=document.createElement('small');
+    li.className='gacha-batch-card';li.dataset.rarity=c.rar;
+    rarity.textContent=c.rar+(c.limited?' 限定':pickedUpSR?' PU':'')+(limitedPity?' 天井':'');name.textContent=fullDisplayName(c);
+    const img=gachaPortrait(c);
+    note.textContent=isNew?'新規':refund?`${refund}コイン返還`:'ピース＋1';
+    button.type='button';button.setAttribute('aria-label',name.textContent+'の詳細（'+rarity.textContent+'、'+note.textContent+'）');
+    button.onclick=()=>openRecruitStudent(c,button);
+    button.append(rarity,img,name,note);li.appendChild(button);$('gachaFxBatchList').appendChild(li);
+  }
+  $('gachaFxReveal').hidden=true;$('gachaFxBrowse').hidden=true;$('gachaFxCount').hidden=true;
+  $('gachaFxBatch').hidden=false;$('gachaFxBatch').scrollTop=0;$('gachaFxDone').hidden=false;
+  $('gachaRes').textContent='10連結果：'+summary;
+  $('gachaFxDone').focus?.();
+}
+function openRecruitStudent(c,button){
+  if(!recruit?.showingList||recruit.student)return;
+  const list=$('gachaFxBatch'),panel=$('gachaFxStudent');
+  recruit.student={button,scroll:list.scrollTop||0};
+  renderStudentDetail($('gachaFxStudentInfo'),c);
+  list.hidden=true;$('gachaFxDone').hidden=true;panel.hidden=false;panel.scrollTop=0;
+  $('gachaFxStudentBack').focus?.({preventScroll:true});
+}
+function closeRecruitStudent(){
+  if(!recruit?.student)return;
+  const {button,scroll}=recruit.student;recruit.student=null;
+  $('gachaFxStudent').hidden=true;$('gachaFxStudentInfo').replaceChildren();
+  const list=$('gachaFxBatch');list.hidden=false;list.scrollTop=scroll;
+  $('gachaFxDone').hidden=false;button.focus?.({preventScroll:true});
+}
+$('gachaFxStudentBack').onclick=closeRecruitStudent;
+function closeRecruit(){
+  if(!recruit?.revealed||recruit.student||recruit.videoFinish||recruit.opening||recruit.inQuote||(recruit.results.length===10&&!recruit.showingList))return;
+  const batch=recruit.results.length===10;
+  const btn=$(recruit.limited?(batch?'pullLimitedTenBtn':'pullLimitedBtn'):(batch?'pullTenBtn':'pullBtn'));
+  recruit=null;$('gachaFxOv').hidden=true;$('gachaOv').inert=false;
+  $('gachaFxFrame').dataset.step='';
+  renderMenu();(btn.disabled?$('gachaBack'):btn).focus?.();
+}
+$('gachaFxSkip').onclick=()=>recruit?.videoFinish?recruit.videoFinish():revealRecruit(true);
+$('gachaFxDone').onclick=closeRecruit;
+$('gachaFxNext').onclick=nextRecruitResult;
+$('gachaFxList').onclick=skipRecruitResults;
+$('gachaFxUnveil').onclick=()=>unveilRecruitCard();
+addEventListener('keydown',e=>{
+  if(!recruit)return;
+  if(e.key==='Escape'){
+    e.preventDefault();
+    if(recruit.student)closeRecruitStudent();
+    else if(recruit.videoFinish)recruit.videoFinish();
+    else if(!recruit.revealed)revealRecruit(true);
+    else if(recruit.opening&&recruit.results.length===1)nextRecruitResult();
+    else if(recruit.inQuote)unveilRecruitCard(true);
+    else if(recruit.results.length===10&&!recruit.showingList)skipRecruitResults();
+    else closeRecruit();
+  }
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const targets=recruit.student?[$('gachaFxStudentBack')]:!recruit.revealed||recruit.videoFinish?[$('gachaFxSkip')]:recruit.showingList?
+      [$('gachaFxBatch'),...Array.from($('gachaFxBatchList').children,li=>li.firstElementChild),$('gachaFxDone')]:
+      ['gachaFxUnveil','gachaFxNext','gachaFxList','gachaFxDone'].map($).filter(el=>!el.hidden);
+    if(!targets.length)return;
+    const index=targets.indexOf(document.activeElement);
+    targets[index<0?(e.shiftKey?targets.length-1:0):(index+(e.shiftKey?-1:1)+targets.length)%targets.length].focus?.();
+  }
+});
+

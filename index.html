@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>迎撃学園</title>
+<meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
+<!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="moveStick" aria-hidden="true" hidden><span></span></div>
+<div id="hud"></div>
+<div id="upgradeStrip" class="upgrade-strip" aria-label="取得した強化"></div>
+<button id="audioBtn" class="chip" type="button" aria-expanded="false" aria-controls="audioPanel" hidden>音量</button>
+<section id="audioPanel" aria-label="音量設定" hidden>
+  <header><strong>音量設定</strong><button id="audioClose" class="chip" type="button">閉じる</button></header>
+  <label>BGM <input id="bgmVolume" type="range" min="0" max="100" step="1" value="55"><output id="bgmValue" for="bgmVolume">55%</output></label>
+  <label>効果音 <input id="seVolume" type="range" min="0" max="100" step="1" value="70"><output id="seValue" for="seVolume">70%</output></label>
+</section>
+<div id="battleAuto" aria-label="戦闘の自動操作" hidden>
+  <button id="autoBtn" class="chip" type="button" aria-label="移動と射撃のAUTO" aria-pressed="false">AUTO<span id="autoState">OFF</span></button>
+  <button id="skillAutoBtn" class="chip" type="button" aria-label="スキルAUTO" aria-pressed="false">スキルAUTO<span id="skillAutoState">OFF</span></button>
+</div>
+<div id="battleControls" hidden><div id="battleAmmo" aria-label="残弾とマガジン容量" hidden><strong id="battleAmmoCount"></strong><span id="battleAmmoStatus"></span></div><div id="battleUnits" aria-label="操作キャラ切替"></div><button id="skillBtn" class="chip" disabled>スキル 20秒</button></div>
+
+<section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
+  <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
+  <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
+  <span class="title-version">v0.7.18</span>
+  <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
+  <div class="title-panel"><header class="title-heading">
+    <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path d="M32 4 50 12v20c0 11-6 20-18 28C20 52 14 43 14 32V12Z" fill="#152b37" stroke="#dbbe7d" stroke-width="2"/>
+<path d="M32 8 46 15v17c0 9-5 17-14 24-9-7-14-15-14-24V15Z" fill="none" stroke="#e5c88c" stroke-opacity=".46"/>
+<path d="M31 28c-9 0-11-8-6-10 3-1 5 1 7 4 2-3 5-5 7-4 5 2 3 10-6 10m3 3c8-6 14 2 9 5-2 1-4 1-7 0 1 4 0 6-2 7-5 2-8-4-5-10m-2 0c3 6 0 12-5 10-2-1-3-3-2-7-3 1-5 1-7 0-5-3 1-11 9-5" fill="#7fbfb0"/>
+<circle cx="32" cy="30" r="2.2" fill="#e8cb8d"/><path d="m32 47 2 3-2 3-2-3Z" fill="#e8cb8d"/>
+</svg></div>
+    <p class="title-kicker">迎撃士養成校</p>
+    <h1 id="titleWordmark">迎撃学園</h1>
+    <p class="title-tagline">今日も、学園から。</p>
+    </header>
+  </div>
+  <button type="button" id="enterAcademy" lang="en">TAP TO START</button>
+</section>
+<section id="menuOv" class="ov app-screen campus-home" aria-labelledby="homeTitle">
+  <div class="screen-inner home-inner">
+    <header class="campus-mast">
+      <div class="campus-brand">
+        <span class="campus-crest"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path d="M32 4 50 12v20c0 11-6 20-18 28C20 52 14 43 14 32V12Z" fill="#152b37" stroke="#dbbe7d" stroke-width="2"/>
+<path d="M32 8 46 15v17c0 9-5 17-14 24-9-7-14-15-14-24V15Z" fill="none" stroke="#e5c88c" stroke-opacity=".46"/>
+<path d="M31 28c-9 0-11-8-6-10 3-1 5 1 7 4 2-3 5-5 7-4 5 2 3 10-6 10m3 3c8-6 14 2 9 5-2 1-4 1-7 0 1 4 0 6-2 7-5 2-8-4-5-10m-2 0c3 6 0 12-5 10-2-1-3-3-2-7-3 1-5 1-7 0-5-3 1-11 9-5" fill="#7fbfb0"/>
+<circle cx="32" cy="30" r="2.2" fill="#e8cb8d"/><path d="m32 47 2 3-2 3-2-3Z" fill="#e8cb8d"/>
+</svg></span>
+        <div><p class="campus-kicker">学園メニュー</p><h2 id="homeTitle" tabindex="-1">迎撃学園</h2></div>
+      </div>
+      <div class="campus-wallet"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="m12 7 3.5 5-3.5 5-3.5-5Z"/></svg><span><small>所持コイン</small><strong id="coinTxt"></strong></span></div>
+    </header>
+    <div class="campus-layout">
+      <main class="campus-directory" aria-label="学園案内">
+        <nav class="home-nav" aria-label="メインメニュー">
+          <button class="btn home-primary" type="button" id="campaignBtn">
+            <img id="campusBanner" alt="" decoding="async">
+            <span class="campus-primary-copy">
+              <span class="campus-stop-place">実習掲示板</span><strong>キャンペーン</strong>
+              <small>ソロ・協力で物語を進める</small>
+            </span>
+            <span class="campus-primary-arrow"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </button>
+      <button class="btn campus-stop campus-event" type="button" id="eventBtn">
+        <span class="campus-icon" aria-hidden="true">✧</span>
+        <span class="campus-stop-copy"><strong>イベントクエスト</strong><small id="eventHomeHint">灯りの帰り道</small></span>
+      </button>
+      <button class="btn campus-stop campus-coop" type="button" id="facilityBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="2.8"/><path d="M3 20v-2a5.5 5.5 0 0 1 5.5-5.5h1A5.5 5.5 0 0 1 15 18v2m2-15a2.8 2.8 0 0 1 0 5.6m.5 2a5 5 0 0 1 3.5 4.9V20"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">実戦教室</span><strong>訓練施設</strong><small>キャラ育成・協力演習</small></span>
+      </button>
+      <button class="btn campus-stop campus-training" type="button" id="trainingBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h6c1.1 0 2 .9 2 2v13c0-1.2-1-2-2-2H4ZM20 5.5h-6c-1.1 0-2 .9-2 2v13c0-1.2 1-2 2-2h6ZM7 9h2m-2 3h2m6-3h2m-2 3h2"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">教室</span><strong>編成・限界突破</strong><small>出撃準備と限界突破</small></span>
+      </button>
+      <button class="btn campus-stop campus-gacha" type="button" id="gachaBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h9"/><rect x="7" y="3" width="12" height="15" rx="2"/><path d="M13 6.5c.3 2 1.6 3.3 3.5 3.5-1.9.2-3.2 1.5-3.5 3.5-.3-2-1.6-3.3-3.5-3.5 1.9-.2 3.2-1.5 3.5-3.5Z"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">入学受付</span><strong>ガチャ</strong><small>新しい仲間を迎える</small></span>
+      </button>
+      <button class="btn campus-stop campus-mail" type="button" id="mailBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span id="mailBadge" aria-hidden="true" hidden></span></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">郵便受け</span><strong>学園からの手紙</strong><small id="mailHomeHint">お知らせ・配布アイテム</small></span>
+      </button>
+      <button class="btn campus-stop campus-challenge" type="button" id="challengeBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20V4h10v16M10 4v3h4V4m-4 8h4m-4 4h4M4 8h3m10 0h3"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">特別演習場</span><strong>チャレンジ</strong><small id="challengeHomeHint">先生Lv.10で解放</small></span>
+      </button>
+      <button class="btn campus-stop campus-training" type="button" id="achievementsBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M7 4h10v6a5 5 0 0 1-10 0V4Zm0 2H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4m-4 3v4m-4 1h8"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">実習記録</span><strong>アチーブメント</strong><small id="achievementsHint">実績を確認する</small></span>
+      </button>
+      <button class="btn campus-stop campus-training" type="button" id="catalogBtn">
+        <span class="campus-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h5"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">資料室</span><strong>キャラクター図鑑</strong><small id="catalogHomeHint">学生データ</small></span>
+      </button>
+      <button class="btn campus-stop campus-settings" type="button" id="settingsBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v5m0 4v7m5-16v9m0 4v3m5-16v3m0 4v9"/><circle cx="7" cy="11" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="17" cy="9" r="2"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">職員室</span><strong>設定</strong><small>音量・操作・セーブ</small></span>
+      </button>
+        </nav>
+      </main>
+      <aside class="campus-side" aria-label="先生と出撃班">
+        <section class="campus-id" id="teacherIdCard" aria-label="先生の身分証（タップで名前を変更）" tabindex="0">
+          <div class="campus-id-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path d="M32 4 50 12v20c0 11-6 20-18 28C20 52 14 43 14 32V12Z" fill="#152b37" stroke="#dbbe7d" stroke-width="2"/>
+<path d="M32 8 46 15v17c0 9-5 17-14 24-9-7-14-15-14-24V15Z" fill="none" stroke="#e5c88c" stroke-opacity=".46"/>
+<path d="M31 28c-9 0-11-8-6-10 3-1 5 1 7 4 2-3 5-5 7-4 5 2 3 10-6 10m3 3c8-6 14 2 9 5-2 1-4 1-7 0 1 4 0 6-2 7-5 2-8-4-5-10m-2 0c3 6 0 12-5 10-2-1-3-3-2-7-3 1-5 1-7 0-5-3 1-11 9-5" fill="#7fbfb0"/>
+<circle cx="32" cy="30" r="2.2" fill="#e8cb8d"/><path d="m32 47 2 3-2 3-2-3Z" fill="#e8cb8d"/>
+</svg></div>
+          <div class="teacher-profile">
+            <p class="campus-kicker">先生の身分証</p>
+            <strong id="teacherName"></strong>
+            <strong id="teacherLevel"></strong>
+            <progress id="teacherProgress" aria-label="次の先生レベルまでの経験値" value="0" max="100"></progress>
+            <small id="teacherXPText"></small>
+          </div>
+        </section>
+        <section class="home-party" aria-label="出撃メンバー">
+          <strong id="homeParty"></strong>
+          <div id="campusParty" aria-hidden="true"></div>
+          <p id="homePartyNames"></p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section id="eventOv" class="ov app-screen campus-module event-module" aria-labelledby="eventTitle">
+  <div class="screen-inner">
+    <header class="screen-header module-header"><button class="chip" id="eventBack" type="button">戻る</button><h2 id="eventTitle" tabindex="-1">イベントクエスト</h2></header>
+    <section id="eventHero" class="module-hero event-hero" aria-label="イベント概要">
+      <img src="assets/ssr/tsubasa.webp" alt="">
+      <div class="module-hero-copy"><h3>灯りの帰り道</h3><p>橘つばさ｜<span id="eventChapterTitle"></span></p><strong id="eventProgress"></strong></div>
+    </section>
+    <nav id="eventChapters" aria-label="イベントの章"></nav>
+    <div class="event-operations">
+      <nav id="eventMissions" aria-label="イベントの作戦"></nav>
+      <section class="module-panel event-brief" aria-labelledby="eventMissionTitle">
+        <div class="event-threat"><div><h3 id="eventMissionTitle"></h3><small id="eventEnemyName"></small></div><img id="eventEnemyArt" alt=""></div>
+        <p id="eventMissionBrief"></p>
+        <p id="eventMissionInfo"></p>
+        <p id="eventStamina" aria-live="polite"></p>
+        <button class="btn" type="button" id="eventSortie">出撃する</button>
+        <div class="event-reading" aria-label="イベントの協力プレイ">
+          <button class="chip" type="button" id="eventHost">協力部屋を作る</button>
+          <button class="chip" type="button" id="eventJoin">協力部屋に参加</button>
+        </div>
+        <div class="event-reading">
+          <button class="chip" type="button" id="eventReplayIntro">出撃前の会話</button>
+          <button class="chip" type="button" id="eventReplayOutro" hidden>クリア後の会話</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="facilityOv" class="ov app-screen campus-module facility-module" aria-labelledby="facilityTitle">
+  <div class="screen-inner">
+    <header class="screen-header module-header"><button class="chip" id="facilityBack" type="button">戻る</button><h2 id="facilityTitle" tabindex="-1">訓練施設</h2></header>
+    <section class="module-hero drill-hero" aria-labelledby="drillTitle">
+      <div class="module-hero-copy">
+        <h3 id="drillTitle">基礎迎撃演習</h3>
+        <p>全5フェーズ（各2分）を守り抜き、編成中の生徒を育てます。</p>
+        <div class="drill-metrics"><span id="drillCost"></span><span id="drillXP"></span></div>
+      </div>
+    </section>
+    <section class="module-panel stamina-panel" aria-label="出撃スタミナ">
+      <strong id="trainingStamina"></strong><span id="trainingRecharge"></span>
+      <progress id="trainingStaminaBar" max="30" value="30" aria-label="出撃スタミナ"></progress>
+      <div class="module-actions">
+        <button id="facilitySolo" class="btn" type="button">1人で演習</button>
+        <button id="facilityHost" class="chip" type="button">協力募集</button>
+        <button id="facilityJoin" class="chip" type="button">部屋に参加</button>
+      </div>
+    </section>
+    <section class="module-panel drill-roster" aria-labelledby="studentTrainingTitle">
+      <h3 id="studentTrainingTitle">出撃メンバー</h3>
+      <div id="facilityRoster"></div>
+    </section>
+  </div>
+</section>
+
+<section id="trainingOv" class="ov app-screen" aria-labelledby="trainingTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="trainingBack" type="button">戻る</button>
+      <h2 id="trainingTitle" tabindex="-1">編成・限界突破</h2>
+    </header>
+    <div class="screen-card">
+      <h3>所持キャラ</h3>
+      <p class="note">タップで出撃メンバーを選びます。最大4体。</p>
+      <p class="element-guide"><b class="element-fire">火</b>は<b class="element-wood">木</b>に、木は<b class="element-water">水</b>に、水は火に強い。有利×1.25・不利×0.8・同属性×1。</p>
+      <div id="ownList" class="list"></div>
+      <div id="charInfo" class="info"></div>
+    </div>
+    <section class="screen-card promo-card" aria-labelledby="promoTitle">
+      <h3 id="promoTitle">特別推薦状</h3>
+      <p id="promoStatus" role="status"></p>
+      <p class="note">1セーブにつき1枚。初期キャラ1人をSSRに昇格できます。SSRは0凸から。キャラLv・専用ピース・スキルは引き継ぎます。</p>
+      <button type="button" class="chip" id="promoOpen">使うキャラを選ぶ</button>
+    </section>
+    <details id="limitMenu">
+      <summary id="limitSummary">限界突破（凸）</summary>
+      <div class="note">ガチャの重複で入手した専用ピース1個で1凸。最大4凸までステータスが上がります。レア度とガチャの排出枠は変わりません。攻撃は通常弾1発の基礎値です。</div>
+      <button type="button" class="chip" id="limitAll">まとめて限界突破</button>
+      <div id="limitList" aria-label="所持キャラの限界突破"></div>
+      <div id="limitResult" class="note" aria-live="polite"></div>
+    </details>
+  </div>
+</section>
+
+<section id="promoOv" class="ov app-screen" role="dialog" aria-modal="true" aria-labelledby="promoDialogTitle">
+  <div class="screen-inner">
+    <header class="screen-header"><button type="button" class="chip" id="promoCancel">戻る</button><h2 id="promoDialogTitle" tabindex="-1">特別推薦状を使う</h2></header>
+    <section class="screen-card promo-card">
+      <p class="note">初期キャラを1人選んでください。凸は0に戻り、昇格後は変更できません。</p>
+      <div id="promoChoices" aria-label="昇格できる初期キャラ"></div>
+      <div id="promoPreview" class="info" aria-live="polite">キャラを選ぶと昇格後の効果が見られます。</div>
+      <button type="button" class="btn" id="promoApply" disabled>SSR昇格を確定する</button>
+      <p class="note">ガチャの排出枠はRのままです。被った場合は同じキャラの専用ピースになります。</p>
+    </section>
+  </div>
+</section>
+
+<section id="gachaOv" class="ov app-screen" aria-labelledby="gachaTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="gachaBack" type="button">戻る</button>
+      <h2 id="gachaTitle" tabindex="-1"><button id="gachaTitleTap" type="button">ガチャ</button></h2>
+      <div id="gachaCoins" class="info" role="status"></div>
+    </header>
+    <div class="note" id="gachaPreviewNote" role="status" hidden></div>
+    <section class="screen-card limited-card" aria-labelledby="limitedTitle">
+      <div class="limited-head"><img id="limitedArt" alt=""><div><span class="limited-kicker">期間限定ピックアップ</span><h3 id="limitedTitle"></h3><span id="limitedWindow" class="note"></span></div></div>
+      <div class="note" id="limitedSkill"></div>
+      <div class="limited-sr" id="limitedSR" hidden>
+        <h4>SRピックアップ</h4>
+        <ul class="limited-sr-list" id="limitedSRList"></ul>
+        <div class="note" id="limitedSROdds"></div>
+      </div>
+      <div class="gacha-pull-buttons">
+        <button class="btn" id="pullLimitedBtn" type="button">限定 1回<small>限定チケット1枚／100コイン</small></button>
+        <button class="btn pull-ten" id="pullLimitedTenBtn" type="button">限定 10連<small>限定チケット10枚／1,000コイン</small></button>
+      </div>
+      <div class="note gacha-pity" id="limitedPity"></div>
+      <div class="note" id="limitedPityRule">SSRが出たときのピックアップ率は50％。恒常SSRが出たら、次の限定ガチャのSSRはピックアップが確定します。天井までの回数と確定状態は次の限定ガチャへ引き継ぎます。</div>
+      <div class="note" id="limitedOdds"></div>
+      <button class="chip odds-open" id="limitedRatesBtn" type="button">限定のキャラ別提供割合</button>
+    </section>
+    <div class="screen-card">
+      <h3>常設ガチャ</h3>
+      <div class="gacha-pull-buttons">
+        <button class="btn" id="pullBtn" type="button">常設 1回<small>恒常チケット1枚／100コイン</small></button>
+        <button class="btn pull-ten" id="pullTenBtn" type="button">常設 10連<small>恒常チケット10枚／1,000コイン</small></button>
+      </div>
+      <div class="note gacha-pity" id="gachaPity"></div>
+      <div class="note" id="gachaOdds"></div>
+      <button class="chip odds-open" id="permanentRatesBtn" type="button">常設のキャラ別提供割合</button>
+      <div class="note">単発も10連も加算。SR以上・SSRが出ると、それぞれのカウントがリセットされます。常設と限定は別集計です。</div>
+      <div class="note">重複：4凸に必要な分までは専用ピース＋1。4凸分が揃っていれば、R・SRは100コイン、SSRは500コイン返還。</div>
+      <div id="gachaRes" class="info" aria-live="polite"></div>
+      <div id="rosterMigration" class="note" role="status" hidden></div>
+    </div>
+  </div>
+</section>
+
+<section id="catalogOv" class="ov app-screen" aria-labelledby="catalogTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="catalogBack" type="button">戻る</button>
+      <h2 id="catalogTitle" tabindex="-1">キャラクター図鑑</h2>
+    </header>
+    <div class="screen-card" id="catalogRoster">
+      <div class="catalog-tools">
+        <label>レア度 <select id="catalogFilter" class="chip"><option value="all">すべて</option><option>SSR</option><option>SR</option><option>R</option></select></label>
+        <span id="catalogCount"></span>
+      </div>
+      <div id="catalogList" aria-label="キャラクター一覧"></div>
+    </div>
+  </div>
+</section>
+
+<section id="catalogDetailOv" class="ov app-screen" aria-labelledby="catalogDetailTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="catalogDetailBack" type="button">一覧に戻る</button>
+      <h2 id="catalogDetailTitle" tabindex="-1">キャラクター詳細</h2>
+    </header>
+    <section class="screen-card" id="catalogInfo" aria-label="キャラクターの詳細"></section>
+  </div>
+</section>
+
+<section id="oddsOv" class="ov app-screen" aria-labelledby="oddsTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="oddsBack" type="button">ガチャへ戻る</button>
+      <h2 id="oddsTitle" tabindex="-1">キャラ別提供割合</h2>
+    </header>
+    <section class="screen-card">
+      <div class="odds-tabs" aria-label="ガチャの種類">
+        <button class="chip" id="oddsPermanent" type="button">常設</button>
+        <button class="chip" id="oddsLimited" type="button">限定</button>
+      </div>
+      <p id="oddsBanner"></p>
+      <p class="note" id="oddsNote"></p>
+      <table class="odds-table">
+        <thead><tr><th scope="col">キャラ</th><th scope="col">基本</th><th scope="col">次の1回</th></tr></thead>
+        <tbody id="oddsRows"></tbody>
+      </table>
+    </section>
+  </div>
+</section>
+
+<section id="gachaFxOv" role="dialog" aria-modal="true" aria-labelledby="gachaFxHeading" hidden>
+  <div id="gachaFxFrame" class="gachaFxFrame">
+    <div class="recruit-wash" aria-hidden="true"></div>
+    <div class="recruit-grid" aria-hidden="true"></div>
+    <div class="recruit-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="recruit-beam" aria-hidden="true"></div>
+    <div class="recruit-dash" id="gachaFxDash" aria-hidden="true" hidden><img id="gachaFxMini" alt=""></div>
+    <header class="recruit-header"><h2 id="gachaFxHeading" tabindex="-1">入隊スキャン</h2><button class="chip" type="button" id="gachaFxSkip">演出をスキップ</button><span id="gachaFxCount" aria-live="polite" hidden></span></header>
+    <div class="recruit-center" aria-live="polite" aria-atomic="true">
+      <div id="gachaFxScanning">候補生のデータを照合中</div>
+      <div class="recruit-card-light" aria-hidden="true"></div>
+      <video id="gachaFxVideo" playsinline preload="none" aria-hidden="true" hidden></video>
+      <blockquote id="gachaFxQuote" hidden><p id="gachaFxQuoteLine"></p></blockquote>
+      <div id="gachaFxReveal" hidden>
+        <div class="recruit-emblem" id="gachaFxStars" aria-hidden="true"></div>
+        <div class="recruit-rarity" id="gachaFxRarity"></div>
+        <div class="recruit-result-stage" id="recruitResultStage">
+          <div class="ssr-scene" id="gachaSsrScene" aria-hidden="true" hidden></div>
+          <div class="ssr-rig" id="gachaSsrRig" aria-hidden="true" hidden></div>
+          <div class="rarity-aura" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <img id="gachaFxArt" alt="">
+          <div class="recruit-result-mini" id="gachaResultMini" aria-hidden="true">
+            <img id="gachaResultIdle" alt="">
+            <canvas id="gachaResultFire" width="144" height="176" aria-hidden="true"></canvas>
+            <span class="mini-spark"></span>
+          </div>
+        </div>
+        <h3 id="gachaFxName"></h3>
+        <p id="gachaFxDetails"></p>
+        <strong id="gachaFxOutcome"></strong>
+      </div>
+      <div id="gachaFxBatch" role="region" aria-label="10連ガチャの結果" tabindex="0" hidden>
+        <p id="gachaFxBatchSummary"></p>
+        <p id="gachaFxBatchHint">キャラをタップして詳細を見る</p>
+        <ol id="gachaFxBatchList"></ol>
+      </div>
+      <div id="gachaFxStudent" role="region" aria-label="キャラクターの詳細" hidden>
+        <button class="chip" type="button" id="gachaFxStudentBack">結果一覧に戻る</button>
+        <section class="screen-card" id="gachaFxStudentInfo"></section>
+      </div>
+    </div>
+    <span class="recruit-tap-hint" aria-hidden="true"></span>
+    <div id="gachaFxBrowse" hidden>
+      <button class="btn" type="button" id="gachaFxNext">次の結果</button>
+      <button class="chip" type="button" id="gachaFxList">まとめて表示</button>
+    </div>
+    <button class="btn" type="button" id="gachaFxDone" hidden>結果を閉じる</button>
+  </div>
+  <button id="gachaFxUnveil" type="button" aria-label="次へ" hidden></button>
+</section>
+
+<section id="achievementsOv" class="ov app-screen campus-module archive-module" aria-labelledby="achievementsTitle">
+  <div class="screen-inner">
+    <header class="screen-header module-header">
+      <button class="chip" id="achievementsBack" type="button">戻る</button>
+      <h2 id="achievementsTitle" tabindex="-1">アチーブメント</h2>
+    </header>
+    <section class="archive-summary" aria-label="実績の達成状況">
+      <div class="archive-emblem" aria-hidden="true">✦</div>
+      <div><strong id="achievementTotal"></strong><p id="achievementUnclaimed"></p>
+      <progress id="achievementProgress" aria-label="実績達成数"></progress></div>
+    </section>
+    <p id="achievementNotice" role="status"></p>
+    <div id="achievementsList"></div>
+  </div>
+</section>
+
+<section id="mailOv" class="ov app-screen" aria-labelledby="mailTitle">
+  <div class="screen-inner">
+    <header class="screen-header module-header">
+      <button class="chip" id="mailBack" type="button">戻る</button>
+      <h2 id="mailTitle" tabindex="-1">学園からの手紙</h2>
+    </header>
+    <p id="mailIntro" class="mail-intro">運営からのお知らせや、配布アイテムが届きます。</p>
+    <div id="mailList" aria-label="届いた手紙"></div>
+    <article id="mailLetter" class="mail-letter" aria-labelledby="mailSubject" hidden>
+      <p id="mailMeta" class="mail-meta"></p>
+      <h3 id="mailSubject" tabindex="-1"></h3>
+      <p id="mailBody"></p>
+      <p id="mailGift" hidden></p>
+      <button id="mailClaim" class="chip" type="button" hidden>受け取る</button>
+      <button id="mailListBack" class="chip" type="button">手紙一覧へ</button>
+    </article>
+    <p id="mailStatus" role="status"></p>
+  </div>
+</section>
+
+<section id="settingsOv" class="ov app-screen" aria-labelledby="settingsTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip" id="settingsBack" type="button">戻る</button>
+      <h2 id="settingsTitle" tabindex="-1">設定</h2>
+    </header>
+    <section class="screen-card settings-audio" aria-labelledby="settingsSoundTitle">
+      <h3 id="settingsSoundTitle">音量</h3>
+      <label>BGM <input id="settings-bgmVolume" type="range" min="0" max="100" step="1" value="55"><output id="settings-bgmValue" for="settings-bgmVolume">55%</output></label>
+      <label>効果音 <input id="settings-seVolume" type="range" min="0" max="100" step="1" value="70"><output id="settings-seValue" for="settings-seVolume">70%</output></label>
+    </section>
+    <section class="screen-card" aria-labelledby="guideTitle">
+      <h3 id="guideTitle">操作ガイド</h3>
+      <p class="note">輪と弾の色は、火が赤、水が青、木が緑です。白い輪は無属性。味方の弾には白い芯、操作中のキャラの頭上には三角の目印が出ます。</p>
+      <p class="element-guide"><b class="element-fire">火</b>は<b class="element-wood">木</b>に、木は<b class="element-water">水</b>に、水は火に強い。有利×1.25・不利×0.8・同属性×1。</p>
+      <p class="note">画面上側はタップ・長押しで手動射撃。離すと自動射撃に戻ります。下側からスワイプすると戦場のどこへでも移動できます。近接キャラはタップした方向を斬り、タップしていない間は近くの敵を自動で斬ります。固有スキルは開戦時・使用後に20秒待つと使えます。AUTOは移動と射撃、スキルAUTOは固有スキルをそれぞれお任せできます。</p>
+    </section>
+    <section class="screen-card settings-share" aria-labelledby="shareTitle">
+      <h3 id="shareTitle">共有</h3>
+      <p class="note">このゲームのURLです。友だちに紹介するときに使えます。</p>
+      <input id="shareUrlInput" type="text" readonly aria-label="共有用URL" style="font-size:13px;padding:10px;border-radius:10px;border:1px solid #aecbea66;background:#0d1626;color:#fff;width:100%;box-sizing:border-box">
+      <button class="chip" id="shareCopy" type="button">URLをコピー</button>
+      <p class="note" id="shareStatus" role="status"></p>
+    </section>
+    <section class="screen-card settings-title" aria-label="タイトル">
+      <button class="chip" id="settingsTitleBtn" type="button">タイトル画面へ</button>
+    </section>
+    <section class="screen-card settings-save" aria-labelledby="saveManageTitle">
+      <h3 id="saveManageTitle">セーブ管理</h3>
+      <button class="chip" id="saveResetOpen">セーブデータ削除</button>
+    </section>
+  </div>
+</section>
+
+<section id="saveResetOv" class="ov" role="dialog" aria-modal="true" aria-labelledby="saveResetTitle" aria-describedby="saveResetHint">
+  <h2 id="saveResetTitle" tabindex="-1">セーブデータを削除しますか？</h2>
+  <p class="info" id="saveResetHint">このブラウザの所持キャラ、コイン、凸・ピース、先生レベル、キャラレベル・経験値・出撃スタミナ、特別推薦状の使用状況、キャンペーン・イベント・チャレンジ・アチーブメントの進行と報酬が初期状態に戻ります。削除したデータは元に戻せません。音量やフレンド登録は残ります。</p>
+  <div class="note">別のタブでもゲームを開いている場合は、先に閉じてください。</div>
+  <label for="saveResetInput">確認のため「削除」と入力してください。</label>
+  <input id="saveResetInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8">
+  <div id="saveResetError" class="note" role="alert"></div>
+  <button class="btn" id="saveResetConfirm" disabled>削除して最初から</button>
+  <button class="chip" id="saveResetCancel">キャンセル</button>
+</section>
+
+<section id="challengeOv" class="ov app-screen campus-module challenge-module" aria-labelledby="challengeTitle">
+  <div class="screen-inner">
+    <header class="screen-header module-header">
+      <button class="chip" id="challengeBack" type="button">戻る</button>
+      <h2 id="challengeTitle" tabindex="-1">月替わりチャレンジ</h2>
+    </header>
+    <section class="module-hero challenge-hero" aria-label="開催状況">
+      <div class="module-hero-copy">
+        <div id="challengeMonth"><span id="challengeCurrentMonth"></span><small id="challengeReset"></small></div>
+        <strong id="challengeStatus"></strong>
+      </div>
+    </section>
+    <section class="module-panel challenge-track" aria-labelledby="challengeRewardsTitle">
+      <div class="module-subhead"><h3 id="challengeRewardsTitle">攻略ルート</h3><span>スタミナ消費なし</span></div>
+      <ol id="challengePhases" aria-label="フェーズごとの到達状況"></ol>
+      <ul id="challengeRewards" aria-label="今月のクリア報酬"></ul>
+      <p class="note">毎回フェーズ1から出撃します。節目の報酬はソロ・協力共通で月に1回、自動で受け取れます。</p>
+    </section>
+    <div class="module-actions challenge-actions">
+      <button class="btn" id="challengeStart" type="button">1人で出撃</button>
+      <button class="chip" id="challengeHost" type="button">協力募集</button>
+      <button class="chip" id="challengeJoin" type="button">部屋に参加</button>
+    </div>
+  </div>
+</section>
+
+<section id="campaignOv" class="ov" aria-labelledby="chapterTitle">
+  <div class="chapter-layout">
+  <nav id="chapterTabs" aria-label="章を選ぶ"></nav>
+  <header id="chapterCover" class="chapter-cover">
+    <img id="chapterOneArt" width="880" height="880" data-src="assets/images/ui/chapteroneart.webp" alt="夕暮れの学園門を出て、初めての現場実習へ向かう4人">
+    <div class="chapter-caption">
+      <div id="chapterNumber" class="chapter-number" aria-hidden="true">CHAPTER 01</div>
+      <h2 id="chapterTitle" tabindex="-1"><span id="chapterName">第1章</span><strong id="chapterSubtitle">初めての現場実習</strong></h2>
+      <p id="chapterCaption">今日の授業は、教室の外で始まります。</p>
+    </div>
+  </header>
+  <div class="chapter-missions">
+  <strong id="campaignTeacher"></strong>
+  <div class="info" id="campaignStock"></div>
+  <p class="note" id="chapterBonusInfo"></p>
+  <div id="campaignList" aria-label="作戦一覧"></div>
+  <section id="missionDetails" aria-labelledby="missionTitle">
+    <h3 id="missionTitle"></h3>
+    <div class="info" id="missionBrief"></div>
+    <div class="note" id="missionReward"></div>
+    <div class="info" id="missionRatingInfo"></div>
+  </section>
+  <button class="btn" id="missionSolo">ソロで出撃</button>
+  <button class="btn" id="missionHost">この作戦の協力部屋を作る</button>
+  <button class="chip" id="missionJoin">フレンド・部屋コードで参加</button>
+  <button class="chip" id="campaignBack" type="button">← 戻る</button>
+  </div>
+  </div>
+</section>
+<section id="questOv" class="ov quest-ov" aria-labelledby="questTitle">
+  <div class="quest-box">
+    <h3 id="questTitle"></h3>
+    <div class="info quest-brief" id="questBrief"></div>
+    <div class="note" id="questReward"></div>
+    <div class="info" id="questRating"></div>
+    <button class="btn" id="questSolo" type="button">ソロで出撃</button>
+    <button class="btn" id="questHost" type="button">協力部屋を作る</button>
+    <button class="chip" id="questJoin" type="button">部屋コードで参加</button>
+    <button class="chip" id="questClose" type="button">閉じる</button>
+  </div>
+</section>
+<section id="nameOv" class="ov quest-ov" aria-labelledby="nameTitle">
+  <div class="quest-box">
+    <h3 id="nameTitle">先生の名前</h3>
+    <p class="note">8文字まで。空欄なら「先生」になります。</p>
+    <input id="teacherNameInput" type="text" maxlength="8" autocomplete="off" style="font:inherit;padding:10px;border-radius:10px;border:1px solid #aecbea66;background:#0d1626;color:#fff;width:100%;box-sizing:border-box">
+    <button class="btn" id="teacherNameSave" type="button">決定</button>
+    <button class="chip" id="teacherNameCancel" type="button">やめる</button>
+  </div>
+</section>
+<div id="netOv" class="ov">
+  <h2>協力ロビー（最大4人）</h2>
+  <label>表示名 <input id="netName" maxlength="16" autocomplete="nickname" placeholder="プレイヤー"></label>
+  <div id="netStatus" class="info" role="status"></div>
+  <div class="netRow"><button id="hostBtn" class="chip">部屋を作る</button><input id="joinIn" placeholder="部屋コード（8桁）" maxlength="8" inputmode="numeric"><button id="joinBtn" class="chip">参加</button></div>
+  <strong id="roomDisplay"></strong><div id="netMembers"></div>
+  <div class="info" id="netMissionLabel"></div>
+  <select id="netMissionSelect" aria-label="協力する作戦" hidden></select>
+  <button id="netStoryIntro" class="chip" hidden>出撃前の会話を見る</button>
+  <button id="netStart" class="btn" hidden>協力で出撃！</button>
+  <h3>フレンド</h3>
+  <div class="netRow">自分のコード：<strong id="myFriend"></strong><button id="copyFriend" class="chip">コピー</button></div>
+  <div class="netRow"><input id="friendIn" placeholder="フレンドコード（8桁）" maxlength="8" inputmode="numeric"><button id="addFriend" class="chip">申請</button></div>
+  <button id="friendRefresh" class="chip">フレンドの状態を更新</button>
+  <div class="note">お互いに協力画面を開いて申請・承認します。登録後は、フレンドが部屋を作れば一覧からコードなしで参加できます。</div>
+  <div id="friendList"></div>
+  <button id="netBack" class="btn">メニューへ</button>
+</div>
+<button id="netExit" class="chip" hidden>協力を終了</button>
+<button id="campRetreat" class="chip" hidden>撤退して作戦一覧へ</button>
+
+<section id="storyOv" role="dialog" aria-modal="true" aria-labelledby="storyTitle">
+  <div id="storyFrame">
+    <div id="storyBackdrop" aria-hidden="true"></div>
+    <header id="storyHeader"><h2 id="storyTitle"><small id="storyContext"></small><span id="storyMission"></span></h2><button type="button" class="chip" id="storySkip">スキップ</button></header>
+    <div id="storyCast" aria-hidden="true"><img class="storyPortrait" id="storyLeft" alt="" hidden><img class="storyPortrait" id="storyRight" alt="" hidden></div>
+    <button type="button" id="storyBox" aria-label="会話を進める"><span aria-live="polite" aria-atomic="true"><span id="storyName"></span><span id="storyText"></span></span><span id="storyAdvance"></span></button>
+  </div>
+</section>
+
+<div id="cardOv" class="ov">
+  <h3 id="cardTitle">フェーズクリア！強化を1つ選んでください</h3>
+  <p id="challengeCardNote"></p>
+  <p id="cardTimer" class="note" aria-live="polite"></p>
+  <div id="radioLine" class="info" hidden></div>
+  <div id="cards" class="list" style="flex-direction:column;align-items:center;max-height:none"></div>
+</div>
+
+<div id="overOv" class="ov">
+  <h2 id="overTitle">味方全滅…</h2>
+  <section id="campaignReport" aria-label="キャンペーンリザルト" hidden>
+    <p id="reportStage"></p>
+    <div id="reportStars"></div>
+    <ul id="reportChecks" aria-label="評価条件"></ul>
+    <p id="reportBest"></p>
+    <p id="reportPerfect"></p>
+  </section>
+  <div id="missionOutro" class="info"></div>
+  <div id="overTxt" class="info"></div>
+  <strong id="overTeacher"></strong>
+  <div id="overGrowth" class="info"></div>
+  <p id="overChallenge"></p>
+  <p id="overChapterBonus" role="status"></p>
+  <button class="btn" id="retryBtn">メニューへ</button>
+</div>
+
+<script src="js/boot.js"></script>
+<script src="js/core/random.js"></script>
+<script src="js/data/weapons.js"></script>
+<script src="js/data/phase-cards.js"></script>
+<script src="js/core/save.js"></script>
+<script src="js/data/chapters.js"></script>
+<script src="js/ui/menu.js"></script>
+<script src="js/core/run.js"></script>
+<script src="js/audio/audio.js"></script>
+<script src="js/ai-assist.js"></script>
+<script src="js/battle/battle.js"></script>
+<script src="js/render.js"></script>
+<script src="js/coop/netplay.js"></script>
+<script src="js/input/touch-and-loop.js"></script>
+</body>
+</html>
