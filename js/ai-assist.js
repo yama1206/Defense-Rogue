@@ -1,7 +1,4 @@
 // ---- AI補助 ----
-function magCapacity(c,mul,lv=1){return Math.max(1,Math.round(MAG[c.wpn]*mul*(c.passive.stat==='mag'?charMul(c,lv):1)));}
-function magOf(a){return magCapacity(a.c,stOf(run,a.owner).magMul,charLvOf(run,a.owner));}
-function refill(a){a.ammo=a.loadedMag=magOf(a);a.reloadCd=a.reloadTotal=0;}
 function nearest(list,x,y){
   let best=null,bd=Infinity;
   for(const e of list){const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;best=e;}}
@@ -16,7 +13,6 @@ const AI_WEIGHTS={
   AR:{near:1, breach:0, engaged:2, durable:0, finish:0},
   SR:{near:0, breach:0, engaged:0, durable:1, finish:0}
 };
-const AI_RELOAD={remainingRatio:0.2, maxEnemies:2, safetyTime:0.35};
 
 function incomingDamage(enemies,bullets){
   const alive=new Set(enemies), pending=new Map();
@@ -45,19 +41,7 @@ function pickTarget(wpn,cands,x,range,damage,pending,y=TY(),element){
   return best;
 }
 
-function startReload(a){
-  a.reloadCd=a.reloadTotal=RELOAD[a.c.wpn]*stOf(run,a.owner).reloadMul*trait(a,'reload');
-  soundEvent(run,'reload',a.owner);
-}
 
-function canEarlyReload(a,R,range){
-  if(a.ammo>Math.floor(magOf(a)*AI_RELOAD.remainingRatio)||
-     R.enemies.length>AI_RELOAD.maxEnemies||
-     R.allies.some(b=>b!==a&&b.hp>0&&b.reloadCd>0))return false;
-  const window=RELOAD[a.c.wpn]*stOf(R,a.owner).reloadMul*trait(a,'reload')+AI_RELOAD.safetyTime;
-  // 横の移動は変わりやすいため、高さだけで安全側に判定する。
-  return !R.enemies.some(e=>e.y>=a.y-range-Math.max(0,e.vy)*window);
-}
 
 // 武器種ごとの移動判断（画面上の敵の状況を見て動く）
 function moveAlly(a,dt,alive,R){

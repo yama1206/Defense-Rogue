@@ -19,9 +19,6 @@ const SSR_LIMIT_STATS={atk:1.45,hp:1.30};
 const LIMITED_STAT_BONUS=1.12;
 const WEAPON_HP={HG:40,SMG:32,AR:40,SR:36,BLADE:58};
 const HP_CHARACTER_WEIGHT=.25;
-// 武器種ごとのマガジン弾数とリロード時間（秒）
-const MAG={HG:16,SMG:42,AR:27,SR:5,BLADE:1};
-const RELOAD={HG:1.2,SMG:1.6,AR:2.0,SR:2.8,BLADE:0};
 
 const ELEMENTS={
   fire:{label:'火',color:'#ffa087',shot:'#ff6b64',fill:'#a83a39',beats:'wood'},
@@ -63,14 +60,14 @@ function hitMultiplierText(mult){return mult>1?' 有利':mult<1?' 不利':'';}
 // 固有武器・アクティブ・パッシブの調整表（元の4人はセーブ上の名前を保持）。
 const CHARS=[
  ['レイン','R','HG',20,'shizuku','迅射','boost',5,1.48,'安定照準','range',1.15,'5秒間、連射速度アップ'],
- ['ミナ','R','SMG',16,'hinata','緊急補給','reload',1,6,'走り込み','speed',1.18,'即時装填し、HPを6回復'],
+ ['ミナ','R','SMG',16,'hinata','緊急補給','quickHeal',1,6,'走り込み','speed',1.18,'すぐにHPを6回復'],
  ['ヨル','R','AR',20,'kanade','前線防護','guard',6,0.45,'強化装甲','guard',0.87,'6秒間、受けるダメージを軽減'],
  ['エマ','R','SR',18,'luna','一直線','pierce',1,31,'長距離射撃','range',1.19,'狙った方向に貫通する強弾'],
- ['栗原こむぎ','SR','AR',23,'komugi','補修キット','repair',1,24,'大型マガジン','mag',1.23,'最も近い壁を修復。壊れた壁も復活'],
+ ['栗原こむぎ','SR','AR',23,'komugi','補修キット','repair',1,24,'大口径','dmg',1.12,'最も近い壁を修復。壊れた壁も復活'],
  ['紺野アオイ','SR','SR',17,'aoi','狙撃印','mark',95,7,'精密射撃','dmg',1.10,'狙った敵1体を7秒間、味方から受けるダメージ増加'],
- ['藤宮ゆかり','SR','SMG',19,'yukari','花霞','burst',70,26,'装填の工夫','reload',0.77,'狙った地点の周囲にダメージ'],
+ ['藤宮ゆかり','SR','SMG',19,'yukari','花霞','burst',70,26,'速射の工夫','rate',1.2,'狙った地点の周囲にダメージ'],
  ['若葉みどり','SSR','AR',24,'midori','緑の補修','repairAll',3,16,'守備訓練','guard',0.82,'既設の壁すべてを少しずつ修復'],
- ['雪村こはる','SSR','SMG',20,'koharu','雪結び','slow',112,5,'補給上手','mag',1.28,'狙った地点の周囲にいる敵を5秒減速'],
+ ['雪村こはる','SSR','SMG',20,'koharu','雪結び','slow',112,5,'補給上手','range',1.15,'狙った地点の周囲にいる敵を5秒減速'],
  ['春野まひる','SR','HG',22,'mahiru','春風の手当','heal',165,16,'すばやい移動','speed',1.18,'広い範囲の生存中の味方を回復'],
  ['灰原いろは','SSR','SR',19,'iroha','灰色の閃光','pierceWide',1,52,'集中','dmg',1.10,'当たり判定の広い高威力の貫通弾'],
  ['桃瀬ゆめ','SSR','HG',23,'yume','夢色の結界','barrier',7,32,'夢の装填','rate',1.20,'前方に敵弾を止める耐久32のバリアを7秒展開'],
@@ -96,7 +93,7 @@ const MELEE_ART={
 };
 Object.assign(SCHOOL_SKINS,MELEE_ART);
 const skinCache=new Map();
-const STAT_LABEL={range:'射程',speed:'移動速度',guard:'被ダメージ',rate:'連射速度',reload:'装填時間',mag:'装弾数',dmg:'攻撃力'};
+const STAT_LABEL={range:'射程',speed:'移動速度',guard:'被ダメージ',rate:'連射速度',dmg:'攻撃力'};
 function passiveText(c){
   const p=c.passive,percent=Math.round((p.mul-1)*100);
   return '「'+p.name+'」'+STAT_LABEL[p.stat]+(percent>0?'+':'')+percent+'%（キャラ固有カード）';

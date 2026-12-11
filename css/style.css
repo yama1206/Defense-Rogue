@@ -53,9 +53,6 @@ canvas{touch-action:none}
 #moveStick span{position:absolute;width:24px;height:24px;left:50%;top:50%;border-radius:50%;background:#addcf8b8;box-shadow:0 0 0 1px #fff8;transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)))}
 #battleControls{z-index:1;position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 5px);left:0;right:0;display:flex;justify-content:center;align-items:center;gap:5px;padding:3px;pointer-events:none}
 #battleUnits{display:flex;justify-content:center;gap:3px;min-width:0}
-#battleAmmo{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:4px 11px;border-radius:9px;border:1px solid #617eaa;background:#101c35f2;white-space:nowrap;display:flex;align-items:center;gap:8px;max-width:95vw;color:#eaf4ff;line-height:1.25;font-variant-numeric:tabular-nums}
-#battleAmmo strong{font-size:17px}#battleAmmo span{font-size:11px;color:#c4dfff}
-#battleAmmo[data-reloading="true"]{border-color:#95d6ff}#battleAmmo[data-reloading="true"] span{color:#b1e9ff}
 #battleControls button{pointer-events:auto;touch-action:manipulation;font-size:11px;padding:7px 4px;min-height:36px;overflow-wrap:anywhere}
 #skillBtn{background:#8053a4;max-width:42vw}
 #skillBtn:disabled{opacity:.67}

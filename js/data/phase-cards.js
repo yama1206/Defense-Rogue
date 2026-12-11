@@ -7,20 +7,17 @@ const CARDS=[
   {rar:'R',t:'射程 +28',d:'自分の味方の射程が広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=28;}},
   {rar:'R',t:'全体ヒール +10',d:'生存中の味方を回復し、最大HPも増える',heal:true,f:(R,s)=>cardHeal(R,s,10)},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
-  {rar:'R',t:'マガジン +20%',d:'次のリロード以降、弾数が増える',f:(R,s)=>{stOf(R,s).magMul+=.20;}},
-  {rar:'R',t:'リロード時間 −12%',d:'自分の味方のリロードが早くなる（短縮は最大65%）',available:(R,s)=>stOf(R,s).reloadMul>.35001,f:(R,s)=>cardReload(R,s,.12)},
   {rar:'SR',t:'攻撃力 +24%',d:'自分の味方の通常攻撃を大きく強化',f:(R,s)=>{stOf(R,s).dmgMul+=.24;}},
   {rar:'SR',t:'連射速度 +20%',d:'自分の味方の攻撃間隔が大きく短くなる',f:(R,s)=>{stOf(R,s).rateMul+=.20;}},
   {rar:'SR',t:'射程 +56',d:'自分の味方の射程が大きく広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=56;}},
   {rar:'SR',t:'全体ヒール +20',d:'生存中の味方を大きく回復し、最大HPも増える',heal:true,f:(R,s)=>cardHeal(R,s,20)},
   {rar:'SSR',t:'一斉攻勢',d:'攻撃力 +32%／連射速度 +18%',f:(R,s)=>{stOf(R,s).dmgMul+=.32;stOf(R,s).rateMul+=.18;}},
-  {rar:'SSR',t:'予備弾倉',d:'マガジン +45%／リロード時間 −32%（短縮は最大65%）',f:(R,s)=>{stOf(R,s).magMul+=.45;cardReload(R,s,.32);}},
   {rar:'SSR',t:'全体ヒール +35',d:'生存中の味方を大きく回復し、最大HP +35',heal:true,f:(R,s)=>cardHeal(R,s,35)},
   {rar:'R',t:'速射 +12%',d:'自分の味方の攻撃間隔が短くなる。重ねるほど伸びる',f:(R,s)=>{stOf(R,s).rateMul+=.12;}},
   {rar:'SR',t:'集中射撃 +18%',d:'攻撃力が上がり、味方全員の射程も広がる',f:(R,s)=>{stOf(R,s).dmgMul+=.18;stOf(R,s).rangeAdd+=20;}},
   {rar:'SR',t:'大規模ヒール +25',d:'生存中の味方を大きく回復し、最大HPも増える',heal:true,f:(R,s)=>cardHeal(R,s,25)},
   {rar:'SR',weapon:'DAGGER',t:'武器：ダガー',d:'近くの敵へ扇状に3本投げる。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'DAGGER')},
-  {rar:'SR',weapon:'ORB',t:'武器：オーブ',d:'味方の周りへ8方向に撃つ。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'ORB')},
+  {rar:'SR',weapon:'SG',t:'武器：ショットガン',d:'狭い扇状に5発の弾を撃つ。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SG')},
   {rar:'SSR',weapon:'MISSILE',t:'武器：ミサイル',d:'一番近い敵を追尾する。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'MISSILE')},
   {rar:'SR',weapon:'HG',t:'武器：'+WEAPONS.HG.name,d:'自分の味方がハンドガンで近くの敵を撃つ。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'HG')},
   {rar:'R',weapon:'SMG',t:'武器：'+WEAPONS.SMG.name,d:'自分の味方がサブマシンガンで近くの敵を連射する。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SMG')},
@@ -29,7 +26,7 @@ const CARDS=[
   {rar:'R',weapon:'BLADE',t:'武器：'+WEAPONS.BLADE.name,d:'自分の味方が近くの敵へ大きく範囲斬りをする。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'BLADE')}
 ];
 // 強化の効果は、取ったプレイヤーごとに持つ。
-function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,magMul:1,reloadMul:1});}
+function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0});}
 // その場しのぎの回復。カードは取れず、取った人の味方だけ最大HPの50%回復。
 function healOwnAllies(R,s){
   for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead)a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.5);
@@ -37,7 +34,6 @@ function healOwnAllies(R,s){
 function cardHeal(R,s,n){
   for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead){a.maxHp+=n;a.hp=Math.min(a.maxHp,a.hp+n);}
 }
-function cardReload(R,s,n){const S=stOf(R,s);S.reloadMul=Math.max(.35,S.reloadMul-n);}
 function upgradeRarity(roll,phase){
   const band=phase>=7?2:phase>=4?1:0;
   const ssr=[.02,.04,.06][band],high=[.18,.25,.32][band];

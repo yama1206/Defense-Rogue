@@ -9,21 +9,6 @@ function drawControlMarker(x,y,color){
   ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y-5);ctx.lineTo(x,y+1);ctx.closePath();
   ctx.fillStyle=color;ctx.fill();
 }
-function drawReload(a){
-  if(a.reloadCd<=0||a.c.wpn==='BLADE')return;
-  const x=clamp(a.x,39,W-39),y=Math.max(33,a.y-68);
-  const fraction=a.reloadTotal>0?clamp(1-a.reloadCd/a.reloadTotal,0,1):0;
-  ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center';
-  ctx.fillStyle='#111d31ee';ctx.fillRect(x-37,y-26,74,14);
-  ctx.fillStyle='#ecf8ff';ctx.fillText('リロード中',x,y-15);
-  ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#111d31ee';ctx.fill();
-  ctx.lineWidth=2.4;ctx.strokeStyle='#5f7391';ctx.stroke();
-  if(fraction>0){
-    ctx.beginPath();ctx.arc(x,y,9,-Math.PI/2,-Math.PI/2+fraction*2*Math.PI);
-    ctx.strokeStyle='#aff2ff';ctx.lineCap='round';ctx.stroke();
-  }
-  ctx.restore();
-}
 function draw(){
   const g=ctx.createLinearGradient(0,0,0,H);
   const colors=run?.challenge?CHALLENGE_FIELD.color:run?.stage?.color;
@@ -105,7 +90,6 @@ function draw(){
     const ratio=Math.max(0,a.hp/a.maxHp);
     ctx.fillStyle='#ddd';ctx.font='10px system-ui';
     if(a.c.wpn==='BLADE')ctx.fillText('近接',a.x,a.y+36);
-    else if(a.reloadCd<=0)ctx.fillText(`${a.ammo}/${a.loadedMag??magOf(a)}`,a.x,a.y+36);
     ctx.fillStyle='#222';ctx.fillRect(a.x-22,a.y+24,44,4);
     ctx.fillStyle=ratio>0.3?'#7dff9a':'#ff7070';ctx.fillRect(a.x-22,a.y+24,44*ratio,4);
   }
@@ -136,7 +120,6 @@ function draw(){
 
   for(const b of run.enemyShots){ctx.fillStyle=shotColor(b.element,'#fb735e');ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();}
   run.aim.forEach((f,i)=>{if(f){ctx.strokeStyle=PLAYER_COLORS[i];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(f.x,f.y,8,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}});
-  for(const a of run.allies)if(!a.dead)drawReload(a);
   drawBlastImpacts(run.blastImpacts);
   // ポップアップ
   ctx.font='bold 13px system-ui';ctx.textAlign='center';

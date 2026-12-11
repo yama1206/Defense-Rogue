@@ -73,16 +73,6 @@ function updateHUD(){
       box.appendChild(button);
     }
   }
-  const ammo=$('battleAmmo'),count=$('battleAmmoCount'),status=$('battleAmmoStatus');
-  ammo.hidden=!a;
-  if(a){
-    const blade=a.c.wpn==='BLADE',loading=a.reloadCd>0;
-    const figures=blade?'近接':a.ammo+' / '+(a.loadedMag??magOf(a));
-    const hint=blade?'弾薬なし':loading?'リロード中':'残弾 / 弾倉';
-    if(count.textContent!==figures)count.textContent=figures;
-    if(status.textContent!==hint)status.textContent=hint;
-    ammo.dataset.reloading=String(!blade&&loading);
-  }
   renderBattleAuto();
   const skill=$('skillBtn');
   const skillLabel=a?`${a.c.active.name} ${a.skillCd>0?Math.ceil(a.skillCd)+'秒':'発動'}`:'操作キャラなし';

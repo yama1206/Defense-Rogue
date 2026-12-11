@@ -402,12 +402,11 @@ Object.assign(N,{
       waveRules:NET_WAVE_RULES,
       campaignReport:R.reward?.rating?[R.reward.rating.seconds,R.reward.rating.down,R.reward.rating.breaches]:undefined,
       over:R.over,won:R.won===true,paused:R.paused,cardPending:R.cardPending,cardPicks:R.cardPicks,weapons:R.weaponLevels,cardIdsBy:R.cardIdsBy,stBy:R.stBy,charLv:R.charLv,upgrades:R.upgradeLevels,level:R.level,xp:R.xp,
-      allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.ammo,a.reloadCd>0,a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10),a.promoted===true]),
+      allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10),a.promoted===true]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged,e.element??null,e.mon??0]),
       bossIndex:R.enemies.findIndex(e=>e.boss),
       eventBoss:R.stage?.event?R.enemies.filter(e=>e.boss).map(e=>[e.markedX??null,e.attackCount??0])[0]:undefined,
       bullets:row(R.bullets,NET_BULLETS,b=>[n(b.x),n(b.y)]),
-      mags:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.idx,a.loadedMag??magOf(a),Math.ceil(a.reloadCd*1000)/1000,Math.ceil((a.reloadTotal||0)*1000)/1000]),
       bulletElements:row(R.bullets,NET_BULLETS,b=>b.element??null),
       bulletAngles:row(R.bullets,NET_BULLETS,b=>Number.isFinite(b.vx)&&Number.isFinite(b.vy)?Math.round(Math.atan2(b.vy,b.vx)*100)/100:null),
       slashes:row(R.slashes||[],24,s=>[n(s.x),n(s.y),s.angle,s.radius,s.arc,s.t,s.element??null]),
@@ -433,7 +432,7 @@ Object.assign(N,{
     const row=(r,n)=>Array.isArray(r)&&r.length===n;
     if(!Number.isSafeInteger(s.seq)||s.seq<=this.tick||
       ![s.phase,s.need,s.kills,s.total,s.coins].every(num)||
-      !arr(s.allies,COOP_SLOTS*MAX_PARTY,r=>row(r,13)&&r.slice(9,12).every(num)&&typeof r[12]==='boolean'&&(!r[12]||!!validPromotion(r[0]))&&r[11]>=0&&r[11]<=SKILL_COOLDOWN&&typeof r[0]==='string'&&charOf(r[0])&&r.slice(1,6).every(num)&&r[4]>0&&validSkin(r[8]))||
+      !arr(s.allies,COOP_SLOTS*MAX_PARTY,r=>row(r,11)&&r.slice(7,9).every(num)&&typeof r[10]==='boolean'&&(!r[10]||!!validPromotion(r[0]))&&r[9]>=0&&r[9]<=SKILL_COOLDOWN&&typeof r[0]==='string'&&charOf(r[0])&&r.slice(1,5).every(num)&&r[4]>0&&validSkin(r[6]))||
       !arr(s.enemies,96,r=>row(r,9)&&(r[7]===null||validElement(r[7]))&&Number.isInteger(r[8])&&r[8]>=0&&r[8]<=MONSTERS.length&&['tank','normal','fast'].includes(r[0])&&r.slice(1,6).every(num)&&r[4]>0&&r[5]>0&&(r[5]<=30||configuredBoss&&r[0]==='tank'&&r[5]===configuredBoss.radius))||
       !arr(s.bullets,NET_BULLETS,r=>row(r,2)&&r.every(num))||
       !arr(s.pops,20,r=>row(r,5)&&num(r[0])&&num(r[1])&&typeof r[2]==='string'&&r[2].length<=24&&typeof r[3]==='string'&&/^#[0-9a-f]{3,6}$/i.test(r[3])&&num(r[4]))||
@@ -472,7 +471,7 @@ Object.assign(N,{
       upgradeLevels:sanitizeUpgrades(s.upgrades),
       stBy:sanitizeStBy(s.stBy),
       charLv:sanitizeCharLv(s.charLv),
-      allies:s.allies.map(([name,owner,x,hp,maxHp,ammo,reload,dead,skin,y,idx,skillCd,promoted])=>({c:charOf(name),skin,owner,x,y,idx,skillCd,promoted,rar:unitRarity(charOf(name),promoted),hp,maxHp,ammo,reloadCd:reload?1:0,dead})),
+      allies:s.allies.map(([name,owner,x,hp,maxHp,dead,skin,y,idx,skillCd,promoted])=>({c:charOf(name),skin,owner,x,y,idx,skillCd,promoted,rar:unitRarity(charOf(name),promoted),hp,maxHp,dead})),
       enemies:s.enemies.map(([type,x,y,hp,max,r,engaged,element,mon],i)=>({type,x,y,hp,max,r,engaged,element,mon,boss:i===bossIndex,...(i===bossIndex?bossCue:{})})),
       bullets:s.bullets.map(([x,y],i)=>({x,y,element:bulletElements[i],angle:bulletAngles[i]})),
       slashes:arr(s.slashes,24,r=>row(r,7)&&r.slice(0,6).every(num)&&r[3]>=4&&r[3]<=1000&&r[4]>0&&r[4]<=Math.PI&&r[5]>0&&r[5]<=.22&&(r[6]===null||validElement(r[6])))?s.slashes.map(([x,y,angle,radius,arc,t,element])=>({x,y,angle,radius,arc,t,element})):[],pops:s.pops.filter(p=>!/^\+\d+🪙$/.test(p[2])).map(([x,y,t,c,life])=>({x,y,t,c,life})),
@@ -486,13 +485,6 @@ Object.assign(N,{
       run.challenge=priorQ??newChallenge(this.challengeMonth);
       run.challenge.cleared=q.cleared;run.challenge.expired=q.expired;
       claimChallenge(run);
-    }
-    if(arr(s.mags,COOP_SLOTS*MAX_PARTY,r=>row(r,4)&&Number.isSafeInteger(r[0])&&Number.isSafeInteger(r[1])&&r[1]>0&&r[1]<=65535&&num(r[2])&&num(r[3])&&r[2]>=0&&r[2]<=r[3]&&r[3]<=10)){
-      const byIndex=new Map(s.mags.map(r=>[r[0],r]));
-      for(const a of run.allies){
-        const data=byIndex.get(a.idx);
-        if(data){a.loadedMag=data[1];a.reloadCd=data[2];a.reloadTotal=data[3];}
-      }
     }
     if(arr(s.vertical,COOP_SLOTS*MAX_PARTY,r=>row(r,2)&&Number.isInteger(r[0])&&[-1,0,1].includes(r[1]))){
       const vertical=new Map(s.vertical);

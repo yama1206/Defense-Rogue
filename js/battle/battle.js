@@ -123,7 +123,7 @@ function triggerSkill(R,a,point){
   if(kind==='bladeMoon'&&!R.enemies.some(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=p1))return false;
   a.skillCd=SKILL_COOLDOWN;
   if(kind==='boost'||kind==='teamboost')for(const v of (kind==='boost'?[a]:R.allies)){if(v.hp>0){v.boost=Math.max(v.boost,p1);v.boostMul=Math.max(v.boostMul,p2);}}
-  if(kind==='reload'){refill(a);a.hp=Math.min(a.maxHp,a.hp+p2);}
+  if(kind==='quickHeal')a.hp=Math.min(a.maxHp,a.hp+p2);
   if(kind==='guard'||kind==='teamguard'||kind==='nearGuard')for(const v of (kind==='guard'?[a]:kind==='nearGuard'?R.allies.filter(v=>Math.hypot(v.x-a.x,v.y-a.y)<=155):R.allies)){
     if(v.hp>0){v.guard=Math.max(v.guard,p1);v.guardMul=Math.min(v.guardMul,p2);}
   }
@@ -328,7 +328,7 @@ function stopAtCover(R,enemy,nextY,dt){
 // 追加武器：レベルアップで得る。1人6個／2人4個／3人3個／4人2個まで（人数で上限が変わる）。
 const EXTRA_WEAPONS={
   DAGGER:{interval:1.4,dmg:8,fire:(R,a,t,d)=>{for(const g of [-.18,0,.18])bulletAt(R,a,t.x,t.y,{damage:d,range:500,angle:g,skill:true});}},
-  ORB:{interval:2.4,dmg:6,fire:(R,a,t,d)=>{for(let i=0;i<8;i++)bulletAt(R,a,a.x,a.y-115,{damage:d,range:260,angle:i*Math.PI/4,skill:true});}},
+  SG:{interval:1.1,dmg:5,fire:(R,a,t,d)=>{for(const g of [-.14,-.07,0,.07,.14])bulletAt(R,a,t.x,t.y,{damage:d,range:230,angle:g,skill:true});}},
   MISSILE:{interval:1.8,dmg:14,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{target:t,damage:d,range:420,skill:true});}},
   // 基本武器を追加武器として持つ場合（味方全員が撃つ）
   HG:{interval:1/WEAPONS.HG.rate,dmg:WEAPONS.HG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.HG.range,skill:true});}},
@@ -474,10 +474,8 @@ function update(dt){
     if(a.hp<=0)continue;
     const w=weaponOf(a.c),direct=manual[a.owner]===a;
     if(a.c.wpn==='BLADE'){updateBlade(a,R,direct?R.aim[a.owner]:null,dt);continue;}
-    if(a.reloadCd>0){a.reloadCd=Math.max(0,a.reloadCd-dt);if(a.reloadCd===0)refill(a);continue;}
     a.fireCd-=dt;
     const range=unitRange(a,R),aim=direct?R.aim[a.owner]:null;
-    if(a.ammo<=0||(!aim&&canEarlyReload(a,R,range))){startReload(a);continue;}
     if(aim)a.gunAngle=Math.atan2(aim.y-(a.y-15),aim.x-a.x);
     if(a.fireCd>0)continue;
     const damage=baseAttack(a.c,a.level,a.promoted,a.studentLevel)*trait(a,'dmg')*stOf(R,a.owner).dmgMul;
@@ -487,8 +485,6 @@ function update(dt){
     if(!target&&!aim){a.fireCd=.05;continue;}
     const p=target||aim;
     a.fireCd=1/(w.rate*1.5*stOf(R,a.owner).rateMul*trait(a,'rate')*(a.boost>0?a.boostMul:1));
-    a.ammo--;
-    if(a.ammo===0)startReload(a);
     bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR'});
     if(target)pending.set(target,(pending.get(target)||0)+enemyDamageAmount(target,damage,a.c.element));
     if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
@@ -496,7 +492,7 @@ function update(dt){
   // CPU援軍、またはスキルAUTOにしたプレイヤーの隊員だけが自動発動する。
   for(const a of alive)if(a.hp>0&&a.skillCd===0&&(a.owner===CPU_OWNER||R.autoSkill[a.owner])){
     const kind=a.c.active.kind;
-    if(kind==='reload'&&a.ammo>2&&a.hp>a.maxHp*.65)continue;
+    if(kind==='quickHeal'&&a.hp>a.maxHp*.65)continue;
     if((kind==='guard'||kind==='nearGuard'||kind==='barrier')&&!R.enemyShots.length)continue;
     if(['boost','teamboost','pierce','pierceWide','triple','fan','mark','burst','slow'].includes(kind)&&!R.enemies.some(e=>e.hp>0&&Math.hypot(e.x-a.x,e.y-a.y)<unitRange(a,R)))continue;
     triggerSkill(R,a,null);

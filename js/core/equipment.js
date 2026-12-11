@@ -7,7 +7,7 @@ const GEAR_SLOTS=[
   {key:'chest',label:'校章（胸）',main:'hp'},
   {key:'head',label:'髪飾り（頭）',main:'atk'},
   {key:'wrist',label:'腕時計（手首）',main:'rate'},
-  {key:'pocket',label:'懐中時計（ポケット）',main:'reload'},
+  {key:'pocket',label:'懐中時計（ポケット）',main:'speed'},
   {key:'finger',label:'指輪（指）',main:'range'},
 ];
 // base＝メインの基本値、sub＝サブの基本値（いずれも割合）
@@ -17,7 +17,6 @@ const GEAR_STATS={
   rate:{label:'攻撃速度',base:0.10,sub:0.03},
   range:{label:'射程',base:0.10,sub:0.03},
   speed:{label:'移動速度',base:0.10,sub:0.03},
-  reload:{label:'装填速度',base:0.10,sub:0.03},
 };
 const GEAR_MAX_LEVEL=4;
 // 装備の品質（並・上・特）。章をクリアすると上位の品質が依頼で出るようになる。
@@ -62,8 +61,7 @@ function equipMul(charId,key,owner=0,remote=run?.remoteGear){
     const g=bag.find(x=>x.id===id);
     if(g)sum+=gearEffects(g)[key]||0;
   }
-  // 装填は時間が短くなるほど良いので、割り算にする
-  return key==='reload'?1/(1+sum):1+sum;
+  return 1+sum;
 }
 
 // ランダムな装備を1つ作って所持に加える（入手の仕組みは手順3で使う）
