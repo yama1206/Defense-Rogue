@@ -402,7 +402,7 @@ function update(dt){
   for(let i=0;i<COOP_SLOTS;i++){const f=R.aim[i];if(f&&(f.t-=dt)<=0)R.aim[i]=null;}
   const chapter=campaignChapter(R.stage);
   R.spawnCd-=dt;
-  if(R.spawnCd<=0&&!R.bossStarted&&R.phaseT<PHASE_SECONDS){
+  if(R.spawnCd<=0&&!R.bossStarted&&R.phaseT<phaseSecondsOf(R.stage)){
     const n=waveBurst(R.phase)*ENEMY_DENSITY,step=R.phase-1,late=Math.max(0,R.phase-5);
     const stage=R.challenge?CHALLENGE_FIELD:R.stage??FREE_FIELD,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
@@ -524,7 +524,7 @@ function update(dt){
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
   for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
   R.pops=R.pops.filter(p=>p.life>0);
-  if(R.phaseT>=PHASE_SECONDS&&!R.paused&&!R.over){
+  if(R.phaseT>=phaseSecondsOf(R.stage)&&!R.paused&&!R.over){
     if(R.challenge)challengePhaseClear(R);
     else if(R.stage&&R.phase>=phaseCountOf(R.stage)){
       const boss=stageBoss(R.stage);

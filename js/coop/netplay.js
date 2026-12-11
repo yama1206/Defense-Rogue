@@ -466,7 +466,7 @@ Object.assign(N,{
       s.phase===waves.length&&s.kills>=waves.at(-1));
     const report=won&&row(s.campaignReport,3)?campaignRating(stage,s.campaignReport[0],s.campaignReport[1],s.campaignReport[2]):null;
     if(won&&stage&&!this.missionAward)this.missionAward=creditStageWin(stage,report);
-    run={online:true,stage,won,reward:this.missionAward,growthReward:run?.growthReward,phase:s.phase,need:s.need,phaseT:Math.max(0,Math.min(PHASE_SECONDS,Number(s.phaseT)||0)),kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
+    run={online:true,stage,won,reward:this.missionAward,growthReward:run?.growthReward,phase:s.phase,need:s.need,phaseT:Math.max(0,Math.min(phaseSecondsOf(stage),Number(s.phaseT)||0)),kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
       weaponLevels:sanitizeWeapons(s.weapons),cardPending:Array.isArray(s.cardPending)&&s.cardPending.every(i=>Number.isInteger(i)&&i>=0&&i<COOP_SLOTS)?s.cardPending:[],cardPicks:sanitizePicks(s.cardPicks),level:Number.isInteger(s.level)?s.level:1,xp:Number.isInteger(s.xp)?s.xp:0,cardIdsBy:sanitizeCardIdsBy(s.cardIdsBy),
       upgradeLevels:sanitizeUpgrades(s.upgrades),
       stBy:sanitizeStBy(s.stBy),

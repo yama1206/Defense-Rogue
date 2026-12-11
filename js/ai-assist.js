@@ -54,7 +54,7 @@ function moveAlly(a,dt,alive,R){
     return;
   }
   // Once arrivals stop, collect enemies parked beyond the line; do not abandon the front to chase fresh spawns.
-  if(R.phaseT>=PHASE_SECONDS){
+  if(R.phaseT>=phaseSecondsOf(R.stage)){
     const target=nearest(enemies.filter(e=>e.hp>0&&e.breached),a.x,a.y);
     if(target&&Math.hypot(target.x-a.x,target.y-a.y)>unitRange(a,R)*.88){
       walkTo(a,target.x,target.y,dt);return;

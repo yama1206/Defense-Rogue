@@ -3,13 +3,15 @@
 const WAVE_OFFSETS=[0,2,4,7,10,13,16,20,24,28];
 const wavePlan=(start,step=1)=>WAVE_OFFSETS.map(n=>start+Math.round(n*step));
 // 時間制：2分ごとにフェーズが進み、1回は5フェーズ（約10分）。
-const PHASE_SECONDS=120,RUN_PHASES=5,CAMPAIGN_PHASES=3,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=4,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
+const PHASE_SECONDS=120,CAMPAIGN_PHASE_SECONDS=60,RUN_PHASES=5,CAMPAIGN_PHASES=3,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=4,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
 const FREE_WAVES=wavePlan(12);
 const FREE_FIELD={pace:1.35,hp:1,fast:.25,tank:.15};
 const waveTotal=waves=>waves.reduce((sum,n)=>sum+n,0);
 const wavesFor=()=>Array(RUN_PHASES).fill(0);
 // キャンペーンの章は3フェーズ、イベント・訓練・挑戦・自由出撃は従来どおり
 const phaseCountOf=stage=>stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
+// キャンペーンの1フェーズは1分、それ以外は2分
+const phaseSecondsOf=stage=>phaseCountOf(stage)===CAMPAIGN_PHASES?CAMPAIGN_PHASE_SECONDS:PHASE_SECONDS;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;
 function waveInterval(stage,phase,players=1){
   return Math.max(.52,(stage.pace*.74+.20-(phase-1)*.029)/(1+.12*(players-1)));
@@ -640,7 +642,7 @@ function renderCampaign(){
   $('missionBrief').textContent=stage.intro;
   const [p]=stage.first,[rp]=stage.repeat;
   const joinReward=stage.id===CAMPAIGN[0].id&&!owned.includes(BLADE_STUDENT)?`\n初回加入：${BLADE_STUDENT}（近接）`:``;
-  $('missionReward').textContent=`${stage.place}｜全${phaseCountOf(stage)}フェーズ（各2分）｜通常敵 ${waveTotal(stage.waves)}体\n出撃スタミナ ${CAMPAIGN_GROWTH.cost}｜参加キャラ経験値 ＋${CAMPAIGN_GROWTH.win}（敗北 ＋${CAMPAIGN_GROWTH.loss}）\nクリア：先生経験値 ＋${TEACHER_CLEAR_XP}｜学園ポイント ${p}（初回）／${rp}（再戦）\n初回クリア：${CAMPAIGN_CLEAR_COINS}コイン${joinReward}`;
+  $('missionReward').textContent=`${stage.place}｜全${phaseCountOf(stage)}フェーズ（各${phaseSecondsOf(stage)/60}分）｜通常敵 ${waveTotal(stage.waves)}体\n出撃スタミナ ${CAMPAIGN_GROWTH.cost}｜参加キャラ経験値 ＋${CAMPAIGN_GROWTH.win}（敗北 ＋${CAMPAIGN_GROWTH.loss}）\nクリア：先生経験値 ＋${TEACHER_CLEAR_XP}｜学園ポイント ${p}（初回）／${rp}（再戦）\n初回クリア：${CAMPAIGN_CLEAR_COINS}コイン${joinReward}`;
 }
 // Campaign dialogue is entirely local presentation, never a networking prerequisite.
 const STORY_ACTORS={

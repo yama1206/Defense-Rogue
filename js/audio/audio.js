@@ -405,7 +405,9 @@ function dropCardSlot(slot){
 }
 // 取った強化を画面に並べる。同じ強化を重ねるほど光が強くなる。
 function renderUpgradeStrip(){
-  const entries=Object.entries(run?.upgradeLevels??{}).filter(([id,lv])=>CARDS[id]&&lv>0).sort((a,b)=>b[1]-a[1]);
+  // 表示は自分の強化だけ（協力中は他のプレイヤーの分を足さない）
+  const meSlot=N.role==='guest'?N.slot:0;
+  const entries=Object.entries(run?.cardLevelsBy?.[meSlot]??{}).filter(([id,lv])=>CARDS[id]&&lv>0).sort((a,b)=>b[1]-a[1]);
   const lvChip=document.createElement('span');
   lvChip.textContent=`Lv.${run?.level??1}｜経験値 ${run?.xp??0}/${xpNeed(run?.level??1)}`;
   $('upgradeStrip').replaceChildren(lvChip,...entries.map(([id,lv])=>{
@@ -457,7 +459,7 @@ function renderCards(){
     const c=CARDS[id],b=document.createElement('button');
     b.className='card';b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
     b.setAttribute('aria-label',c.t+'。'+c.d);
-    const lv=run.upgradeLevels?.[id]??0;
+    const lv=run.cardLevelsBy?.[me]?.[id]??0;
     b.innerHTML=`<b>${c.t}</b><small>${c.d}</small><em>Lv.${lv} → ${lv+1}</em>`;
     b.onclick=()=>pickOption(id);
     box.appendChild(b);
