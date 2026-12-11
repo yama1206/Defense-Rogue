@@ -586,6 +586,12 @@ canvas{touch-action:none}
 @media (min-aspect-ratio:11/10) and (max-height:390px){.title-emblem{width:40px;height:40px}.title-tagline{margin:8px 0 12px}}
 @media (prefers-reduced-motion:reduce){.title-panel{animation:none}}
 #campaignOv{justify-content:flex-start;gap:0;background:#10192a}
+#questOv{z-index:5;background:rgba(5,9,18,.78);padding:12px;box-sizing:border-box}
+#questOv .quest-box{width:min(100%,360px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;gap:8px;background:#141f33;border:1px solid #aecbea55;border-radius:14px;padding:14px;box-sizing:border-box;text-align:left}
+#questOv #questTitle{margin:0;font-size:18px;color:#ffe9b0}
+#questOv .quest-brief{max-height:118px;overflow-y:auto;font-size:13px;line-height:1.5}
+#questOv .note,#questOv .info{font-size:12px;line-height:1.45;margin:0}
+#questOv .btn,#questOv .chip{width:100%;min-width:0}
 .chapter-layout{width:min(100%,868px);display:grid;align-items:start;gap:12px;flex:none}
 .chapter-cover{position:relative;isolation:isolate;overflow:hidden;border:1px solid #c9a26985;border-radius:14px;background:#241f35;aspect-ratio:1;text-align:left}
 .chapter-cover img{display:block;width:100%;height:100%;object-fit:contain}
@@ -1301,6 +1307,18 @@ canvas{touch-action:none}
   <button class="chip" id="missionJoin">フレンド・部屋コードで参加</button>
   <button class="chip" id="campaignBack">メニューへ</button>
   </div>
+  </div>
+</section>
+<section id="questOv" class="ov quest-ov" aria-labelledby="questTitle">
+  <div class="quest-box">
+    <h3 id="questTitle"></h3>
+    <div class="info quest-brief" id="questBrief"></div>
+    <div class="note" id="questReward"></div>
+    <div class="info" id="questRating"></div>
+    <button class="btn" id="questSolo" type="button">ソロで出撃（CPU援軍3体）</button>
+    <button class="btn" id="questHost" type="button">協力部屋を作る</button>
+    <button class="chip" id="questJoin" type="button">部屋コードで参加</button>
+    <button class="chip" id="questClose" type="button">閉じる</button>
   </div>
 </section>
 <div id="netOv" class="ov">
@@ -2276,7 +2294,7 @@ function renderCampaign(){
     if(rating){const tag=document.createElement('small');tag.className='mission-stars';tag.textContent=starsText(rating.stars);
       tag.setAttribute('aria-label','最高評価 星'+rating.stars+'つ');b.appendChild(tag);}
     b.disabled=i>campaignSave.cleared;b.setAttribute('aria-pressed',String(s===stage));
-    b.onclick=()=>{selectedMission=s.id;renderCampaign();list.children[i-chapterStart(chapterIndex)]?.focus?.({preventScroll:true});};
+    b.onclick=()=>{selectedMission=s.id;renderCampaign();openQuest();list.children[i-chapterStart(chapterIndex)]?.focus?.({preventScroll:true});};
     list.appendChild(b);
   }
   const best=campaignRatings[stage.id];
@@ -2363,7 +2381,7 @@ const STORY_SCENES={
   ridge:{"intro":{"cast":["kanade","luna"],"lines":[["kanade","灯具は布で包みました。でも、落としたらもう予備はありません。","concern"],["luna","先生、低い石垣沿いなら風が弱まります。私が先に曲がり角を見ます。"]]},"radio":[["kanade","風車の足元が見えました。箱はまだ無事です。あの石垣まで進みます。"]],"outro":{"cast":["kanade","luna"],"lines":[["kanade","灯具を修理班に渡しました。取り付けを始めるそうです。","relief"],["luna","空の色が変わってきた。先生、暗くなる前に丘を守り切りましょう。"]]}}
 };
 let storyUI=null;
-const storyLayers=['menuOv','campaignOv','eventOv','netOv','cardOv','overOv'];
+const storyLayers=['menuOv','campaignOv','questOv','eventOv','netOv','cardOv','overOv'];
 function openStory(stage,part,done=null,returnTo=null){
   const scene=(stage?.story??STORY_SCENES[stage?.id])?.[part];
   if(!scene)return;
@@ -5653,6 +5671,24 @@ $('eventReplayOutro').onclick=()=>{
   if(eventSelected<eventCleared)openStory(EVENT_STAGES[eventSelected],'outro',null,$('eventReplayOutro'));
 };
 $('campaignBack').onclick=()=>{$('campaignOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();};
+function openQuest(){
+  const stage=campaignStage(selectedMission);
+  if(!stage||campaignIndex(stage.id)>campaignSave.cleared)return;
+  $('questTitle').textContent=stage.title;
+  $('questBrief').textContent=$('missionBrief').textContent;
+  $('questReward').textContent=$('missionReward').textContent;
+  $('questRating').textContent=$('missionRatingInfo').textContent;
+  $('questSolo').textContent=$('missionSolo').textContent;
+  $('questSolo').disabled=$('missionSolo').disabled;
+  $('questHost').disabled=$('missionHost').disabled;
+  $('questOv').classList.add('show');
+  $('questSolo').focus?.({preventScroll:true});
+}
+function closeQuest(){$('questOv').classList.remove('show');}
+$('questSolo').onclick=()=>{closeQuest();$('missionSolo').click();};
+$('questHost').onclick=()=>{closeQuest();$('missionHost').click();};
+$('questJoin').onclick=()=>{closeQuest();$('missionJoin').click();};
+$('questClose').onclick=closeQuest;
 $('missionSolo').onclick=()=>{
   const stage=campaignStage(selectedMission);
   if(!run&&!N.mode&&stage&&campaignIndex(stage.id)<=campaignSave.cleared)
