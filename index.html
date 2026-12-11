@@ -28,7 +28,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.41</span>
+  <span class="title-version">v0.7.42</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -448,6 +448,11 @@
       <h3 id="settingsSoundTitle">音量</h3>
       <label>BGM <input id="settings-bgmVolume" type="range" min="0" max="100" step="1" value="55"><output id="settings-bgmValue" for="settings-bgmVolume">55%</output></label>
       <label>効果音 <input id="settings-seVolume" type="range" min="0" max="100" step="1" value="70"><output id="settings-seValue" for="settings-seVolume">70%</output></label>
+    </section>
+    <section class="screen-card" aria-labelledby="controlTitle">
+      <h3 id="controlTitle">操作方法</h3>
+      <label>操作 <select id="controlScheme"><option value="stick">従来（下部のスティック）</option><option value="drag">キャラをドラッグ</option></select></label>
+      <p class="note">「キャラをドラッグ」は、キャラの上を押してそのまま動かします。PCはマウス、スマホはタップしてスワイプします。</p>
     </section>
     <section class="screen-card" aria-labelledby="guideTitle">
       <h3 id="guideTitle">操作ガイド</h3>

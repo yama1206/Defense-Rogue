@@ -19,6 +19,7 @@ function renderMenu(){
   }
   $('homeParty').textContent='出撃キャラ';
   $('skipSortiePick').checked=skipSortiePick;
+  $('controlScheme').value=controlScheme;
   $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
   const figures=$('campusParty'),key=JSON.stringify(party);
   if(figures.dataset.members!==key){
@@ -183,6 +184,7 @@ $('pickCancel').onclick=()=>$('pickOv').classList.remove('show');
 // ホーム画面から出撃キャラを事前に決める（選ぶだけで、出撃はしない）
 $('homePartyChange').onclick=()=>askSortieMember(()=>renderMenu(),true);
 $('skipSortiePick').onchange=e=>{skipSortiePick=e.target.checked;save();};
+$('controlScheme').onchange=e=>{controlScheme=e.target.value==='drag'?'drag':'stick';save();};
 let catalogCharacter=null,catalogScroll=0,catalogReturn=null;
 function catalogRarity(c){return unitRarity(c,c.name===promotedStarter);}
 function renderCatalog(){

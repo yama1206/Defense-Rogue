@@ -7,8 +7,19 @@ function stickVector(dx,dy){
   const scale=Math.min(1,(len-STICK_DEAD)/(STICK_RADIUS-STICK_DEAD))/len;
   return {dx:dx*scale,dy:dy*scale};
 }
+// 操作方法：'stick'＝下部のスティック（従来）、'drag'＝キャラを直接ドラッグして動かす
+const DRAG_GRAB_R=48;
+// 直接ドラッグ中は、指（マウス）の位置へ向かうベクトルを毎回計算し直す
+function refreshFollow(){
+  if(!dragControl?.follow)return;
+  const a=manualUnit(run,mySlot());
+  if(!a)return;
+  const v=stickVector(dragControl.px-a.x,dragControl.py-a.y);
+  if((dragControl.dx||dragControl.dy)&&!v.dx&&!v.dy)sendControl('moveStop');
+  Object.assign(dragControl,v);
+}
 function paintMoveStick(){
-  const el=$('moveStick');el.hidden=!dragControl;
+  const el=$('moveStick');el.hidden=!dragControl||!!dragControl.follow;
   if(!dragControl)return;
   el.style.left=dragControl.x+'px';el.style.top=dragControl.y+'px';
   el.style.setProperty('--stick-x',dragControl.dx*25+'px');el.style.setProperty('--stick-y',dragControl.dy*25+'px');
@@ -91,8 +102,13 @@ cvs.addEventListener('pointerdown',e=>{
   if(!run||run.paused||run.over||run.autoMove[mySlot()]||(e.pointerType==='mouse'&&e.button!==0))return;
   const a=manualUnit(run,mySlot()),p=worldPoint(e);
   if(!a||p.x<0||p.x>W||p.y<0||p.y>H)return;
-  if(p.y>=zoneTop()){
+  if(controlScheme==='drag'&&Math.hypot(p.x-a.x,p.y-a.y)<=DRAG_GRAB_R){
     if(dragControl)return;
+    dragControl={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,follow:true,px:p.x,py:p.y};
+    refreshFollow();
+    paintMoveStick();
+  }else if(p.y>=zoneTop()){
+    if(dragControl||controlScheme==='drag')return;
     dragControl={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};
     paintMoveStick();
   }else{
@@ -105,7 +121,9 @@ cvs.addEventListener('pointerdown',e=>{
 cvs.addEventListener('pointermove',e=>{
   if(!run||run.paused||run.over)return;
   const p=worldPoint(e);
-  if(dragControl?.id===e.pointerId){
+  if(dragControl?.id===e.pointerId&&dragControl.follow){
+    dragControl.px=p.x;dragControl.py=p.y;refreshFollow();
+  }else if(dragControl?.id===e.pointerId){
     const vector=stickVector(e.clientX-dragControl.x,e.clientY-dragControl.y);
     if((dragControl.dx||dragControl.dy)&&!vector.dx&&!vector.dy)sendControl('moveStop');
     Object.assign(dragControl,vector);paintMoveStick();
@@ -123,6 +141,7 @@ function controlPulse(now){
   if(!run||run.paused||run.over||run.autoMove[mySlot()]){if(dragControl||aimControl)clearBattleTouch();return;}
   if(now-lastControlSend<55)return;
   lastControlSend=now;
+  refreshFollow();
   if(dragControl&&(dragControl.dx||dragControl.dy))sendControl('move',{dx:dragControl.dx,dy:dragControl.dy});
   if(aimControl)sendControl('aim',{x:aimControl.x,y:aimControl.y,held:true});
 }
