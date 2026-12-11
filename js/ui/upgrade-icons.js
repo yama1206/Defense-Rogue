@@ -28,7 +28,7 @@ function upgradeIconKey(c){
 // 武器の専用アイコン（画像）。ここにない武器は下の線画アイコンを使う。
 // 画像のアイコン（武器・強化カード）。ここにない種類は下の線画アイコンを使う。
 const ICON_IMAGE_FILES={
-  HG:'weapon-icons/hg',SMG:'weapon-icons/smg',AR:'weapon-icons/ar',SR:'weapon-icons/sr',BLADE:'weapon-icons/blade',MAGIC:'weapon-icons/magic',MISSILE:'weapon-icons/magic',
+  HG:'weapon-icons/hg',SMG:'weapon-icons/smg',AR:'weapon-icons/ar',SR:'weapon-icons/sr',BLADE:'weapon-icons/blade',MAGIC:'weapon-icons/magic',MISSILE:'weapon-icons/magic',DAGGER:'weapon-icons/dagger',SG:'weapon-icons/sg',
   hp:'card-icons/hp',atk:'card-icons/atk',rate:'card-icons/rate',move:'card-icons/move',range:'card-icons/range'
 };
 function upgradeIconSvg(key){
