@@ -178,7 +178,7 @@ function drawBlastImpacts(effects){
 function drawEnemy(e){
   const boss=e.boss&&stageBoss(run?.stage);
   const skin=boss?.art??run?.stage?.enemyArt??campaignChapter(run?.stage)?.skins?.[e.type];
-  const attr=ELEMENTS[e.element],img=(skin&&enemySprite(skin))||enemySprite(e.type);
+  const attr=ELEMENTS[e.element],img=(!boss&&monsterSprite(e.mon))||(skin&&enemySprite(skin))||enemySprite(e.type);
   ctx.fillStyle=img?'rgba(13,17,25,.48)':attr?.fill||'#e04f5f';
   ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();
   drawElementRing(e.x,e.y,e.r+1,e.r+1,e.element,e.type==='tank'?2.5:2);

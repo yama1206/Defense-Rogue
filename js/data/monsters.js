@@ -6,58 +6,69 @@
 // art: 絵はまだない。絵ができたら assets/monsters/<key>.webp を置く。
 // 出現先は docs/monsters.md を参照。
 // art: assets/monsters/ の画像（シートから切り出したもの）。
+// behavior: 行動の型（下の MONSTER_BEHAVIOR）。ホストが戦闘中に使う（ゲスト側の計算には関係しない）。
+
+// 行動の型。ivMul は攻撃間隔の倍率、他は型ごとの違い。
+const MONSTER_BEHAVIOR={
+  charge:{ivMul:1,dash:2.2},                 // 突進：撃つと一時的に速く降りてくる
+  armor:{ivMul:1.1,hpMul:1.35},              // 硬い：体力が多い
+  fan:{ivMul:1.35,spread:[-.5,-.25,0,.25,.5],shotMul:.6}, // 扇状に5発（1発の威力は下がる）
+  wave:{ivMul:1,sway:2.6},                   // 蛇行・跳躍：横の揺れが大きい
+  barrage:{ivMul:.55},                       // 連射：撃つ間隔が短い
+  homing:{ivMul:1.2,homing:true},            // 追尾：弾が近くの味方へ曲がる
+};
 
 const MONSTERS=[
-  {id:1,name:'剛角牛',tier:'一般',group:'獣',move:'四足歩行',attack:'猛突進',base:'fast',art:'assets/monsters/01-gyukakuugyu.webp'},
-  {id:2,name:'岩鎧犀',tier:'上級',group:'獣',move:'四足歩行',attack:'正面防御・体当たり',base:'tank',art:'assets/monsters/02-ganyoisai.webp'},
-  {id:3,name:'刃牙猪',tier:'一般',group:'獣',move:'四足歩行',attack:'連続突進',base:'fast',art:'assets/monsters/03-hagabaiinoshishi.webp'},
-  {id:4,name:'風裂狼',tier:'一般',group:'獣',move:'四足歩行',attack:'高速移動・連続噛みつき',base:'fast',art:'assets/monsters/04-fuuretsuo.webp'},
-  {id:5,name:'豪腕猿',tier:'一般',group:'獣',move:'二足歩行',attack:'地面叩きつけ',base:'normal',art:'assets/monsters/05-gouwanzaru.webp'},
-  {id:6,name:'千枝鹿',tier:'一般',group:'獣',move:'四足歩行',attack:'広範囲なぎ払い',base:'normal',art:'assets/monsters/06-senshika.webp'},
-  {id:7,name:'鉄爪熊',tier:'一般',group:'獣',move:'四足歩行',attack:'強力な引っかき',base:'normal',art:'assets/monsters/07-tessoukuma.webp'},
-  {id:8,name:'跳脚兎',tier:'一般',group:'獣',move:'跳躍',attack:'跳躍・飛び蹴り',base:'fast',art:'assets/monsters/08-choukyakuusagi.webp'},
-  {id:9,name:'砂甲穿山獣',tier:'一般',group:'獣',move:'丸まって転がる',attack:'転がり突撃',base:'normal',art:'assets/monsters/09-sakoukeisanzoku.webp'},
-  {id:10,name:'巨鼻象',tier:'一般',group:'獣',move:'四足歩行',attack:'吸い寄せ・吹き飛ばし',base:'normal',art:'assets/monsters/10-kyobizou.webp'},
-  {id:11,name:'呑沼蛙',tier:'一般',group:'両生類',move:'跳躍',attack:'舌による捕獲',base:'normal',art:'assets/monsters/11-donumagaeru.webp'},
-  {id:12,name:'双首蛇',tier:'一般',group:'爬虫類',move:'蛇行',attack:'二方向同時攻撃',base:'normal',art:'assets/monsters/12-soukubihebi.webp'},
-  {id:13,name:'城甲亀',tier:'中ボス',group:'爬虫類',move:'四足歩行',attack:'防御・地響き',base:'tank',art:'assets/monsters/13-jokoukame.webp'},
-  {id:14,name:'裂顎鰐',tier:'一般',group:'爬虫類',move:'四足歩行',attack:'噛みつき・回転攻撃',base:'normal',art:'assets/monsters/14-retsugakuwani.webp'},
-  {id:15,name:'幻彩蜥蜴',tier:'上級',group:'爬虫類',move:'四足歩行',attack:'透明化・舌攻撃',base:'normal',art:'assets/monsters/15-genisaitokage.webp'},
-  {id:16,name:'焔襟竜',tier:'中ボス',group:'爬虫類',move:'二足歩行',attack:'火炎放射',base:'normal',art:'assets/monsters/16-honoeringuryu.webp'},
-  {id:17,name:'冠翼飛竜',tier:'上級',group:'爬虫類',move:'飛行',attack:'空中急降下',base:'fast',art:'assets/monsters/17-kanmuyoku.webp'},
-  {id:18,name:'毒鰓山椒魚',tier:'上級',group:'両生類',move:'四足歩行',attack:'毒液散布・自己再生',base:'normal',art:'assets/monsters/18-dokusaiyamasouo.webp'},
-  {id:19,name:'大鋏鍬形',tier:'一般',group:'昆虫',move:'六脚歩行',attack:'挟み込み',base:'normal',art:'assets/monsters/19-oogaki.webp'},
-  {id:20,name:'断刃蟷螂',tier:'一般',group:'昆虫',move:'六脚歩行',attack:'高速斬撃',base:'fast',art:'assets/monsters/20-danhatoukarou.webp'},
-  {id:21,name:'百節百足',tier:'一般',group:'節足動物',move:'多足歩行',attack:'巻きつき・毒攻撃',base:'normal',art:'assets/monsters/21-hyakusetsumukade.webp'},
-  {id:22,name:'冥糸蜘蛛',tier:'上級',group:'節足動物',move:'八脚歩行',attack:'糸による拘束',base:'normal',art:'assets/monsters/22-meiitoguumo.webp'},
-  {id:23,name:'雷針蜂',tier:'上級',group:'昆虫',move:'飛行',attack:'空中刺突',base:'fast',art:'assets/monsters/23-raishinhachi.webp'},
-  {id:24,name:'幻粉蛾',tier:'上級',group:'昆虫',move:'飛行',attack:'睡眠鱗粉',base:'normal',art:'assets/monsters/24-genfungamo.webp'},
-  {id:25,name:'砦殻蟹',tier:'上級',group:'甲殻類',move:'横歩き',attack:'横移動・挟撃',base:'tank',art:'assets/monsters/25-sakkakukani.webp'},
-  {id:26,name:'獄尾蠍',tier:'中ボス',group:'節足動物',move:'四足歩行',attack:'毒針・地面突き',base:'normal',art:'assets/monsters/26-gokubisasori.webp'},
-  {id:27,name:'深淵鮟鱇',tier:'一般',group:'魚類',move:'遊泳',attack:'誘引・丸呑み',base:'normal',art:'assets/monsters/27-shinenankou.webp'},
-  {id:28,name:'渦腕蛸',tier:'一般',group:'頭足類',move:'触腕で移動',attack:'拘束・墨攻撃',base:'normal',art:'assets/monsters/28-uzuwanjuutako.webp'},
-  {id:29,name:'浮雷海月',tier:'一般',group:'クラゲ',move:'浮遊',attack:'放電',base:'normal',art:'assets/monsters/29-hurai-kurage.webp'},
-  {id:30,name:'断潮鮫',tier:'一般',group:'魚類',move:'高速遊泳',attack:'高速突進',base:'fast',art:'assets/monsters/30-danchoushame.webp'},
-  {id:31,name:'天泳鱏',tier:'中ボス',group:'魚類',move:'浮遊',attack:'広範囲衝撃波',base:'tank',art:'assets/monsters/31-tensuiegi.webp'},
-  {id:32,name:'鎚拳蝦',tier:'上級',group:'甲殻類',move:'遊泳',attack:'瞬間的な打撃',base:'fast',art:'assets/monsters/32-tsuchiken-ebi.webp'},
-  {id:33,name:'歩根樹',tier:'一般',group:'植物',move:'根で歩行',attack:'根による拘束',base:'normal',art:'assets/monsters/33-hokonjuu.webp'},
-  {id:34,name:'喰人花',tier:'一般',group:'植物',move:'固定・伸長',attack:'噛みつき・酸液',base:'normal',art:'assets/monsters/34-kuijinka.webp'},
-  {id:35,name:'毒胞茸',tier:'一般',group:'菌類',move:'ずんぐり移動',attack:'毒胞子散布',base:'normal',art:'assets/monsters/35-dokuhoudake.webp'},
-  {id:36,name:'針球仙人掌',tier:'一般',group:'植物',move:'転がり',attack:'全方向針飛ばし',base:'normal',art:'assets/monsters/36-harikyuusenjimbaru.webp'},
-  {id:37,name:'絡蔓獣',tier:'上級',group:'植物',move:'這い移動',attack:'伸縮する腕による攻撃',base:'normal',art:'assets/monsters/37-karamanjuu.webp'},
-  {id:38,name:'浮綿草',tier:'一般',group:'植物',move:'浮遊',attack:'種子爆弾',base:'normal',art:'assets/monsters/38-urawatasou.webp'},
-  {id:39,name:'粘液獣',tier:'上級',group:'異形',move:'変形移動',attack:'分裂・合体',base:'normal',art:'assets/monsters/39-nenekijuu.webp'},
-  {id:40,name:'一眼巨人',tier:'大ボス',group:'魔物',move:'二足歩行',attack:'眼からの光線',base:'tank',art:'assets/monsters/40-ichigankyojin.webp'},
-  {id:41,name:'骨翼鳥',tier:'中ボス',group:'魔物',move:'飛行',attack:'骨の羽根を飛ばす',base:'fast',art:'assets/monsters/41-kotsuyokuchou.webp'},
-  {id:42,name:'浮眼魔',tier:'上級',group:'魔物',move:'浮遊',attack:'追尾光線',base:'normal',art:'assets/monsters/42-fugenma.webp'},
-  {id:43,name:'大口地虫',tier:'上級',group:'魔物',move:'地中移動',attack:'地中からの奇襲',base:'tank',art:'assets/monsters/43-ookuchijimushi.webp'},
-  {id:44,name:'首無騎士',tier:'大ボス',group:'魔物',move:'二足歩行',attack:'大剣による連続斬撃',base:'tank',art:'assets/monsters/44-kubinashikishi.webp'},
-  {id:45,name:'岩石巨兵',tier:'中ボス',group:'精霊・鉱物',move:'二足歩行',attack:'重量級の打撃',base:'tank',art:'assets/monsters/45-ganseki-kyohei.webp'},
-  {id:46,name:'結晶獣',tier:'一般',group:'精霊・鉱物',move:'浮遊',attack:'結晶弾',base:'normal',art:'assets/monsters/46-kesshoujuu.webp'},
-  {id:47,name:'焔魂',tier:'上級',group:'精霊',move:'浮遊',attack:'火球・炎上',base:'fast',art:'assets/monsters/47-honogatamashii.webp'},
-  {id:48,name:'旋風魔',tier:'上級',group:'精霊',move:'浮遊',attack:'吸引・風刃',base:'normal',art:'assets/monsters/48-senpuma.webp'},
-  {id:49,name:'鏡面魔',tier:'中ボス',group:'精霊',move:'浮遊',attack:'攻撃反射',base:'normal',art:'assets/monsters/49-kyomenma.webp'},
-  {id:50,name:'虚空門',tier:'大ボス',group:'精霊',move:'瞬間移動',attack:'瞬間移動・モンスター召喚',base:'tank',art:'assets/monsters/50-kokuukumon.webp'},
+  {id:1,name:'剛角牛',tier:'一般',group:'獣',move:'四足歩行',attack:'猛突進',base:'fast',behavior:'charge',art:'assets/monsters/01-gyukakuugyu.webp'},
+  {id:2,name:'岩鎧犀',tier:'上級',group:'獣',move:'四足歩行',attack:'正面防御・体当たり',base:'tank',behavior:'armor',art:'assets/monsters/02-ganyoisai.webp'},
+  {id:3,name:'刃牙猪',tier:'一般',group:'獣',move:'四足歩行',attack:'連続突進',base:'fast',behavior:'charge',art:'assets/monsters/03-hagabaiinoshishi.webp'},
+  {id:4,name:'風裂狼',tier:'一般',group:'獣',move:'四足歩行',attack:'高速移動・連続噛みつき',base:'fast',behavior:'barrage',art:'assets/monsters/04-fuuretsuo.webp'},
+  {id:5,name:'豪腕猿',tier:'一般',group:'獣',move:'二足歩行',attack:'地面叩きつけ',base:'normal',behavior:'fan',art:'assets/monsters/05-gouwanzaru.webp'},
+  {id:6,name:'千枝鹿',tier:'一般',group:'獣',move:'四足歩行',attack:'広範囲なぎ払い',base:'normal',behavior:'fan',art:'assets/monsters/06-senshika.webp'},
+  {id:7,name:'鉄爪熊',tier:'一般',group:'獣',move:'四足歩行',attack:'強力な引っかき',base:'normal',behavior:'armor',art:'assets/monsters/07-tessoukuma.webp'},
+  {id:8,name:'跳脚兎',tier:'一般',group:'獣',move:'跳躍',attack:'跳躍・飛び蹴り',base:'fast',behavior:'wave',art:'assets/monsters/08-choukyakuusagi.webp'},
+  {id:9,name:'砂甲穿山獣',tier:'一般',group:'獣',move:'丸まって転がる',attack:'転がり突撃',base:'normal',behavior:'charge',art:'assets/monsters/09-sakoukeisanzoku.webp'},
+  {id:10,name:'巨鼻象',tier:'一般',group:'獣',move:'四足歩行',attack:'吸い寄せ・吹き飛ばし',base:'normal',behavior:'wave',art:'assets/monsters/10-kyobizou.webp'},
+  {id:11,name:'呑沼蛙',tier:'一般',group:'両生類',move:'跳躍',attack:'舌による捕獲',base:'normal',behavior:'wave',art:'assets/monsters/11-donumagaeru.webp'},
+  {id:12,name:'双首蛇',tier:'一般',group:'爬虫類',move:'蛇行',attack:'二方向同時攻撃',base:'normal',behavior:'fan',art:'assets/monsters/12-soukubihebi.webp'},
+  {id:13,name:'城甲亀',tier:'中ボス',group:'爬虫類',move:'四足歩行',attack:'防御・地響き',base:'tank',behavior:'armor',art:'assets/monsters/13-jokoukame.webp'},
+  {id:14,name:'裂顎鰐',tier:'一般',group:'爬虫類',move:'四足歩行',attack:'噛みつき・回転攻撃',base:'normal',behavior:'fan',art:'assets/monsters/14-retsugakuwani.webp'},
+  {id:15,name:'幻彩蜥蜴',tier:'上級',group:'爬虫類',move:'四足歩行',attack:'透明化・舌攻撃',base:'normal',behavior:'wave',art:'assets/monsters/15-genisaitokage.webp'},
+  {id:16,name:'焔襟竜',tier:'中ボス',group:'爬虫類',move:'二足歩行',attack:'火炎放射',base:'normal',behavior:'fan',art:'assets/monsters/16-honoeringuryu.webp'},
+  {id:17,name:'冠翼飛竜',tier:'上級',group:'爬虫類',move:'飛行',attack:'空中急降下',base:'fast',behavior:'charge',art:'assets/monsters/17-kanmuyoku.webp'},
+  {id:18,name:'毒鰓山椒魚',tier:'上級',group:'両生類',move:'四足歩行',attack:'毒液散布・自己再生',base:'normal',behavior:'armor',art:'assets/monsters/18-dokusaiyamasouo.webp'},
+  {id:19,name:'大鋏鍬形',tier:'一般',group:'昆虫',move:'六脚歩行',attack:'挟み込み',base:'normal',behavior:'fan',art:'assets/monsters/19-oogaki.webp'},
+  {id:20,name:'断刃蟷螂',tier:'一般',group:'昆虫',move:'六脚歩行',attack:'高速斬撃',base:'fast',behavior:'barrage',art:'assets/monsters/20-danhatoukarou.webp'},
+  {id:21,name:'百節百足',tier:'一般',group:'節足動物',move:'多足歩行',attack:'巻きつき・毒攻撃',base:'normal',behavior:'wave',art:'assets/monsters/21-hyakusetsumukade.webp'},
+  {id:22,name:'冥糸蜘蛛',tier:'上級',group:'節足動物',move:'八脚歩行',attack:'糸による拘束',base:'normal',behavior:'wave',art:'assets/monsters/22-meiitoguumo.webp'},
+  {id:23,name:'雷針蜂',tier:'上級',group:'昆虫',move:'飛行',attack:'空中刺突',base:'fast',behavior:'charge',art:'assets/monsters/23-raishinhachi.webp'},
+  {id:24,name:'幻粉蛾',tier:'上級',group:'昆虫',move:'飛行',attack:'睡眠鱗粉',base:'normal',behavior:'fan',art:'assets/monsters/24-genfungamo.webp'},
+  {id:25,name:'砦殻蟹',tier:'上級',group:'甲殻類',move:'横歩き',attack:'横移動・挟撃',base:'tank',behavior:'armor',art:'assets/monsters/25-sakkakukani.webp'},
+  {id:26,name:'獄尾蠍',tier:'中ボス',group:'節足動物',move:'四足歩行',attack:'毒針・地面突き',base:'normal',behavior:'fan',art:'assets/monsters/26-gokubisasori.webp'},
+  {id:27,name:'深淵鮟鱇',tier:'一般',group:'魚類',move:'遊泳',attack:'誘引・丸呑み',base:'normal',behavior:'wave',art:'assets/monsters/27-shinenankou.webp'},
+  {id:28,name:'渦腕蛸',tier:'一般',group:'頭足類',move:'触腕で移動',attack:'拘束・墨攻撃',base:'normal',behavior:'wave',art:'assets/monsters/28-uzuwanjuutako.webp'},
+  {id:29,name:'浮雷海月',tier:'一般',group:'クラゲ',move:'浮遊',attack:'放電',base:'normal',behavior:'barrage',art:'assets/monsters/29-hurai-kurage.webp'},
+  {id:30,name:'断潮鮫',tier:'一般',group:'魚類',move:'高速遊泳',attack:'高速突進',base:'fast',behavior:'charge',art:'assets/monsters/30-danchoushame.webp'},
+  {id:31,name:'天泳鱏',tier:'中ボス',group:'魚類',move:'浮遊',attack:'広範囲衝撃波',base:'tank',behavior:'fan',art:'assets/monsters/31-tensuiegi.webp'},
+  {id:32,name:'鎚拳蝦',tier:'上級',group:'甲殻類',move:'遊泳',attack:'瞬間的な打撃',base:'fast',behavior:'barrage',art:'assets/monsters/32-tsuchiken-ebi.webp'},
+  {id:33,name:'歩根樹',tier:'一般',group:'植物',move:'根で歩行',attack:'根による拘束',base:'normal',behavior:'wave',art:'assets/monsters/33-hokonjuu.webp'},
+  {id:34,name:'喰人花',tier:'一般',group:'植物',move:'固定・伸長',attack:'噛みつき・酸液',base:'normal',behavior:'barrage',art:'assets/monsters/34-kuijinka.webp'},
+  {id:35,name:'毒胞茸',tier:'一般',group:'菌類',move:'ずんぐり移動',attack:'毒胞子散布',base:'normal',behavior:'fan',art:'assets/monsters/35-dokuhoudake.webp'},
+  {id:36,name:'針球仙人掌',tier:'一般',group:'植物',move:'転がり',attack:'全方向針飛ばし',base:'normal',behavior:'fan',art:'assets/monsters/36-harikyuusenjimbaru.webp'},
+  {id:37,name:'絡蔓獣',tier:'上級',group:'植物',move:'這い移動',attack:'伸縮する腕による攻撃',base:'normal',behavior:'wave',art:'assets/monsters/37-karamanjuu.webp'},
+  {id:38,name:'浮綿草',tier:'一般',group:'植物',move:'浮遊',attack:'種子爆弾',base:'normal',behavior:'barrage',art:'assets/monsters/38-urawatasou.webp'},
+  {id:39,name:'粘液獣',tier:'上級',group:'異形',move:'変形移動',attack:'分裂・合体',base:'normal',behavior:'armor',art:'assets/monsters/39-nenekijuu.webp'},
+  {id:40,name:'一眼巨人',tier:'大ボス',group:'魔物',move:'二足歩行',attack:'眼からの光線',base:'tank',behavior:'fan',art:'assets/monsters/40-ichigankyojin.webp'},
+  {id:41,name:'骨翼鳥',tier:'中ボス',group:'魔物',move:'飛行',attack:'骨の羽根を飛ばす',base:'fast',behavior:'homing',art:'assets/monsters/41-kotsuyokuchou.webp'},
+  {id:42,name:'浮眼魔',tier:'上級',group:'魔物',move:'浮遊',attack:'追尾光線',base:'normal',behavior:'homing',art:'assets/monsters/42-fugenma.webp'},
+  {id:43,name:'大口地虫',tier:'上級',group:'魔物',move:'地中移動',attack:'地中からの奇襲',base:'tank',behavior:'charge',art:'assets/monsters/43-ookuchijimushi.webp'},
+  {id:44,name:'首無騎士',tier:'大ボス',group:'魔物',move:'二足歩行',attack:'大剣による連続斬撃',base:'tank',behavior:'barrage',art:'assets/monsters/44-kubinashikishi.webp'},
+  {id:45,name:'岩石巨兵',tier:'中ボス',group:'精霊・鉱物',move:'二足歩行',attack:'重量級の打撃',base:'tank',behavior:'armor',art:'assets/monsters/45-ganseki-kyohei.webp'},
+  {id:46,name:'結晶獣',tier:'一般',group:'精霊・鉱物',move:'浮遊',attack:'結晶弾',base:'normal',behavior:'barrage',art:'assets/monsters/46-kesshoujuu.webp'},
+  {id:47,name:'焔魂',tier:'上級',group:'精霊',move:'浮遊',attack:'火球・炎上',base:'fast',behavior:'homing',art:'assets/monsters/47-honogatamashii.webp'},
+  {id:48,name:'旋風魔',tier:'上級',group:'精霊',move:'浮遊',attack:'吸引・風刃',base:'normal',behavior:'wave',art:'assets/monsters/48-senpuma.webp'},
+  {id:49,name:'鏡面魔',tier:'中ボス',group:'精霊',move:'浮遊',attack:'攻撃反射',base:'normal',behavior:'armor',art:'assets/monsters/49-kyomenma.webp'},
+  {id:50,name:'虚空門',tier:'大ボス',group:'精霊',move:'瞬間移動',attack:'瞬間移動・モンスター召喚',base:'tank',behavior:'fan',art:'assets/monsters/50-kokuukumon.webp'},
 ];
 
 // 出現先の割り当て（クエストの種類ごと）。id は上の MONSTERS の id。
@@ -77,3 +88,25 @@ const MONSTER_QUESTS={
 };
 
 const monsterArtOf=id=>MONSTERS[id-1].art;
+const monsterBehavior=id=>MONSTER_BEHAVIOR[MONSTERS[id-1]?.behavior]??null;
+
+// 敵1体ごとに出すモンスター（1..50、0は「絵なし」）。
+// 場面（章・イベント・訓練・チャレンジ）の割り振りから、敵の型に合うものを選ぶ。
+// 乱数は使わず、出現位置（x）から決めるので、協力プレイでも同じ絵になる。
+const monsterImages=new Map();
+function monsterSprite(id){
+  const m=MONSTERS[id-1];
+  if(!m)return null;
+  let img=monsterImages.get(id);
+  if(!img){img=new Image();img.src=m.art;monsterImages.set(id,img);}
+  return img.complete&&img.naturalWidth>0?img:null;
+}
+function pickMonster(R,type,x){
+  const key=R.challenge?'challenge':R.stage?.event?'event':R.stage?.training?'training':'campaign-'+(campaignChapter(R.stage)?.id??'chapter-1');
+  const q=MONSTER_QUESTS[key]??{};
+  const ids=Object.values(q).flat();
+  const same=ids.filter(id=>MONSTERS[id-1]?.base===type);
+  const pool=same.length?same:ids;
+  if(!pool.length)return 0;
+  return pool[Math.floor(Math.abs(x)*7)%pool.length];
+}

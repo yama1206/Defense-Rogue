@@ -187,7 +187,9 @@ function damageCover(R,wall,damage){
 }
 function advanceEnemyBullets(R,dt){
   R.enemyShots=R.enemyShots.filter(b=>{
-    b.life-=dt;const dx=b.vx*dt,dy=b.vy*dt;
+    b.life-=dt;
+    if(b.homing){const t=nearest(R.allies.filter(a=>a.hp>0),b.x,b.y);if(t)b.vx=clamp(b.vx+Math.sign(t.x-b.x)*150*dt,-200,200);}
+    const dx=b.vx*dt,dy=b.vy*dt;
     let t=Infinity,wall=null,ally=null;
     for(const c of R.cover)if(c.hp>0){const k=coverHit(b.x,b.y,dx,dy,c);if(k<t){t=k;wall=c;}}
     for(const a of R.allies)if(a.hp>0){
@@ -398,7 +400,9 @@ function update(dt){
       const element=rollEnemyElement(R.stage);
       const skin=chapter?.skins?.[type],factor=skin==='shellGuard'?1.12:1;
       const x=gutter+(i+.15+.7*rnd())*lane;
-      R.enemies.push({type,element,x,y:-20-rnd()*9,vy:T.v+Math.min(23,step*2.6)-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor,max:T.hp*sc*factor,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04)),iv:T.iv,atk:.3,ph:rnd()*6,engaged:false});
+      const mon=pickMonster(R,type,x),beh=monsterBehavior(mon);
+      const hpMul=beh?.hpMul??1;
+      R.enemies.push({type,element,mon,x,y:-20-rnd()*9,vy:T.v+Math.min(23,step*2.6)-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04)),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
     }
     R.spawned+=n;
   }
@@ -432,16 +436,24 @@ function update(dt){
     if(e.hp<=0)continue;
     if(e.boss){updateChapterBoss(R,e,alive,dt);continue;}
     const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
-    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20)*dt,10,W-10);
+    const beh=monsterBehavior(e.mon);
+    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1))*dt,10,W-10);
     const eng=nearest(alive.filter(a=>a.hp>0&&Math.abs(a.y-e.y)<ENGAGE&&Math.abs(a.x-e.x)<105),e.x,e.y);
-    const nextY=e.y+e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1);
+    const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
+    const nextY=e.y+e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1);
     e.engaged=!!eng;
     e.atk-=dt;
     if(stopAtCover(R,e,nextY,dt))continue;
     if(eng&&e.atk<=0){
       e.atk=e.iv;
-      const dx=eng.x-e.x,dy=eng.y-5-e.y,len=Math.hypot(dx,dy)||1;
-      R.enemyShots.push({x:e.x,y:e.y,vx:dx/len*230,vy:dy/len*230,dmg:e.dmg,element:e.element,life:2});soundEvent(R,'enemy');
+      const dx=eng.x-e.x,dy=eng.y-5-e.y,len=Math.hypot(dx,dy)||1,base=Math.atan2(dy,dx);
+      if(beh?.dash)e.dash=.7;
+      const spread=beh?.spread??[0],dmg=e.dmg*(beh?.shotMul??1);
+      for(const off of spread){
+        const a=base+off;
+        R.enemyShots.push({x:e.x,y:e.y,vx:Math.cos(a)*230,vy:Math.sin(a)*230,dmg,element:e.element,life:2,homing:!!beh?.homing});
+      }
+      soundEvent(R,'enemy');
     }
     // 射撃時だけ歩みを緩め、壁を越えてゆっくりと迫る。
     if(e.breached)e.y=WALL()-18;
