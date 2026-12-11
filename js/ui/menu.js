@@ -132,28 +132,52 @@ function renderStudentTraining(){
   }));
 }
 // 出撃キャラは、ステージを選んだあとに1人だけ選ぶ（編成画面はなし）
+const RARITY_ORDER={SSR:0,SR:1,R:2};
+let pickNext=null;
+// 選択画面の絞り込み・並び替え（開くたびに、その時の選択を使う）
+function pickFilters(){
+  return {sort:$('pickSort').value,rar:$('pickRar').value,el:$('pickEl').value,wpn:$('pickWpn').value};
+}
+function renderPickList(){
+  const f=pickFilters(),list=$('pickList');
+  const lvOf=n=>studentLevelOf(studentLevels[n]);
+  const shown=owned.filter(n=>{
+    const c=charOf(n);
+    return (!f.rar||c.rar===f.rar)&&(!f.el||c.element===f.el)&&(!f.wpn||c.wpn===f.wpn);
+  }).sort((a,b)=>{
+    const ca=charOf(a),cb=charOf(b);
+    if(f.sort==='level')return lvOf(b)-lvOf(a)||RARITY_ORDER[ca.rar]-RARITY_ORDER[cb.rar];
+    if(f.sort==='name')return displayName(ca).localeCompare(displayName(cb),'ja');
+    return RARITY_ORDER[ca.rar]-RARITY_ORDER[cb.rar]||lvOf(b)-lvOf(a);
+  });
+  list.replaceChildren();
+  for(const n of shown){
+    const c=charOf(n),b=document.createElement('button');
+    b.className='chip charChip'+(party[0]===n?' sel':'');
+    const label=document.createElement('span');label.className='char-name';label.textContent=displayName(c);
+    const rar=document.createElement('small');rar.className='roster-rarity';rar.textContent=c.rar;
+    const lv=document.createElement('small');lv.className='roster-level';lv.textContent='Lv.'+lvOf(n);
+    const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性 ・ '+(WEAPONS[c.wpn]?.short??c.wpn);
+    b.append(skinThumb(c.skin),label,rar,lv,element);
+    b.onclick=()=>{
+      party=[n];save();
+      $('pickOv').classList.remove('show');
+      pickNext?.();
+    };
+    list.appendChild(b);
+  }
+  $('pickCount').textContent=shown.length?`${shown.length}人`:'該当するキャラがいません';
+}
 function askSortieMember(next,force=false){
   if(run)return;
   // 事前に設定したキャラで、選択画面を出さずに出撃する（ホームからの変更は必ず選べる）
   if(!force&&skipSortiePick&&party.length===1&&owned.includes(party[0])){next();return;}
-  const list=$('pickList');list.replaceChildren();
-  for(const n of owned){
-    const c=charOf(n),b=document.createElement('button');
-    b.className='chip charChip'+(party[0]===n?' sel':'');
-    const label=document.createElement('span');label.className='char-name';label.textContent=displayName(c);
-    const lv=document.createElement('small');lv.className='roster-level';lv.textContent='Lv.'+studentLevelOf(studentLevels[n]);
-    const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性';
-    b.append(skinThumb(c.skin),label,lv,element);
-    b.onclick=()=>{
-      party=[n];save();
-      $('pickOv').classList.remove('show');
-      next();
-    };
-    list.appendChild(b);
-  }
+  pickNext=next;
+  renderPickList();
   $('pickOv').classList.add('show');
   $('pickList').querySelector('button')?.focus?.({preventScroll:true});
 }
+for(const id of ['pickSort','pickRar','pickEl','pickWpn'])$(id).onchange=renderPickList;
 $('pickCancel').onclick=()=>$('pickOv').classList.remove('show');
 // ホーム画面から出撃キャラを事前に決める（選ぶだけで、出撃はしない）
 $('homePartyChange').onclick=()=>askSortieMember(()=>renderMenu(),true);

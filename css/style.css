@@ -820,6 +820,9 @@ canvas{touch-action:none}
 .pick-list .chip{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;padding:8px 6px;min-height:0}
 .pick-list .char-name{font-size:14px;font-weight:700}
 .pick-list .roster-level,.pick-list small{font-size:11px}
+.pick-controls{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;align-items:center;justify-content:center;padding:0 8px}
+.pick-controls select{font-size:12px;padding:3px 4px}
+.pick-list .roster-rarity{font-weight:700;color:#ffd98a}
 .home-party-actions{display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:flex-start}
 .home-party-actions .note{font-size:11px;display:flex;gap:6px;align-items:center}
 
