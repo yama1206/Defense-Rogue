@@ -1,0 +1,36 @@
+// 強化カードのアイコン（自作のSVG）。武器は武器ごと、能力の強化は種類ごとに形を変える。
+const UPGRADE_ICON_PATHS={
+  HG:'M3 9h12v3h-4v5H9v-5H3z',
+  SMG:'M2 10h15v3H2z M17 10h4v3h-4z M7 13v5 M12 13v5',
+  AR:'M1 10h17l3 1-3 1H1z M7 12v5 M15 12l-2 5',
+  SR:'M2 12h20 M16 9.5v5 M14 10.5h4 M10 12h-3',
+  SG:'M12 20L4 6 M12 20L7 5 M12 20L12 4 M12 20L17 5 M12 20L20 6',
+  BLADE:'M5 19C8 9 13 5 20 4C17 9 12 15 5 19z',
+  DAGGER:'M12 3l3 9-3 9-3-9z M12 10v2',
+  MISSILE:'M12 3c3 3 4 7 3 12h-6c-1-5 0-9 3-12z M9 15l-3 3 M15 15l3 3 M12 15v5',
+  dmg:'M12 3l2.5 6.5H21l-5.5 4 2 6.5L12 16l-5.5 4 2-6.5L3 9.5h6.5z',
+  rate:'M13 2L4 14h7l-1 8 9-12h-7z',
+  range:'M12 6a6 6 0 1 0 0.01 0z M12 3v3 M12 18v3 M3 12h3 M18 12h3',
+  heal:'M12 5v14 M5 12h14',
+  star:'M12 4l8 8-8 8-8-8z'
+};
+const UPGRADE_ICON_COLORS={weapon:'#ff9f5a',stat:'#7fd0ff',heal:'#8fe6a0'};
+function upgradeIconKey(c){
+  if(c.heal)return 'heal';
+  if(c.weapon)return c.weapon;
+  if(/攻撃/.test(c.t))return 'dmg';
+  if(/連射|速射|一斉/.test(c.t))return 'rate';
+  if(/射程/.test(c.t))return 'range';
+  return 'star';
+}
+// カードのアイコン（SVG文字列）と色
+function upgradeIconSvg(key){
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${UPGRADE_ICON_PATHS[key]??UPGRADE_ICON_PATHS.star}"/></svg>`;
+}
+function upgradeIconColor(c){
+  return c.heal?UPGRADE_ICON_COLORS.heal:c.weapon?UPGRADE_ICON_COLORS.weapon:UPGRADE_ICON_COLORS.stat;
+}
+// レベルは●と○で表示（最大Lv4）。0なら「NEW」
+function upgradePips(lv,max=UPGRADE_MAX_LEVEL){
+  return '●'.repeat(Math.min(lv,max))+'○'.repeat(Math.max(0,max-lv));
+}

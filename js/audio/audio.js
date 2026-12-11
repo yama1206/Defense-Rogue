@@ -413,7 +413,8 @@ function renderUpgradeStrip(){
   $('upgradeStrip').replaceChildren(lvChip,...entries.map(([id,lv])=>{
     const chip=document.createElement('span');
     chip.style.setProperty('--lv',String(Math.min(lv,8)));
-    chip.textContent=`${CARDS[id].t} ×${lv}`;return chip;
+    chip.className='cu-chip';chip.style.setProperty('--ic',upgradeIconColor(CARDS[id]));
+    chip.innerHTML=`<span class="cu-mini">${upgradeIconSvg(upgradeIconKey(CARDS[id]))}</span>${CARDS[id].t} ×${lv}`;return chip;
   }));
 }
 function sanitizeUpgrades(o){
@@ -460,13 +461,16 @@ function renderCards(){
     b.className='card';b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
     b.setAttribute('aria-label',c.t+'。'+c.d);
     const lv=run.cardLevelsBy?.[me]?.[id]??0;
-    b.innerHTML=`<b>${c.t}</b><small>${c.d}</small><em>Lv.${lv} → ${lv+1}</em>`;
+    const ic=upgradeIconColor(c);
+    b.style.setProperty('--ic',ic);
+    b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body"><b>${c.t}</b><small>${c.d}</small><span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;
     b.onclick=()=>pickOption(id);
     box.appendChild(b);
   }
   const heal=document.createElement('button');
   heal.className='card heal';heal.disabled=!own;
-  heal.innerHTML='<b>ヒール</b><small>カードは取れません。自分の味方のHPを50%回復します（その場しのぎ）</small>';
+  heal.style.setProperty('--ic',UPGRADE_ICON_COLORS.heal);
+  heal.innerHTML=`<span class="cu-icon">${upgradeIconSvg('heal')}</span><span class="cu-body"><b>ヒール</b><small>カードは取れません。自分の味方のHPを50%回復します（その場しのぎ）</small></span>`;
   heal.onclick=()=>pickOption(HEAL_PICK);
   box.appendChild(heal);
   $('cardOv').classList.add('show');
