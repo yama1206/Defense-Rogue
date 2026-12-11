@@ -7,7 +7,7 @@ const PHASE_SECONDS=120,CAMPAIGN_PHASE_SECONDS=60,RUN_PHASES=5,CAMPAIGN_PHASES=3
 const FREE_WAVES=wavePlan(12);
 const FREE_FIELD={pace:1.35,hp:1,fast:.25,tank:.15};
 const waveTotal=waves=>waves.reduce((sum,n)=>sum+n,0);
-const wavesFor=()=>Array(RUN_PHASES).fill(0);
+const wavesFor=stage=>Array(phaseCountOf(stage)).fill(0);
 // キャンペーンの章は3フェーズ、イベント・訓練・挑戦・自由出撃は従来どおり
 const phaseCountOf=stage=>stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
 // キャンペーンの1フェーズは1分、それ以外は2分
@@ -421,8 +421,9 @@ function campaignRating(stage,seconds,down,breaches){
   if(campaignIndex(stage?.id)<0||!Number.isSafeInteger(seconds)||seconds<0||seconds>86400||
     !Number.isSafeInteger(down)||down<0||down>COOP_SLOTS*MAX_PARTY||
     !Number.isSafeInteger(breaches)||breaches<0||breaches>stage.waves.reduce((sum,n)=>sum+n,0))return null;
-  const target=ratingTimeLimit(stage),checks=[seconds<=target,down===0,breaches===0];
-  return {stars:Math.max(1,checks.filter(Boolean).length),seconds,down,breaches,target,checks};
+  // ★1はステージクリア、戦闘不能0人で★＋1、防衛線の突破0体で★＋1
+  const checks=[true,down===0,breaches===0];
+  return {stars:checks.filter(Boolean).length,seconds,down,breaches,target:0,checks};
 }
 function readCampaignRatings(raw){
   const out=Object.create(null);
@@ -444,7 +445,7 @@ function renderCampaignReport(stage,loot){
   $('reportStars').textContent=starsText(r.stars);
   $('reportStars').setAttribute('aria-label','星'+r.stars+'つ（3つ満点）');
   const checks=$('reportChecks');checks.replaceChildren();
-  const items=[['クリア時間',ratingTimeLabel(r.seconds)+' / '+ratingTimeLabel(r.target)],['戦闘不能',r.down+'人 / 目標0人'],['防衛線の突破',r.breaches+'体 / 目標0体']];
+  const items=[['ステージクリア','達成'],['戦闘不能',r.down+'人 / 目標0人'],['防衛線の突破',r.breaches+'体 / 目標0体']];
   for(const [i,[label,score]] of items.entries()){
     const row=document.createElement('li'),info=document.createElement('span'),state=document.createElement('strong');
     info.textContent=label+'：'+score;state.textContent=r.checks[i]?'達成':'未達成';state.className=r.checks[i]?'report-pass':'report-fail';
@@ -636,7 +637,7 @@ function renderCampaign(){
     list.appendChild(b);
   }
   const best=campaignRatings[stage.id];
-  $('missionRatingInfo').textContent='★3条件：'+ratingTimeLabel(ratingTimeLimit(stage))+'以内／戦闘不能0人／防衛線の突破0体\n'+
+  $('missionRatingInfo').textContent='星：ステージクリアで★1、戦闘不能0人で★＋1、防衛線の突破0体で★＋1\n'+
     '最高評価：'+(best?starsText(best.stars):'未評価')+' ｜ 初めて★3で追加'+PERFECT_CLEAR_COINS+'コイン';
   $('missionTitle').textContent=stage.title;
   $('missionBrief').textContent=stage.intro;

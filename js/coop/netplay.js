@@ -463,7 +463,7 @@ Object.assign(N,{
     const bossCue=stage?.event&&bossIndex>=0&&row(eventBoss,2)&&(eventBoss[0]===null||num(eventBoss[0])&&eventBoss[0]>=0&&eventBoss[0]<=W)&&Number.isSafeInteger(eventBoss[1])&&eventBoss[1]>=0?
       {markedX:eventBoss[0],attackCount:eventBoss[1]}:{};
     const won=s.over===true&&s.won===true&&(q?q.cleared===CHALLENGE_PHASES.length&&!q.expired:
-      s.phase===waves.length&&s.kills>=waves.at(-1));
+      s.phase===waves.length);
     const report=won&&row(s.campaignReport,3)?campaignRating(stage,s.campaignReport[0],s.campaignReport[1],s.campaignReport[2]):null;
     if(won&&stage&&!this.missionAward)this.missionAward=creditStageWin(stage,report);
     run={online:true,stage,won,reward:this.missionAward,growthReward:run?.growthReward,phase:s.phase,need:s.need,phaseT:Math.max(0,Math.min(phaseSecondsOf(stage),Number(s.phaseT)||0)),kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
