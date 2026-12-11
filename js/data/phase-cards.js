@@ -48,10 +48,11 @@ function drawUpgradeCards(R,slot=0,random=rnd){
   const pool=CARDS.map((c,i)=>[c,i]).filter(([c,i])=>!c.retired&&!c.heal&&(!c.available||c.available(R,slot))&&(!c.weapon||weaponAvailableFor(R,c.weapon,slot))&&(R.cardLevelsBy?.[slot]?.[i]??0)<UPGRADE_MAX_LEVEL);
   if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL&&charOwnerOf(R,slot))pool.push([charCardOf(R,slot),CHAR_PICK]);
   const picks=[];
-  // 武器の枠がまだ空いている間は、武器カードを優先して出す。
-  const weaponsOpen=Object.keys(R.weaponLevels?.[slot]??{}).length<weaponCap(R);
+  // 武器の枠がまだ空いている間は、新しい武器のカードを優先して出す（最初から持つ武器は強化扱い）。
+  const weaponsOpen=newWeaponCount(R,slot)<weaponCap(R);
+  const baseIds=baseWeaponIdsOf(R,slot);
   while(picks.length<3&&pool.length){
-    const weaponCards=pool.filter(([c])=>c.weapon);
+    const weaponCards=pool.filter(([c])=>c.weapon&&!baseIds.includes(c.weapon));
     let choices=pool;
     if(weaponsOpen&&weaponCards.length&&random()<WEAPON_FIRST_CHANCE)choices=weaponCards;
     const pick=choices[Math.floor(random()*choices.length)];

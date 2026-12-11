@@ -355,12 +355,23 @@ function weaponCap(R){
   const n=R.online?Math.max(1,N.activeSlots().length):1;
   return {1:6,2:4,3:3,4:2}[n]??2;
 }
+// そのプレイヤーの味方が最初から持っている武器（キャラの武器）。
+function baseWeaponIdsOf(R,slot){
+  return [...new Set((R.allies??[]).filter(a=>a.owner===slot&&a.c?.wpn).map(a=>a.c.wpn))];
+}
+// 新しく取った武器の数（最初から持っている武器は数えない）。
+function newWeaponCount(R,slot){
+  const base=baseWeaponIdsOf(R,slot);
+  return Object.keys(R.weaponLevels?.[slot]??{}).filter(id=>!base.includes(id)).length;
+}
 function weaponAvailableFor(R,id,slot){
   // 魔法（MAGIC）を最初から持つキャラの味方は、魔法カード（MISSILE）を出さない
-  if(id==='MISSILE'&&(R.allies??[]).some(a=>a.owner===slot&&a.c?.wpn==='MAGIC'))return false;
+  if(id==='MISSILE'&&baseWeaponIdsOf(R,slot).includes('MAGIC'))return false;
+  // 最初から持っている武器は、新しい武器の枠を使わず強化として取れる
+  if(baseWeaponIdsOf(R,slot).includes(id))return true;
   const mine=R.weaponLevels?.[slot]??{};
   if(mine[id])return true;
-  return Object.keys(mine).length<weaponCap(R);
+  return newWeaponCount(R,slot)<weaponCap(R);
 }
 // 武器カードは、選ぶ全員がまだ持てる武器だけ出す。
 function weaponAvailable(R,id){
