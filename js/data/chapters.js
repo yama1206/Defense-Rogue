@@ -1013,7 +1013,10 @@ try{
   }
 }catch(e){}
 if(!party.length)party=[owned[0]];
+// セーブコードを読み込んだあと、再読み込みまで古い状態で上書きしないようにする
+let saveLocked=false;
 function save(newMailClaim){
+  if(saveLocked)return false;
   try{
     let stored=null;try{stored=JSON.parse(gameStorage.getItem('dd_save')||'null');}catch{}
     // 古いタブからの保存が、別のタブで受け取った配布と受取記録を消さないようにする。

@@ -28,7 +28,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.42</span>
+  <span class="title-version">v0.7.43</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -453,6 +453,16 @@
       <h3 id="controlTitle">操作方法</h3>
       <label>操作 <select id="controlScheme"><option value="stick">従来（下部のスティック）</option><option value="drag">キャラをドラッグ</option></select></label>
       <p class="note">「キャラをドラッグ」は、キャラの上を押してそのまま動かします。PCはマウス、スマホはタップしてスワイプします。</p>
+    </section>
+    <section class="screen-card" aria-labelledby="saveCodeTitle">
+      <h3 id="saveCodeTitle">セーブコード</h3>
+      <p class="note">PCで書き出したコードを、スマホの設定に貼り付けて読み込めます。読み込むと、いまの進行は上書きされます。</p>
+      <textarea id="saveCodeText" rows="4" aria-label="セーブコード" placeholder="ここにセーブコードを貼り付けます"></textarea>
+      <div class="pick-controls">
+        <button class="chip" id="saveCodeExport" type="button">セーブコードを書き出す</button>
+        <button class="chip" id="saveCodeImport" type="button">セーブコードを読み込む</button>
+      </div>
+      <p id="saveCodeStatus" class="note" aria-live="polite"></p>
     </section>
     <section class="screen-card" aria-labelledby="guideTitle">
       <h3 id="guideTitle">操作ガイド</h3>

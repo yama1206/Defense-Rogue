@@ -855,3 +855,40 @@ addEventListener('keydown',e=>{
   }
 });
 
+// ---- セーブコード（PCとスマホで進行を移す。サーバーは使わない）----
+const SAVE_CODE_PREFIX='DDSAVE1:';
+function encodeSaveCode(json){
+  const bytes=new TextEncoder().encode(json);
+  let bin='';for(const b of bytes)bin+=String.fromCharCode(b);
+  return SAVE_CODE_PREFIX+btoa(bin);
+}
+function decodeSaveCode(code){
+  const t=code.trim();
+  if(!t.startsWith(SAVE_CODE_PREFIX))throw new Error('コードの形式が違います');
+  const bin=atob(t.slice(SAVE_CODE_PREFIX.length));
+  return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));
+}
+function saveCodeStatus(msg){$('saveCodeStatus').textContent=msg;}
+$('saveCodeExport').onclick=()=>{
+  save();
+  const json=gameStorage.getItem('dd_save');
+  if(!json){saveCodeStatus('書き出すセーブデータがありません');return;}
+  const code=encodeSaveCode(json);
+  $('saveCodeText').value=code;
+  $('saveCodeText').select?.();
+  navigator.clipboard?.writeText(code).then(()=>saveCodeStatus('コードを書き出し、コピーしました'),()=>saveCodeStatus('コードを書き出しました。手動でコピーしてください'));
+  if(!navigator.clipboard)saveCodeStatus('コードを書き出しました。手動でコピーしてください');
+};
+$('saveCodeImport').onclick=()=>{
+  let json;
+  try{
+    json=decodeSaveCode($('saveCodeText').value);
+    const d=JSON.parse(json);
+    if(!d||typeof d!=='object'||!Array.isArray(d.owned)||typeof d.coins!=='number')throw new Error('セーブデータの中身が正しくありません');
+  }catch(e){saveCodeStatus('読み込めませんでした：'+e.message);return;}
+  if(!confirm('いまの進行を、このコードの内容で上書きします。よろしいですか？'))return;
+  saveLocked=true;
+  gameStorage.setItem('dd_save',json);
+  location.reload();
+};
+
