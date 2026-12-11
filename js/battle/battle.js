@@ -356,6 +356,8 @@ function weaponCap(R){
   return {1:6,2:4,3:3,4:2}[n]??2;
 }
 function weaponAvailableFor(R,id,slot){
+  // 魔法（MAGIC）を最初から持つキャラの味方は、魔法カード（MISSILE）を出さない
+  if(id==='MISSILE'&&(R.allies??[]).some(a=>a.owner===slot&&a.c?.wpn==='MAGIC'))return false;
   const mine=R.weaponLevels?.[slot]??{};
   if(mine[id])return true;
   return Object.keys(mine).length<weaponCap(R);
