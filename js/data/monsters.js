@@ -8,13 +8,13 @@
 // art: assets/monsters/ の画像（シートから切り出したもの）。
 // behavior: 行動の型（下の MONSTER_BEHAVIOR）。ホストが戦闘中に使う（ゲスト側の計算には関係しない）。
 
-// 行動の型。ivMul は攻撃間隔の倍率、他は型ごとの違い。
+// 行動の型。ivMul は攻撃間隔の倍率、他は型ごとの違い。一度に撃つ弾は増やしすぎない。
 const MONSTER_BEHAVIOR={
   charge:{ivMul:1,dash:2.2},                 // 突進：撃つと一時的に速く降りてくる
   armor:{ivMul:1.1,hpMul:1.35},              // 硬い：体力が多い
-  fan:{ivMul:1.35,spread:[-.5,-.25,0,.25,.5],shotMul:.6}, // 扇状に5発（1発の威力は下がる）
+  fan:{ivMul:1.6,spread:[-.2,0,.2],shotMul:.5}, // 扇状に3発（1発の威力は半分。撃つ間隔は長め）
   wave:{ivMul:1,sway:2.6},                   // 蛇行・跳躍：横の揺れが大きい
-  barrage:{ivMul:.55},                       // 連射：撃つ間隔が短い
+  barrage:{ivMul:.8},                        // 連射：撃つ間隔が少しだけ短い
   homing:{ivMul:1.2,homing:true},            // 追尾：弾が近くの味方へ曲がる
 };
 
