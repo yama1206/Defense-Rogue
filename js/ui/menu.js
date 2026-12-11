@@ -146,14 +146,15 @@ function renderPickList(){
     return (!f.rar||c.rar===f.rar)&&(!f.el||c.element===f.el)&&(!f.wpn||c.wpn===f.wpn);
   }).sort((a,b)=>{
     const ca=charOf(a),cb=charOf(b);
-    if(f.sort==='level')return lvOf(b)-lvOf(a)||RARITY_ORDER[ca.rar]-RARITY_ORDER[cb.rar];
-    if(f.sort==='name')return displayName(ca).localeCompare(displayName(cb),'ja');
-    return RARITY_ORDER[ca.rar]-RARITY_ORDER[cb.rar]||lvOf(b)-lvOf(a);
+    const byName=displayName(ca).localeCompare(displayName(cb),'ja');
+    if(f.sort==='level')return lvOf(b)-lvOf(a)||byName;
+    if(f.sort==='name')return byName;
+    return RARITY_ORDER[ca.rar]-RARITY_ORDER[cb.rar]||lvOf(b)-lvOf(a)||byName;
   });
   list.replaceChildren();
   for(const n of shown){
     const c=charOf(n),b=document.createElement('button');
-    b.className='chip charChip'+(party[0]===n?' sel':'');
+    b.className='chip charChip pick-rar-'+c.rar+(party[0]===n?' sel':'');
     const label=document.createElement('span');label.className='char-name';label.textContent=displayName(c);
     const rar=document.createElement('small');rar.className='roster-rarity';rar.textContent=c.rar;
     const lv=document.createElement('small');lv.className='roster-level';lv.textContent='Lv.'+lvOf(n);

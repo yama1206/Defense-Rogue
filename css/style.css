@@ -819,10 +819,14 @@ canvas{touch-action:none}
 .pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;max-height:62vh;overflow-y:auto;padding:2px}
 .pick-list .chip{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;padding:8px 6px;min-height:0}
 .pick-list .char-name{font-size:14px;font-weight:700}
-.pick-list .roster-level,.pick-list small{font-size:11px}
-.pick-controls{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;align-items:center;justify-content:center;padding:0 8px}
-.pick-controls select{font-size:12px;padding:3px 4px}
+.pick-list .roster-level,.pick-list small{font-size:12px}
+.pick-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:0 8px;max-width:520px;margin:0 auto}
+.pick-controls label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;text-align:left}
+.pick-controls select{width:100%;font-size:15px;padding:8px 6px;min-height:38px}
 .pick-list .roster-rarity{font-weight:700;color:#ffd98a}
+.pick-list .chip.pick-rar-SSR{background:linear-gradient(180deg,#6b5418,#2e2609);border-color:#fff27a}
+.pick-list .chip.pick-rar-SR{background:linear-gradient(180deg,#532c6e,#261434);border-color:#e88cff}
+.pick-list .chip.pick-rar-R{background:linear-gradient(180deg,#24506e,#132638);border-color:#9fd8ff}
 .home-party-actions{display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:flex-start}
 .home-party-actions .note{font-size:11px;display:flex;gap:6px;align-items:center}
 
