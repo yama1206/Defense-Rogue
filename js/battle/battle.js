@@ -404,6 +404,7 @@ function tickExtraWeapons(R,dt){
     }
   }
 }
+const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 function update(dt){
   const R=run;
   R.t+=dt;
@@ -416,7 +417,9 @@ function update(dt){
   const chapter=campaignChapter(R.stage);
   R.spawnCd-=dt;
   if(R.spawnCd<=0&&!R.bossStarted&&R.phaseT<phaseSecondsOf(R.stage)){
-    const n=waveBurst(R.phase)*ENEMY_DENSITY,step=R.phase-1,late=Math.max(0,R.phase-5);
+    // フェーズの始めの数秒は敵を少なめに出す（落ち着いて立ち上がれるように）
+    const early=R.phaseT<EARLY_PHASE_SECONDS?EARLY_PHASE_DENSITY:1;
+    const n=Math.max(1,Math.round(waveBurst(R.phase)*ENEMY_DENSITY*early)),step=R.phase-1,late=Math.max(0,R.phase-5);
     const stage=R.challenge?CHALLENGE_FIELD:R.stage??FREE_FIELD,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
     const tankShare=stage.tank+late*(R.challenge ? .022 : .009);
