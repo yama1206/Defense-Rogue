@@ -1,3 +1,22 @@
+// 古いファイルを読まないための確認。起動のたびに、キャッシュを使わずに index.html を取り直し、
+// 読み込み番号（js/version.js?v=）が今動いている版と違えば、新しい版で開き直す。
+// 同じ版で何度も開き直さないよう、sessionStorage に記録する。
+(async()=>{
+  try{
+    const current=window.APP_VERSION;
+    const store=()=>{try{return sessionStorage;}catch(e){return null;}};
+    if(!current)return;
+    const html=await (await fetch('index.html',{cache:'no-store'})).text();
+    const latest=(html.match(/js\/version\.js\?v=([0-9.]+)/)||[])[1];
+    if(!latest||latest===current)return;
+    if(store()?.getItem('defense-rogue-reloaded')===latest)return;
+    store()?.setItem('defense-rogue-reloaded',latest);
+    const url=new URL(location.href);
+    url.searchParams.set('r',latest);
+    location.replace(url.href);
+  }catch(e){}
+})();
+
 // Stop double-tap zoom on phones: a quick second tap on a non-control area is swallowed.
 (()=>{
   let lastEnd=0;
