@@ -43,7 +43,7 @@ function sendControl(kind,extra={}){
 function fightUI(on){
   $('battleControls').hidden=!on;$('audioBtn').hidden=!on;$('battleAuto').hidden=!on;
   if(on)renderBattleAuto();
-  if(!on){clearBattleTouch();openSoundPanel(false);}
+  if(!on){clearBattleTouch();openSoundPanel(false);$('upgradeStrip').replaceChildren();}
 }
 function worldPoint(e){return{x:(e.clientX-viewX)/viewScale,y:(e.clientY-viewY)/viewScale};}
 function renderBattleAuto(){

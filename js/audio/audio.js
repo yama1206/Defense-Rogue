@@ -455,13 +455,9 @@ function renderUpgradeStrip(){
   const meSlot=N.role==='guest'?N.slot:0;
   if(!run){$('upgradeStrip').replaceChildren();return;}
   const tiles=[strapTile(`<span>Lv${run.level}</span>`,`レベル ${run.level}｜経験値 ${run.xp}/${xpNeed(run.level)}`,'#e8eef9',null,'lv')];
-  for(const [id,lv] of Object.entries(run.weaponLevels?.[meSlot]??{})){
-    if(!(lv>0))continue;
-    const w=weaponTileOf(id);
-    tiles.push(strapTile(`<span>${w.t}</span>`,`${w.t}｜Lv${lv}`,w.c,lv));
-  }
+  // 武器も強化カードと同じアイコンで、×の数で出す（文字のタイルは出さない）
   const cc=charCardOf(run,meSlot),lvUp=charLvOf(run,meSlot)-1;
-  if(cc&&lvUp>0)tiles.push(strapTile('<span>固有</span>',`${cc.t}｜Lv${lvUp}`,'#ffd36b',lvUp,'char'));
+  if(cc&&lvUp>0)tiles.push(strapTile(upgradeIconSvg('star'),`${cc.t}｜Lv${lvUp}`,'#ffd36b',lvUp,'char'));
   for(const [id,lv] of Object.entries(run.cardLevelsBy?.[meSlot]??{})){
     const c=CARDS[id];
     if(!c||!(lv>0))continue;
