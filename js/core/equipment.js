@@ -165,15 +165,17 @@ function readGearEquips(raw,ownedIds,bag){
 }
 
 // ---- 装備専用の依頼（訓練施設）----
-// 依頼はスタミナを使い、時間が経つと装備が届く。開始から1分以内に撤退するとスタミナが戻る。
-// 章をクリアすると、依頼の種類（minChapter）と装備の品質（GEAR_GRADES）が増える。
+// 依頼はスタミナを使い、依頼ボスとの弾幕戦になる（js/core/gear-raid.js）。
+// 制限時間内に倒すと装備が届く。時間切れ・HP切れは失敗（スタミナは戻らない）。
+// 依頼は章のボスを倒すと解放され、章をクリアすると依頼の種類（minChapter）と装備の品質（GEAR_GRADES）が増える。
+// cost＝スタミナ、limit＝制限時間（秒）、hp＝ボスの体力、mult＝弾の密度と速さの倍率。
 const GEAR_QUESTS=[
-  {id:'small',name:'小さな依頼',cost:3,minutes:3,minChapter:0,maxGrade:0},
-  {id:'letter',name:'手紙の依頼',cost:6,minutes:8,minChapter:1,maxGrade:1},
-  {id:'big',name:'大口の依頼',cost:10,minutes:15,minChapter:2,maxGrade:2},
+  {id:'small',name:'小さな依頼',cost:3,limit:40,hp:160,mult:1,minChapter:1,maxGrade:0,boss:'校庭の迷い獣'},
+  {id:'letter',name:'手紙の依頼',cost:6,limit:60,hp:280,mult:1.15,minChapter:2,maxGrade:1,boss:'封蝋の番人'},
+  {id:'big',name:'大口の依頼',cost:10,limit:90,hp:450,mult:1.3,minChapter:3,maxGrade:2,boss:'学園の番人'},
 ];
 const GEAR_QUEST_REFUND_MS=60*1000;
-let equipQuest=null;                  // {id,start,end,cap} 進行中の依頼
+let equipQuest=null;                  // {id,start,cap} 挑戦中の依頼（旧データは end も持つ）
 let gearQuestMessage='';
 
 // クリアした章の数（最終ステージをクリアした章）
@@ -182,6 +184,8 @@ function clearedChapterCount(){
 }
 const gearQuestById=id=>GEAR_QUESTS.find(q=>q.id===id)||null;
 
+// 弾幕戦の途中で閉じた依頼は失敗扱い（end を持たない挑戦中の依頼は読み込まない）。
+// 旧方式（時間待ち）の依頼は end を持つので、完了していれば受け取れる。
 function readEquipQuest(raw){
   const q=gearQuestById(raw?.id);
   if(!q||!Number.isSafeInteger(raw.start)||!Number.isSafeInteger(raw.end)||raw.end<raw.start)return null;
@@ -196,10 +200,10 @@ function startGearQuest(id){
   const current=staminaStatus();
   if(current.amount<q.cost)return 'stamina';
   trainingStamina={amount:current.amount-q.cost,stamp:current.stamp};
-  const now=Date.now();
-  equipQuest={id:q.id,start:now,end:now+q.minutes*60000,cap:Math.min(clearedChapterCount(),q.maxGrade)};
+  equipQuest={id:q.id,start:Date.now(),cap:Math.min(clearedChapterCount(),q.maxGrade)};
   gearQuestMessage='';
   save();renderGearQuest();
+  openGearRaid(q,equipQuest);
   return 'ok';
 }
 
@@ -219,7 +223,7 @@ function cancelGearQuest(){
 
 // 完了した依頼の装備を受け取る。受け取れたら true。
 function claimGearQuest(){
-  if(!equipQuest||Date.now()<equipQuest.end)return false;
+  if(!equipQuest?.end||Date.now()<equipQuest.end)return false;
   const slot=GEAR_SLOTS[Math.floor(Math.random()*GEAR_SLOTS.length)];
   const grade=Math.floor(Math.random()*(equipQuest.cap+1));
   const g=makeGear(slot.key,grade);
@@ -234,7 +238,7 @@ function renderGearQuest(){
   if(!list)return;
   const now=Date.now(),cleared=clearedChapterCount();
   const status=$('gearQuestStatus'),action=$('gearQuestAction');
-  if(equipQuest){
+  if(equipQuest?.end){
     const q=gearQuestById(equipQuest.id),done=now>=equipQuest.end;
     const remain=Math.max(0,equipQuest.end-now),min=Math.floor(remain/60000),sec=Math.floor(remain/1000)%60;
     status.textContent=done?`${q.name}が完了しました。受け取ってください。`:`${q.name}を進行中（残り ${min}:${String(sec).padStart(2,'0')}）`;
@@ -258,7 +262,7 @@ function renderGearQuest(){
     b.className='chip';b.type='button';
     const locked=cleared<q.minChapter;
     const grades=GEAR_GRADES.slice(0,Math.min(cleared,q.maxGrade)+1).map(g=>g.label).join('〜');
-    b.textContent=locked?`${q.name}（${q.minChapter}章クリアで解放）`:`${q.name}　スタミナ${q.cost}・${q.minutes}分・${grades}`;
+    b.textContent=locked?`${q.name}（第${q.minChapter}章のボス撃破で解放）`:`${q.name}　スタミナ${q.cost}・${q.limit}秒以内に${q.boss}を撃破・${grades}`;
     b.disabled=locked||!!equipQuest||amount<q.cost;
     b.onclick=()=>{const r=startGearQuest(q.id);gearQuestMessage={busy:'すでに依頼を進行中です。',stamina:'スタミナが足りません。'}[r]??'';renderGearQuest();};
     return b;

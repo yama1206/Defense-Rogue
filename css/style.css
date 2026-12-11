@@ -846,3 +846,10 @@ canvas{touch-action:none}
 .gear-row>span{flex:1 1 100%}
 
 #pickOv .quest-box{width:min(94vw,600px);max-width:600px}
+
+/* 装備依頼の弾幕戦 */
+.raid-ov{z-index:6;background:rgba(5,9,18,.94);padding:10px;box-sizing:border-box}
+.raid-hud{font-size:13px;text-shadow:0 1px 3px #000}
+#raidCanvas{position:static;width:auto;height:min(64dvh,620px);max-width:100%;aspect-ratio:3/5;touch-action:none;border-radius:12px;border:1px solid #aecbea55;background:#0b1224}
+.raid-result{display:flex;flex-direction:column;gap:8px;align-items:center}
+.raid-result[hidden]{display:none}

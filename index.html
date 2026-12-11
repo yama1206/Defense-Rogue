@@ -6,7 +6,7 @@
 <title>迎撃学園</title>
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.50">
+<link rel="stylesheet" href="css/style.css?v=0.7.52">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -28,7 +28,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.51</span>
+  <span class="title-version">v0.7.52</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -187,7 +187,7 @@
     </section>
     <section class="module-panel gear-quest-panel" aria-labelledby="gearQuestTitle">
       <h3 id="gearQuestTitle">装備依頼</h3>
-      <p class="note">依頼を出すと、時間が経つと装備が届きます。開始から1分以内に撤退するとスタミナが戻ります。章をクリアすると依頼の種類と装備の品質が増えます。</p>
+      <p class="note">依頼を出すと、依頼ボスとの弾幕戦になります。制限時間内に倒すと装備が届きます。開始から1分以内に撤退するとスタミナが戻ります。章のボスを倒すと依頼が解放され、章をクリアすると依頼の種類と装備の品質が増えます。</p>
       <div id="gearQuestList" class="module-actions"></div>
       <p id="gearQuestStatus" role="status"></p>
       <div id="gearQuestAction" class="module-actions"></div>
@@ -553,6 +553,17 @@
   </div>
   </div>
 </section>
+<section id="raidOv" class="ov raid-ov" aria-labelledby="raidTitle">
+  <h3 id="raidTitle">装備依頼</h3>
+  <div class="raid-hud" id="raidHud" aria-live="polite"></div>
+  <canvas id="raidCanvas" width="360" height="600" aria-label="弾幕戦の画面"></canvas>
+  <p class="note">指（マウス）で自機を動かします。キーボードは矢印キーかWASD。ボスは自動で撃ちます。</p>
+  <button class="chip" id="raidRetreat" type="button">撤退</button>
+  <div class="raid-result" id="raidResult" hidden>
+    <p id="raidResultText"></p>
+    <button class="btn" id="raidClose" type="button">閉じる</button>
+  </div>
+</section>
 <section id="questOv" class="ov quest-ov" aria-labelledby="questTitle">
   <div class="quest-box">
     <h3 id="questTitle"></h3>
@@ -630,22 +641,23 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/boot.js?v=0.7.50"></script>
-<script src="js/core/random.js?v=0.7.50"></script>
-<script src="js/data/monsters.js?v=0.7.50"></script>
-<script src="js/data/weapons.js?v=0.7.50"></script>
-<script src="js/data/phase-cards.js?v=0.7.50"></script>
-<script src="js/core/save.js?v=0.7.50"></script>
-<script src="js/core/equipment.js?v=0.7.50"></script>
-<script src="js/data/chapters.js?v=0.7.50"></script>
-<script src="js/ui/menu.js?v=0.7.50"></script>
-<script src="js/core/run.js?v=0.7.50"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.50"></script>
-  <script src="js/audio/audio.js?v=0.7.50"></script>
-<script src="js/ai-assist.js?v=0.7.50"></script>
-<script src="js/battle/battle.js?v=0.7.50"></script>
-<script src="js/render.js?v=0.7.50"></script>
-<script src="js/coop/netplay.js?v=0.7.50"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.50"></script>
+<script src="js/boot.js?v=0.7.52"></script>
+<script src="js/core/random.js?v=0.7.52"></script>
+<script src="js/data/monsters.js?v=0.7.52"></script>
+<script src="js/data/weapons.js?v=0.7.52"></script>
+<script src="js/data/phase-cards.js?v=0.7.52"></script>
+<script src="js/core/save.js?v=0.7.52"></script>
+<script src="js/core/equipment.js?v=0.7.52"></script>
+<script src="js/core/gear-raid.js?v=0.7.52"></script>
+<script src="js/data/chapters.js?v=0.7.52"></script>
+<script src="js/ui/menu.js?v=0.7.52"></script>
+<script src="js/core/run.js?v=0.7.52"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.52"></script>
+  <script src="js/audio/audio.js?v=0.7.52"></script>
+<script src="js/ai-assist.js?v=0.7.52"></script>
+<script src="js/battle/battle.js?v=0.7.52"></script>
+<script src="js/render.js?v=0.7.52"></script>
+<script src="js/coop/netplay.js?v=0.7.52"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.52"></script>
 </body>
 </html>
