@@ -586,12 +586,14 @@ canvas{touch-action:none}
 @media (min-aspect-ratio:11/10) and (max-height:390px){.title-emblem{width:40px;height:40px}.title-tagline{margin:8px 0 12px}}
 @media (prefers-reduced-motion:reduce){.title-panel{animation:none}}
 #campaignOv{justify-content:flex-start;gap:0;background:#10192a}
-#questOv{z-index:5;background:rgba(5,9,18,.78);padding:12px;box-sizing:border-box}
-#questOv .quest-box{width:min(100%,360px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;gap:8px;background:#141f33;border:1px solid #aecbea55;border-radius:14px;padding:14px;box-sizing:border-box;text-align:left}
-#questOv #questTitle{margin:0;font-size:18px;color:#ffe9b0}
+#campaignOv{padding-top:calc(52px + env(safe-area-inset-top,0px))}
+#campaignBack{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:4;min-width:0;padding:6px 12px}
+.quest-ov{z-index:5;background:rgba(5,9,18,.78);padding:12px;box-sizing:border-box}
+#questOv .quest-box,#nameOv .quest-box{width:min(100%,360px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;gap:8px;background:#141f33;border:1px solid #aecbea55;border-radius:14px;padding:14px;box-sizing:border-box;text-align:left}
+#questOv #questTitle,#nameOv #nameTitle{margin:0;font-size:18px;color:#ffe9b0}
 #questOv .quest-brief{max-height:118px;overflow-y:auto;font-size:13px;line-height:1.5}
-#questOv .note,#questOv .info{font-size:12px;line-height:1.45;margin:0}
-#questOv .btn,#questOv .chip{width:100%;min-width:0}
+#questOv .note,#questOv .info,#nameOv .note{font-size:12px;line-height:1.45;margin:0}
+#questOv .btn,#questOv .chip,#nameOv .btn,#nameOv .chip{width:100%;min-width:0}
 .chapter-layout{width:min(100%,868px);display:grid;align-items:start;gap:12px;flex:none}
 .chapter-cover{position:relative;isolation:isolate;overflow:hidden;border:1px solid #c9a26985;border-radius:14px;background:#241f35;aspect-ratio:1;text-align:left}
 .chapter-cover img{display:block;width:100%;height:100%;object-fit:contain}
@@ -692,7 +694,7 @@ canvas{touch-action:none}
 .campus-id,.campus-home .home-party{
   min-width:0;text-align:left;padding:11px 12px;border:1px solid #cbad6955;border-radius:10px;background:linear-gradient(120deg,#203a3ddd,#192c33);box-shadow:inset 0 0 0 2px #efce8811;
 }
-.campus-id{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px}
+.campus-id{cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px}
 .campus-id-emblem{width:45px;height:46px;opacity:.85}
 #menuOv .teacher-profile{width:100%;margin:0;line-height:1.14;gap:5px}
 #menuOv .teacher-profile progress{accent-color:#b1d0b1;background:#101e26}
@@ -923,7 +925,7 @@ canvas{touch-action:none}
         </nav>
       </main>
       <aside class="campus-side" aria-label="先生と出撃班">
-        <section class="campus-id" aria-label="先生の身分証">
+        <section class="campus-id" id="teacherIdCard" aria-label="先生の身分証（タップで名前を変更）" tabindex="0">
           <div class="campus-id-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <path d="M32 4 50 12v20c0 11-6 20-18 28C20 52 14 43 14 32V12Z" fill="#152b37" stroke="#dbbe7d" stroke-width="2"/>
 <path d="M32 8 46 15v17c0 9-5 17-14 24-9-7-14-15-14-24V15Z" fill="none" stroke="#e5c88c" stroke-opacity=".46"/>
@@ -932,6 +934,7 @@ canvas{touch-action:none}
 </svg></div>
           <div class="teacher-profile">
             <p class="campus-kicker">先生の身分証</p>
+            <strong id="teacherName"></strong>
             <strong id="teacherLevel"></strong>
             <progress id="teacherProgress" aria-label="次の先生レベルまでの経験値" value="0" max="100"></progress>
             <small id="teacherXPText"></small>
@@ -1236,6 +1239,13 @@ canvas{touch-action:none}
       <p class="element-guide"><b class="element-fire">火</b>は<b class="element-wood">木</b>に、木は<b class="element-water">水</b>に、水は火に強い。有利×1.25・不利×0.8・同属性×1。</p>
       <p class="note">画面上側はタップ・長押しで手動射撃。離すと自動射撃に戻ります。下側からスワイプすると戦場のどこへでも移動できます。近接キャラはタップした方向を斬り、タップしていない間は近くの敵を自動で斬ります。固有スキルは開戦時・使用後に20秒待つと使えます。AUTOは移動と射撃、スキルAUTOは固有スキルをそれぞれお任せできます。</p>
     </section>
+    <section class="screen-card settings-share" aria-labelledby="shareTitle">
+      <h3 id="shareTitle">共有</h3>
+      <p class="note">このゲームのURLです。友だちに紹介するときに使えます。</p>
+      <input id="shareUrlInput" type="text" readonly aria-label="共有用URL" style="font:inherit;padding:10px;border-radius:10px;border:1px solid #aecbea66;background:#0d1626;color:#fff;width:100%;box-sizing:border-box">
+      <button class="chip" id="shareCopy" type="button">URLをコピー</button>
+      <p class="note" id="shareStatus" role="status"></p>
+    </section>
     <section class="screen-card settings-save" aria-labelledby="saveManageTitle">
       <h3 id="saveManageTitle">セーブ管理</h3>
       <button class="chip" id="saveResetOpen">セーブデータ削除</button>
@@ -1305,7 +1315,7 @@ canvas{touch-action:none}
   <button class="btn" id="missionSolo">ソロで出撃（CPU援軍3体）</button>
   <button class="btn" id="missionHost">この作戦の協力部屋を作る</button>
   <button class="chip" id="missionJoin">フレンド・部屋コードで参加</button>
-  <button class="chip" id="campaignBack">メニューへ</button>
+  <button class="chip" id="campaignBack" type="button">← 戻る</button>
   </div>
   </div>
 </section>
@@ -1319,6 +1329,15 @@ canvas{touch-action:none}
     <button class="btn" id="questHost" type="button">協力部屋を作る</button>
     <button class="chip" id="questJoin" type="button">部屋コードで参加</button>
     <button class="chip" id="questClose" type="button">閉じる</button>
+  </div>
+</section>
+<section id="nameOv" class="ov quest-ov" aria-labelledby="nameTitle">
+  <div class="quest-box">
+    <h3 id="nameTitle">先生の名前</h3>
+    <p class="note">8文字まで。空欄なら「先生」になります。</p>
+    <input id="teacherNameInput" type="text" maxlength="8" autocomplete="off" style="font:inherit;padding:10px;border-radius:10px;border:1px solid #aecbea66;background:#0d1626;color:#fff;width:100%;box-sizing:border-box">
+    <button class="btn" id="teacherNameSave" type="button">決定</button>
+    <button class="chip" id="teacherNameCancel" type="button">やめる</button>
   </div>
 </section>
 <div id="netOv" class="ov">
@@ -1977,6 +1996,11 @@ function readCampaignSave(raw){
 let campaignSave=readCampaignSave(),teacherXP=0;
 const missionCleared=(stage,index)=>index<campaignSave.cleared&&!campaignSave.pending.includes(stage.id);
 let selectedMission=CAMPAIGN[0].id;
+let teacherName='先生';
+function sanitizeTeacherName(v){
+  const t=typeof v==='string'?Array.from(v.trim()).slice(0,8).join(''):'';
+  return t||'先生';
+}
 const claimedChapters=new Set(),claimedAchievements=new Set();
 const clearedMissionCount=()=>campaignSave.cleared-campaignSave.pending.length;
 const ACHIEVEMENT_GROUPS=[
@@ -2049,8 +2073,32 @@ function teacherProgress(total=teacherXP){
   const xp=campaignAmount(total);
   return {level:1+Math.floor(xp/TEACHER_LEVEL_XP),xp:xp%TEACHER_LEVEL_XP,need:TEACHER_LEVEL_XP};
 }
+function shareUrl(){
+  return /^https?:/.test(location.protocol)?location.href.split('#')[0].split('?')[0]:'';
+}
+$('shareUrlInput').value=shareUrl()||'公開URLで開くと、ここに表示されます';
+$('shareCopy').onclick=async()=>{
+  const u=shareUrl(),input=$('shareUrlInput');
+  if(!u){$('shareStatus').textContent='このファイルの開き方では共有できません。公開したURLで開いてください。';return;}
+  try{await navigator.clipboard.writeText(u);$('shareStatus').textContent='コピーしました';}
+  catch{input.select();document.execCommand?.('copy');$('shareStatus').textContent='選択しました。コピーしてください';}
+};
+function openTeacherName(){
+  $('teacherNameInput').value=teacherName;
+  $('nameOv').classList.add('show');
+  $('teacherNameInput').focus?.({preventScroll:true});
+}
+$('teacherIdCard').onclick=openTeacherName;
+$('teacherIdCard').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openTeacherName();}};
+$('teacherNameCancel').onclick=()=>$('nameOv').classList.remove('show');
+$('teacherNameSave').onclick=()=>{
+  teacherName=sanitizeTeacherName($('teacherNameInput').value);
+  $('nameOv').classList.remove('show');
+  renderTeacher();save();
+};
 function renderTeacher(){
   const p=teacherProgress(),level=`先生 Lv.${p.level}`;
+  $('teacherName').textContent=teacherName;
   $('teacherLevel').textContent=level;
   $('teacherProgress').max=p.need;$('teacherProgress').value=p.xp;
   $('teacherXPText').textContent=`次のレベルまで ${p.need-p.xp} XP`;
@@ -2642,6 +2690,7 @@ try{
       if(!gameStorage.getItem(key))gameStorage.setItem(key,rawSave);
     }catch{}
     studentLevels=loadStudentLevels(s.studentLevels,owned);
+    teacherName=sanitizeTeacherName(s.teacherName);
     for(const id of owned){
       const level=studentLevelOf(studentLevels[id]);
       const xp=s.studentXP?.[id];
@@ -2677,7 +2726,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,teacherXP,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }
