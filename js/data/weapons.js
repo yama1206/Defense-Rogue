@@ -2,9 +2,9 @@
 const WEAPONS={
   HG:{name:'リボルバー',short:'HG',dmg:22,rate:0.95,range:130,speed:255,color:'#7cc7ff',pierce:true,
       ai:'堅実：一発で倒せる敵を優先し、近くの敵へ寄る'},
-  SMG:{name:'サブマシンガン',short:'SMG',dmg:4,rate:3.3,range:170,speed:210,color:'#9be36b',
+  SMG:{name:'サブマシンガン',short:'SMG',dmg:4,rate:3.9,range:170,speed:210,color:'#9be36b',
       ai:'突撃：最も下まで迫る未足止めの敵へ急行し、突破を防ぐ'},
-  AR:{name:'アサルトライフル',short:'AR',dmg:12,rate:1.86,range:230,speed:170,color:'#ffb86b',
+  AR:{name:'アサルトライフル',short:'AR',dmg:12,rate:2.2,range:230,speed:170,color:'#ffb86b',
       ai:'援護：足止めされている敵を優先し、隊の中央に留まる'},
   MAGIC:{name:'魔法',short:'魔法',dmg:14,rate:0.31,range:420,speed:180,color:'#c9a6ff',ai:'魔法：近くの敵をまとめて狙い、着弾点の周りに爆発ダメージ'},
   BLADE:{name:'訓練刀',short:'近接',dmg:16,rate:1.0,range:60,speed:320,color:'#f8d78a',ai:'接近：近くの敵に寄り、前方をまとめて斬る'},
