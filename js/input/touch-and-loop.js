@@ -317,9 +317,25 @@ $('netExit').onclick=()=>{const stage=run?.stage??coopStage(N.mission);N.leave(t
 addEventListener('pagehide',()=>{N.room?.destroy();N.peer?.destroy();});
 addEventListener('pageshow',e=>{if(e.persisted&&$('netOv').classList.contains('show'))N.show();});
 let last=performance.now(),refreshAt=0;
+// 戦闘の速さ（1〜4倍）。1回の描画で戦闘の更新をその回数だけ進める。
+let battleSpeed=Math.min(4,Math.max(1,Number(gameStorage.getItem('dd_speed'))||1));
+function renderBattleSpeed(){
+  $('speedState').textContent=battleSpeed+'×';
+  $('speedBtn').setAttribute('aria-label','戦闘の速さ '+battleSpeed+'倍');
+}
+function setBattleSpeed(v){
+  battleSpeed=v;
+  try{gameStorage.setItem('dd_speed',String(v));}catch{}
+  renderBattleSpeed();
+}
+$('speedBtn').onclick=()=>setBattleSpeed(battleSpeed%4+1);
+renderBattleSpeed();
 function frame(now){
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
-  if(run&&!run.paused&&!run.over&&N.role!=='guest'){update(dt);updateHUD();}
+  if(run&&!run.paused&&!run.over&&N.role!=='guest'){
+    for(let i=0;i<battleSpeed&&!run.paused&&!run.over;i++)update(dt);
+    updateHUD();
+  }
   else if(run)tickBlastImpacts(run,dt);
   controlPulse(now);N.pulse(now);AUDIO.tick(run&&!run.over?'battle':'menu');
   if(now>=refreshAt){
