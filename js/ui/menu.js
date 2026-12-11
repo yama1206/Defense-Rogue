@@ -330,7 +330,8 @@ function rollGacha(tierRoll=Math.random(),charRoll=Math.random(),banner=null){
   }
   return pool[Math.floor(charRoll*pool.length)]||null;
 }
-const pityKey=banner=>banner?(banner.id==='scarlet-escort'?'limited':banner.id):'permanent';
+// 天井は限定ガチャどうしで共有する（限定の中身が変わっても同じ天井を使う）
+const pityKey=banner=>banner?'limited':'permanent';
 function pityCounts(banner){
   return gachaPity[pityKey(banner)]??{srMisses:0,ssrMisses:0,featuredNext:false};
 }
