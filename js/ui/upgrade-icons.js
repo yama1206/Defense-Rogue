@@ -16,6 +16,7 @@ const UPGRADE_ICON_PATHS={
 };
 const UPGRADE_ICON_COLORS={weapon:'#ff9f5a',stat:'#7fd0ff',heal:'#8fe6a0'};
 function upgradeIconKey(c){
+  if(c.icon)return c.icon;
   if(c.heal)return 'heal';
   if(c.weapon)return c.weapon;
   if(/攻撃/.test(c.t))return 'dmg';
@@ -25,10 +26,14 @@ function upgradeIconKey(c){
 }
 // カードのアイコン（SVG文字列）と色
 // 武器の専用アイコン（画像）。ここにない武器は下の線画アイコンを使う。
-const WEAPON_ICON_FILES={HG:'hg',SMG:'smg',AR:'ar',SR:'sr',BLADE:'blade',MAGIC:'magic',MISSILE:'magic'};
+// 画像のアイコン（武器・強化カード）。ここにない種類は下の線画アイコンを使う。
+const ICON_IMAGE_FILES={
+  HG:'weapon-icons/hg',SMG:'weapon-icons/smg',AR:'weapon-icons/ar',SR:'weapon-icons/sr',BLADE:'weapon-icons/blade',MAGIC:'weapon-icons/magic',MISSILE:'weapon-icons/magic',
+  hp:'card-icons/hp',atk:'card-icons/atk',rate:'card-icons/rate',move:'card-icons/move',range:'card-icons/range'
+};
 function upgradeIconSvg(key){
-  const file=WEAPON_ICON_FILES[key];
-  if(file)return `<img class="wicon" src="assets/images/weapon-icons/${file}.webp" alt="" draggable="false">`;
+  const file=ICON_IMAGE_FILES[key];
+  if(file)return `<img class="wicon" src="assets/images/${file}.webp" alt="" draggable="false">`;
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${UPGRADE_ICON_PATHS[key]??UPGRADE_ICON_PATHS.star}"/></svg>`;
 }
 function upgradeIconColor(c){

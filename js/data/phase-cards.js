@@ -1,9 +1,9 @@
 // ---- フェーズ強化カード（R=ラン全体）----
 // 強化カードにレア度はない。どのカードも同じ確率で候補に出る（武器カードは枠があるときに優先）。
 const CARDS=[
-  {t:'攻撃力 +15%',d:'自分の味方の通常攻撃を強化',f:(R,s)=>{stOf(R,s).dmgMul+=.15;}},
-  {t:'連射速度 +15%',d:'自分の味方の攻撃間隔が短くなる',f:(R,s)=>{stOf(R,s).rateMul+=.15;}},
-  {t:'射程 +30',d:'自分の味方の射程が広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=30;}},
+  {icon:'atk',t:'攻撃アップ',d:'自分の味方の攻撃力が15%上がる',f:(R,s)=>{stOf(R,s).dmgMul+=.15;}},
+  {icon:'rate',t:'攻撃間隔短縮',d:'自分の味方の攻撃間隔が15%短くなる',f:(R,s)=>{stOf(R,s).rateMul+=.15;}},
+  {icon:'range',t:'攻撃範囲アップ',d:'自分の味方の攻撃範囲（射程）が30広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=30;}},
   {t:'全体ヒール +10',d:'生存中の味方を回復し、最大HPも増える',heal:true,f:(R,s)=>cardHeal(R,s,10)},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
@@ -24,6 +24,11 @@ const CARDS=[
   {weapon:'SR',t:'武器：'+WEAPONS.SR.name,d:'自分の味方がスナイパーライフルで遠くの敵を狙う。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SR')},
   {weapon:'BLADE',t:'武器：'+WEAPONS.BLADE.name,d:'自分の味方が近くの敵へ大きく範囲斬りをする。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'BLADE')}
 ];
+// 追加の強化（末尾に足す。既存のカードの番号をずらさないため）
+CARDS.push(
+  {icon:'hp',t:'HPアップ',d:'自分の味方の最大HPが15%上がり、その分回復する',f:(R,s)=>{for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead){const add=Math.round(a.maxHp*.15);a.maxHp+=add;a.hp+=add;}}},
+  {icon:'move',t:'移動速度アップ',d:'自分の味方の移動が15%速くなる',f:(R,s)=>{const st=stOf(R,s);st.moveMul=(st.moveMul??1)+.15;}}
+);
 // 強化の効果は、取ったプレイヤーごとに持つ。
 function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0});}
 // その場しのぎの回復。カードは取れず、取った人の味方だけ最大HPの50%回復。

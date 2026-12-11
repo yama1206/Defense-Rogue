@@ -4,7 +4,9 @@ function charLvOf(R,s){return R?.charLv?.[s]??1;}
 function charMul(c,lv){return 1+(c.passive.mul-1)*lv;}
 function trait(a,key){
   const passive=a.c.passive.stat===key?charMul(a.c,charLvOf(run,a.owner)):1;
-  return passive*equipMul(a.c.name,key==='dmg'?'atk':key,a.owner);
+  // 移動速度の強化（移動速度アップのカード）は、取った人の味方の移動だけに効く
+  const moveUp=key==='speed'?(stOf(run,a.owner).moveMul??1):1;
+  return passive*equipMul(a.c.name,key==='dmg'?'atk':key,a.owner)*moveUp;
 }
 function makeCover(){
   return [0.2,0.5,0.8].map(f=>({x:Math.round(W*f),y:zoneTop(),w:Math.min(72,W*.20),h:14,hp:42,max:42}));
