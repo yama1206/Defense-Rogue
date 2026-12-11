@@ -139,6 +139,16 @@ let pickNext=null;
 function pickFilters(){
   return {sort:$('pickSort').value,rar:$('pickRar').value,el:$('pickEl').value,wpn:$('pickWpn').value};
 }
+// 武器の絞り込みは、キャラが使う武器種から自動で作る（武器種を増やせば選択肢も増える）
+function fillWeaponFilter(){
+  const sel=$('pickWpn'),keep=sel.value;
+  const kinds=new Set(CHARS.map(c=>c.wpn));
+  const opts=[new Option('すべて','')];
+  for(const k of Object.keys(WEAPONS))if(kinds.has(k))opts.push(new Option(WEAPONS[k].short,k));
+  sel.replaceChildren(...opts);
+  sel.value=keep;
+}
+fillWeaponFilter();
 function renderPickList(){
   const f=pickFilters(),list=$('pickList');
   const lvOf=n=>studentLevelOf(studentLevels[n]);
