@@ -450,7 +450,7 @@ function pull(limited=false,count=1){
   recruit={...best,results,refundTotal,limited,revealed:false,timer:null};
   renderMenu();openRecruit();
 }
-const GACHA_EXTRA_ART={"shizuku":"assets/images/gacha-extra-art/shizuku.webp","hinata":"assets/images/gacha-extra-art/hinata.webp","kanade":"assets/images/gacha-extra-art/kanade.webp","luna":"assets/images/gacha-extra-art/luna.webp","komugi":"assets/images/gacha-extra-art/komugi.webp","aoi":"assets/images/gacha-extra-art/aoi.webp","yukari":"assets/images/gacha-extra-art/yukari.webp","mahiru":"assets/images/gacha-extra-art/mahiru.webp"};
+const GACHA_EXTRA_ART={"shizuku":"assets/images/gacha-extra-art/shizuku.webp","hinata":"assets/images/gacha-extra-art/hinata.webp","kanade":"assets/images/gacha-extra-art/kanade.webp","komugi":"assets/images/gacha-extra-art/komugi.webp","aoi":"assets/images/gacha-extra-art/aoi.webp","yukari":"assets/images/gacha-extra-art/yukari.webp","mahiru":"assets/images/gacha-extra-art/mahiru.webp"};
 const SSR_REVEALS=new Set(['midori','iroha','yume','rei','tsubasa','koharu']);
 const SSR_NEW_ART={midori:'assets/ssr/midori.webp',tsubasa:'assets/ssr/tsubasa.webp'};
 function gachaArt(c){return SSR_NEW_ART[c.skin]??SSR_RIGS[c.skin]?.full??MELEE_ART[c.skin]?.portrait??GACHA_EXTRA_ART[c.skin]??STORY_ART[c.skin]??SCHOOL_SKINS[c.skin].src;}

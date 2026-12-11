@@ -26,7 +26,7 @@ function rarityStat(c,level,key,promoted=false){
   const rank=validLimit(level);
   return rank===LIMIT_MAX?cap:current+(cap-current)*rank/LIMIT_MAX;
 }
-const STUDENT_LEVEL_MAX=30,STAMINA_MAX=30,STAMINA_INTERVAL=8*60*1000;
+const STUDENT_LEVEL_MAX=30,STAMINA_MAX=100,STAMINA_INTERVAL=8*60*1000;
 const studentLevelOf=n=>Number.isSafeInteger(n)&&n>=1?Math.min(STUDENT_LEVEL_MAX,n):1;
 const studentGrowth=n=>1+(studentLevelOf(n)-1)*.01;
 const levelXP=lv=>32+(lv-1)*6;
