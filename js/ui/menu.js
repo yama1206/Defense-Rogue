@@ -1,5 +1,5 @@
 // ---- メニュー ----
-function renderMenu(){
+function renderMenu(){renderMenuStamina();
   renderMailBadge();
   renderAchievements();
   $('eventHomeHint').textContent=EVENT_NAME+' · '+eventCleared+' / '+EVENT_STAGES.length;
@@ -108,8 +108,8 @@ function raiseLimit(id){
 function renderStudentTraining(){
   renderGearQuest();
   const {amount,nextIn}=staminaStatus();
-  $('trainingStamina').textContent=`スタミナ ${amount} / ${STAMINA_CAP}`;
-  $('trainingStaminaBar').value=amount;
+  $('trainingStamina').textContent=`${staminaLabel()}`;
+  $('trainingStaminaBar').max=STAMINA_CAP;$('trainingStaminaBar').value=amount;
   $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 8分で1回復';
   $('drillCost').textContent=`消費スタミナ ${DRILL_GROWTH.cost}`;
   $('drillXP').textContent=`クリア経験値 ＋${DRILL_GROWTH.win} / 人`;
@@ -918,3 +918,19 @@ $('saveCodeImport').onclick=()=>{
   location.reload();
 };
 
+
+// メニューの所持コインの隣に、スタミナ（通常100・追加400）を分けて出す
+function renderMenuStamina(){
+  let box=$('menuStamina');
+  if(!box){
+    const wallet=document.querySelector('.campus-wallet');
+    if(!wallet)return;
+    box=document.createElement('div');box.id='menuStamina';box.className='campus-wallet';
+    wallet.after(box);
+  }
+  const s=staminaStatus();
+  const normal=document.createElement('span'),extra=document.createElement('span');
+  normal.textContent=`通常 ${s.normal}/${STAMINA_MAX}`;
+  extra.textContent=`追加 ${s.extra}/${STAMINA_OVER_ADD}`;
+  box.replaceChildren(normal,extra);
+}

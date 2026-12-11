@@ -39,33 +39,52 @@ function loadStudentLevels(raw,ids){
   for(const id of ids){const lv=studentLevelOf(Object.hasOwn(raw,id)?raw[id]:1);if(lv>1)out[id]=lv;}
   return out;
 }
+// スタミナは2つに分けて持つ。通常（上限100・8分に1個）と追加（上限400・16分に1個）。
+// 追加は通常が上限に達しているときだけ溜まる。使うときは通常から先に減らす。
+// 保存の形: {amount:通常, extra:追加, stamp}（旧形式 amount=合計 も読める）
 function readStamina(raw,now=Date.now()){
-  return {amount:Number.isSafeInteger(raw?.amount)?Math.max(0,Math.min(STAMINA_CAP,raw.amount)):STAMINA_MAX,
-    stamp:Number.isSafeInteger(raw?.stamp)&&raw.stamp>=0?raw.stamp:now};
+  const stamp=Number.isSafeInteger(raw?.stamp)&&raw.stamp>=0?raw.stamp:now;
+  if(!Number.isSafeInteger(raw?.amount))return {amount:STAMINA_MAX,extra:0,stamp};
+  if(Number.isSafeInteger(raw.extra))return {amount:Math.max(0,Math.min(STAMINA_MAX,raw.amount)),extra:Math.max(0,Math.min(STAMINA_OVER_ADD,raw.extra)),stamp};
+  const total=Math.max(0,Math.min(STAMINA_CAP,raw.amount));
+  return {amount:Math.min(STAMINA_MAX,total),extra:Math.max(0,Math.min(STAMINA_OVER_ADD,total-STAMINA_MAX)),stamp};
 }
 let studentLevels=Object.create(null),studentXP=Object.create(null),trainingStamina=readStamina();
-// 100まではふつうの速さ（8分に1個）。100を超えた分は半分の速さ（16分に1個）で、上限500まで溜まる。
 function staminaStatus(now=Date.now(),source=trainingStamina){
-  let {amount,stamp}=source;
-  if(amount<STAMINA_MAX){
-    const fast=Math.min(STAMINA_MAX-amount,Math.max(0,Math.floor((now-stamp)/STAMINA_INTERVAL)));
-    amount+=fast;stamp+=fast*STAMINA_INTERVAL;
+  let normal=source.amount,extra=source.extra??0,stamp=source.stamp;
+  // 旧形式（amount が合計）の値が来たときは、100を超えた分を追加として扱う
+  if(source.extra===undefined&&normal>STAMINA_MAX){extra=Math.min(STAMINA_OVER_ADD,normal-STAMINA_MAX);normal=STAMINA_MAX;}
+  if(normal<STAMINA_MAX){
+    const fast=Math.min(STAMINA_MAX-normal,Math.max(0,Math.floor((now-stamp)/STAMINA_INTERVAL)));
+    normal+=fast;stamp+=fast*STAMINA_INTERVAL;
   }
-  if(amount>=STAMINA_MAX&&amount<STAMINA_CAP){
-    const slow=Math.min(STAMINA_CAP-amount,Math.max(0,Math.floor((now-stamp)/STAMINA_OVER_INTERVAL)));
-    amount+=slow;stamp+=slow*STAMINA_OVER_INTERVAL;
+  if(normal>=STAMINA_MAX&&extra<STAMINA_OVER_ADD){
+    const slow=Math.min(STAMINA_OVER_ADD-extra,Math.max(0,Math.floor((now-stamp)/STAMINA_OVER_INTERVAL)));
+    extra+=slow;stamp+=slow*STAMINA_OVER_INTERVAL;
   }
-  const full=amount>=STAMINA_CAP;
+  const full=normal>=STAMINA_MAX&&extra>=STAMINA_OVER_ADD;
   if(full)stamp=Math.max(stamp,now);
-  const interval=amount<STAMINA_MAX?STAMINA_INTERVAL:STAMINA_OVER_INTERVAL;
-  return {amount,stamp,nextIn:full?0:Math.max(0,stamp+interval-now)};
+  const interval=normal<STAMINA_MAX?STAMINA_INTERVAL:STAMINA_OVER_INTERVAL;
+  return {normal,extra,amount:normal+extra,stamp,nextIn:full?0:Math.max(0,stamp+interval-now)};
+}
+// 使う・戻すときの新しい値。使うときは通常から先に減らし、戻すときも通常から先に戻す。
+function staminaAfterSpend(current,cost){
+  const useN=Math.min(cost,current.normal);
+  return {amount:current.normal-useN,extra:current.extra-(cost-useN),stamp:current.stamp};
+}
+function staminaAfterRefund(current,cost){
+  const addN=Math.min(cost,STAMINA_MAX-current.normal);
+  return {amount:current.normal+addN,extra:Math.min(STAMINA_OVER_ADD,current.extra+(cost-addN)),stamp:current.stamp};
+}
+function staminaLabel(s=staminaStatus()){
+  return `スタミナ 通常 ${s.normal}/${STAMINA_MAX}｜追加 ${s.extra}/${STAMINA_OVER_ADD}`;
 }
 function spendSortieStamina(stage){
   const cost=sortieCost(stage);
   if(!cost)return true;
   const current=staminaStatus();
   if(current.amount<cost)return false;
-  trainingStamina={amount:current.amount-cost,stamp:current.stamp};save();
+  trainingStamina=staminaAfterSpend(current,cost);save();
   return true;
 }
 function addStudentXP(id,gain){

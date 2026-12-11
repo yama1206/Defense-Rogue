@@ -324,7 +324,7 @@ Object.assign(N,{
     if(!spendSortieStamina(stage)){this.status(`スタミナが ${cost} 必要です。`);return;}
     if(cost)for(const p of this.peers.values()){
       const current=staminaStatus(Date.now(),p.stamina);
-      p.stamina={amount:current.amount-cost,stamp:current.stamp};
+      p.stamina=staminaAfterSpend(current,cost);
     }
     this.mode='game';this.gameId=netCode();this.tick=0;this.snapAt=0;this.missionAward=null;
     networkField=true;reseed(this.gameId);resize();

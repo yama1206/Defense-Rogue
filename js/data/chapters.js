@@ -156,7 +156,7 @@ let eventCleared=0,eventSelected=0;
 function eventBackdrop(stage){return 'assets/event/'+EVENT_CHAPTERS[stage.chapterIndex].scene+'.webp';}
 function renderEventSortie(){
   const {amount,nextIn}=staminaStatus();
-  $('eventStamina').textContent=`スタミナ ${amount} / ${STAMINA_CAP}`+(nextIn?` · 次の回復まで約${Math.ceil(nextIn/60000)}分`:'');
+  $('eventStamina').textContent=`${staminaLabel()}`+(nextIn?` · 次の回復まで約${Math.ceil(nextIn/60000)}分`:'');
   const short=amount<EVENT_GROWTH.cost;
   $('eventSortie').disabled=short||!netParty(party).length;
   $('eventHost').disabled=$('eventSortie').disabled;
@@ -586,7 +586,7 @@ function showCampaign(){
 }
 function renderCampaignStamina(){
   const {amount,nextIn}=staminaStatus();
-  $('campaignStock').textContent=`スタミナ ${amount} / ${STAMINA_CAP}`+
+  $('campaignStock').textContent=`${staminaLabel()}`+
     (nextIn?`（次の回復まで約${Math.ceil(nextIn/60000)}分）`:'')+` ｜ 学園ポイント ${campaignSave.academyPoints}`;
   const short=amount<CAMPAIGN_GROWTH.cost;
   $('missionSolo').disabled=$('missionHost').disabled=short;

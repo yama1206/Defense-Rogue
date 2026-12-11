@@ -199,7 +199,7 @@ function startGearQuest(id){
   if(equipQuest)return 'busy';
   const current=staminaStatus();
   if(current.amount<q.cost)return 'stamina';
-  trainingStamina={amount:current.amount-q.cost,stamp:current.stamp};
+  trainingStamina=staminaAfterSpend(current,q.cost);
   equipQuest={id:q.id,start:Date.now(),cap:Math.min(clearedChapterCount(),q.maxGrade)};
   gearQuestMessage='';
   save();renderGearQuest();
@@ -214,7 +214,7 @@ function cancelGearQuest(){
   const refunded=Date.now()-equipQuest.start<=GEAR_QUEST_REFUND_MS;
   if(refunded){
     const current=staminaStatus();
-    trainingStamina={amount:Math.min(STAMINA_CAP,current.amount+q.cost),stamp:current.stamp};
+    trainingStamina=staminaAfterRefund(current,q.cost);
   }
   equipQuest=null;gearQuestMessage=refunded?'撤退しました。スタミナは戻りました。':'撤退しました。スタミナは戻りません。';
   save();renderGearQuest();
