@@ -24,7 +24,7 @@ function renderMenu(){
   const figures=$('campusParty'),key=JSON.stringify(party);
   if(figures.dataset.members!==key){
     figures.dataset.members=key;
-    const slots=Array.from({length:MAX_PARTY},(_,i)=>{
+    const slots=Array.from({length:1},(_,i)=>{
       const slot=document.createElement('span'),c=charOf(party[i]);
       slot.className='campus-member'+(c?'':' vacancy');slot.dataset.element=c?.element??'';
       if(c){
