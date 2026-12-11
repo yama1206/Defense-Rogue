@@ -297,7 +297,7 @@ function renderLimited(now=Date.now()){
   const switcher=$('limitedSwitch'),list=activeBanners(now);
   switcher.hidden=list.length<2;
   switcher.replaceChildren(...(list.length>1?list.map(b=>{const btn=document.createElement('button');btn.className='chip';btn.type='button';btn.textContent=b.title;btn.setAttribute('aria-pressed',String(b===open));btn.onclick=()=>{limitedChoiceId=b.id;renderLimited();};return btn;}):[]));
-  const img=$('limitedArt');if(img.dataset.skin!==c.skin){img.src=SCHOOL_SKINS[c.skin].src;img.alt=displayName(c);img.dataset.skin=c.skin;}
+  const img=$('limitedArt');if(img.dataset.skin!==c.skin){img.src=c.skin==='braid'?gachaArt(c):SCHOOL_SKINS[c.skin].src;img.alt=displayName(c);img.dataset.skin=c.skin;}
   $('limitedTitle').textContent=`${shown.title}｜SSR ${displayName(c)}`;
   $('limitedWindow').textContent=`${JST_DATE.format(shown.from)}〜${JST_DATE.format(shown.until-1)} 23:59（日本時間）`+
     (open?'':now<shown.from?'｜開催前':'｜終了');
