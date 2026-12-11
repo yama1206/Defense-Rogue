@@ -436,7 +436,8 @@ function pull(limited=false,count=1){
     entry.isNew=!owned.includes(c.name);
     const pieces=limitPieces[c.name]||0;
     const enough=validLimit(limitLevels[c.name])+pieces>=LIMIT_MAX;
-    entry.refund=!entry.isNew&&enough?(c.rar==='SSR'?500:100):0;
+    // Rの重複は上限まで育っていてもコインを返さない（専用ピースになる）
+    entry.refund=!entry.isNew&&enough&&c.rar!=='R'?(c.rar==='SSR'?500:100):0;
     if(entry.isNew)owned.push(c.name);
     else if(!entry.refund)limitPieces[c.name]=Math.min(LIMIT_PIECE_MAX,pieces+1);
     refundTotal+=entry.refund;
