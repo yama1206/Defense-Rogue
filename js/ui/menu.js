@@ -227,9 +227,12 @@ function renderCatalogDetail(){
   $('catalogDetailTitle').textContent=displayName(c);
   renderStudentDetail(box,c);
 }
+// 図鑑だけはミニキャラの立ち絵を使う（それ以外は従来どおり）
+const CATALOG_MINI_ART={braid:'assets/images/fubuki-poses/down.webp'};
+function catalogPortrait(c){const img=document.createElement('img');img.alt='';img.decoding='async';img.src=CATALOG_MINI_ART[c.skin]??gachaArt(c);return img;}
 function renderStudentDetail(box,c){
   box.replaceChildren();
-  const row=document.createElement('div'),copy=document.createElement('div'),img=gachaPortrait(c);
+  const row=document.createElement('div'),copy=document.createElement('div'),img=catalogPortrait(c);
   row.className='catalog-detail';copy.className='catalog-copy';
   const title=document.createElement('h3');title.textContent=fullDisplayName(c);copy.append(title);
   const rank=limitLevels[c.name]||0,promoted=c.name===promotedStarter,w=weaponOf(c),lv=studentLevelOf(studentLevels[c.name]);
