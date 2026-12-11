@@ -842,7 +842,7 @@ function migrateRoster(s){
   }
   return {owned:nextOwned,party:nextParty,ranks,pieces,migrated:changes.length>0};
 }
-const GACHA_COST=100,GACHA_SSR_PERCENT=5,GACHA_SR_PERCENT=25,GACHA_SR_CAP=10,GACHA_SSR_CAP=70;
+const GACHA_COST=100,GACHA_SSR_PERCENT=5,GACHA_SR_PERCENT=10,GACHA_SR_CAP=10,GACHA_SSR_CAP=70;
 function readGachaPity(raw){
   const result=Object.create(null);
   if(!raw||typeof raw!=='object')return result;
