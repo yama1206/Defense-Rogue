@@ -816,9 +816,15 @@ canvas{touch-action:none}
 @media(min-width:570px){.event-operations{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}}
 
 /* 出撃キャラ選択 */
-.pick-list{display:grid;gap:6px;max-height:50vh;overflow-y:auto}
-.pick-list .chip{width:100%;text-align:left}
+.pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;max-height:62vh;overflow-y:auto;padding:2px}
+.pick-list .chip{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;padding:8px 6px;min-height:0}
+.pick-list .char-name{font-size:14px;font-weight:700}
+.pick-list .roster-level,.pick-list small{font-size:11px}
+.home-party-actions{display:flex;flex-direction:column;gap:6px;margin-top:6px;align-items:flex-start}
+.home-party-actions .note{font-size:11px;display:flex;gap:6px;align-items:center}
 
 /* 装備 */
 .gear-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12)}
 .gear-row>span{flex:1 1 100%}
+
+#pickOv .quest-box{width:min(94vw,600px);max-width:600px}

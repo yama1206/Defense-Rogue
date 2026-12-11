@@ -17,7 +17,8 @@ function renderMenu(){
     note.dataset.ended=String(ended);
     note.textContent=ended?'ガチャお試し期間は終了しました。':'ガチャお試し中：結果は通常セーブに保存されません。12/12 23:59まで（日本時間）。';
   }
-  $('homeParty').textContent='前回の出撃';
+  $('homeParty').textContent='出撃キャラ';
+  $('skipSortiePick').checked=skipSortiePick;
   $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
   const figures=$('campusParty'),key=JSON.stringify(party);
   if(figures.dataset.members!==key){
@@ -131,8 +132,10 @@ function renderStudentTraining(){
   }));
 }
 // 出撃キャラは、ステージを選んだあとに1人だけ選ぶ（編成画面はなし）
-function askSortieMember(next){
+function askSortieMember(next,force=false){
   if(run)return;
+  // 事前に設定したキャラで、選択画面を出さずに出撃する（ホームからの変更は必ず選べる）
+  if(!force&&skipSortiePick&&party.length===1&&owned.includes(party[0])){next();return;}
   const list=$('pickList');list.replaceChildren();
   for(const n of owned){
     const c=charOf(n),b=document.createElement('button');
@@ -152,6 +155,9 @@ function askSortieMember(next){
   $('pickList').querySelector('button')?.focus?.({preventScroll:true});
 }
 $('pickCancel').onclick=()=>$('pickOv').classList.remove('show');
+// ホーム画面から出撃キャラを事前に決める（選ぶだけで、出撃はしない）
+$('homePartyChange').onclick=()=>askSortieMember(()=>renderMenu(),true);
+$('skipSortiePick').onchange=e=>{skipSortiePick=e.target.checked;save();};
 let catalogCharacter=null,catalogScroll=0,catalogReturn=null;
 function catalogRarity(c){return unitRarity(c,c.name===promotedStarter);}
 function renderCatalog(){

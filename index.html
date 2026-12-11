@@ -28,7 +28,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.33</span>
+  <span class="title-version">v0.7.34</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -127,6 +127,10 @@
           <strong id="homeParty"></strong>
           <div id="campusParty" aria-hidden="true"></div>
           <p id="homePartyNames"></p>
+          <div class="home-party-actions">
+            <button id="homePartyChange" class="chip" type="button">出撃キャラを変える</button>
+            <label class="note"><input id="skipSortiePick" type="checkbox"> 出撃時のキャラ選択を省略する</label>
+          </div>
         </section>
       </aside>
     </div>
@@ -199,7 +203,7 @@
 <section id="pickOv" class="ov quest-ov" aria-labelledby="pickTitle">
   <div class="quest-box">
     <h3 id="pickTitle">出撃するキャラを選ぶ</h3>
-    <p class="note">このステージには1人だけ出撃します。</p>
+    <p class="note">出撃するキャラを1人タップして選びます。</p>
     <div id="pickList" class="pick-list"></div>
     <button class="chip" id="pickCancel" type="button">戻る</button>
   </div>
