@@ -1,5 +1,7 @@
+// 出撃メンバーの枠で、立ち絵の代わりに使うミニキャラ
+const PARTY_MINI_ART={braid:'assets/images/fubuki-mini/front.webp'};
 // ---- メニュー ----
-function renderMenu(){renderMenuStamina();
+function renderMenu(){renderMenuStamina();$("upgradeStrip").replaceChildren();
   renderMailBadge();
   renderAchievements();
   $('eventHomeHint').textContent=EVENT_NAME+' · '+eventCleared+' / '+EVENT_STAGES.length;
@@ -29,6 +31,7 @@ function renderMenu(){renderMenuStamina();
       slot.className='campus-member'+(c?'':' vacancy');slot.dataset.element=c?.element??'';
       if(c){
         const im=skinThumb(c.skin);
+        if(PARTY_MINI_ART[c.skin]){im.src=PARTY_MINI_ART[c.skin];im.classList.add('party-mini');}
         if(im.children.length)im.children[0].alt='';
         else im.alt='';
         slot.appendChild(im);

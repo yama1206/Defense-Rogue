@@ -875,3 +875,5 @@ canvas{touch-action:none}
 #raidCanvas{position:static;width:auto;height:min(64dvh,620px);max-width:100%;aspect-ratio:3/5;touch-action:none;border-radius:12px;border:1px solid #aecbea55;background:#0b1224}
 .raid-result{display:flex;flex-direction:column;gap:8px;align-items:center}
 .raid-result[hidden]{display:none}
+
+.campus-member .party-mini{width:auto;height:100%;max-width:100%;object-fit:contain;margin:0 auto}
