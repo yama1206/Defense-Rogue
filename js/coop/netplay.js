@@ -110,7 +110,7 @@ const N={
           this.send(c,{t:'reject',reason:'wave-version'});
           setTimeout(()=>c.close(),400);return;
         }
-        const p={slot,link:c,id,name:netName(d.name),party:team,levels:loadLimitMap(d.levels,team),trained:loadStudentLevels(d.trained,team),promo:validPromotion(d.promo,team),progress:campaignProgress(d.progress),eventProgress:eventProgress(d.eventProgress),stamina:readStamina(d.stamina),lastSeen:Date.now(),lastPing:0,lastInput:0};
+        const p={slot,link:c,id,name:netName(d.name),party:team,gear:readCoopGear(d.gear,team),levels:loadLimitMap(d.levels,team),trained:loadStudentLevels(d.trained,team),promo:validPromotion(d.promo,team),progress:campaignProgress(d.progress),eventProgress:eventProgress(d.eventProgress),stamina:readStamina(d.stamina),lastSeen:Date.now(),lastPing:0,lastInput:0};
         this.peers.set(slot,p);this.watch(c,p);
         this.send(c,{t:'joined',slot,waveRules:NET_WAVE_RULES});
         this.broadcastRoster();
@@ -197,11 +197,15 @@ const N={
   },
   join(code,friend=false){
     if(!DD_CODE.test(code)||this.mode){this.status('8桁の部屋コードを入力してください。');return;}
+    askSortieMember(()=>this.connectRoom(code,friend));
+  },
+  connectRoom(code,friend=false){
+    if(this.mode)return;
     this.withReady(()=>{
       this.mode='joining';this.role='guest';this.status('部屋に接続中…');
       const c=this.peer.connect(DD_NET+(friend?'f-':'r-')+code,{serialization:'json',reliable:true});
       this.link=c;this.watch(c);
-      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,levels:loadLimitMap(limitLevels,team),trained:loadStudentLevels(studentLevels,team),promo:validPromotion(promotedStarter,team),progress:campaignSave.cleared,eventProgress:eventCleared,eventCoop:1,waveRules:NET_WAVE_RULES,teacherLevel:teacherProgress().level,stamina:trainingStamina,name:this.name()});}});
+      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,gear:loadoutGear(team),levels:loadLimitMap(limitLevels,team),trained:loadStudentLevels(studentLevels,team),promo:validPromotion(promotedStarter,team),progress:campaignSave.cleared,eventProgress:eventCleared,eventCoop:1,waveRules:NET_WAVE_RULES,teacherLevel:teacherProgress().level,stamina:trainingStamina,name:this.name()});}});
       this.joinTimer=setTimeout(()=>{if(this.link===c&&this.mode==='joining')this.drop('部屋に入れません。相手が部屋を開いているか確認してください。');},6500);
       this.render();
     });
@@ -324,7 +328,7 @@ Object.assign(N,{
     }
     this.mode='game';this.gameId=netCode();this.tick=0;this.snapAt=0;this.missionAward=null;
     networkField=true;reseed(this.gameId);resize();
-    const groups=[{slot:0,team:local,levels:limitLevels,trained:studentLevels,promo:promotedStarter},...[...this.peers.values()].sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,team:p.party,levels:p.levels,trained:p.trained,promo:p.promo}))];
+    const groups=[{slot:0,team:local,levels:limitLevels,trained:studentLevels,promo:promotedStarter},...[...this.peers.values()].sort((a,b)=>a.slot-b.slot).map(p=>({slot:p.slot,team:p.party,levels:p.levels,trained:p.trained,promo:p.promo,gear:p.gear}))];
     this.challengeMonth=this.challenge?rewardMonth():null;
     run=this.challenge?makeChallengeRun(groups,true,this.challengeMonth):makeRun(groups,true,stage);
     this.begin();

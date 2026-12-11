@@ -273,15 +273,16 @@ function drawLayeredShot(a,direction){
   ctx.restore();
 }
 function makeRun(groups,online=false,stage=null){
+  const remoteGear=Object.fromEntries(groups.filter(g=>g.gear).map(g=>[g.slot,g.gear]));
   const lineup=groups.flatMap(({slot,team,levels,trained,promo})=>team.map(name=>({name,slot,skin:skinOf(charOf(name)),level:validLimit(levels?.[name]),studentLevel:studentLevelOf(trained?.[name]),promoted:slot!==CPU_OWNER&&promo===name&&!!validPromotion(name)})));
   const n=lineup.length;
   const allies=lineup.map(({name,slot,skin,level,studentLevel,promoted},i)=>{
-    const c=charOf(name),maxHp=limitHP(c,level,promoted,studentLevel)*equipMul(c.name,'hp',slot),loadedMag=magCapacity(c,1);
+    const c=charOf(name),maxHp=limitHP(c,level,promoted,studentLevel)*equipMul(c.name,'hp',slot,remoteGear),loadedMag=magCapacity(c,1);
     return{c,skin,level,studentLevel,promoted,rar:unitRarity(c,promoted,level),idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
       fireCd:Math.min(i,5)*0.15,dead:false,ammo:loadedMag,loadedMag,reloadCd:0,reloadTotal:0};
   });
   return{
-    allies,online,stage,won:false,reward:null,breachCount:0,phase:1,phaseT:0,need:0,kills:0,total:0,coins:0,t:0,
+    allies,online,stage,remoteGear,won:false,reward:null,breachCount:0,phase:1,phaseT:0,need:0,kills:0,total:0,coins:0,t:0,
     enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],blastImpacts:[],spawnCd:0,spawned:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
     controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
     autoMove:Array(COOP_SLOTS).fill(false),autoSkill:Array(COOP_SLOTS).fill(false),

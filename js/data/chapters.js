@@ -228,6 +228,7 @@ function showFacility(){
   if(run||N.mode)return;
   $('menuOv').classList.remove('show');$('netOv').classList.remove('show');$('facilityOv').classList.add('show');
   $('facilityOv').scrollTop=0;
+  claimGearQuest();
   renderStudentTraining();$('facilityTitle').focus?.();
 }
 function afterFacility(){
@@ -975,7 +976,7 @@ try{
       if(!gameStorage.getItem(key))gameStorage.setItem(key,rawSave);
     }catch{}
     studentLevels=loadStudentLevels(s.studentLevels,owned);
-    gearBag=readGears(s.gears);gearEquips=readGearEquips(s.equips,owned,gearBag);
+    gearBag=readGears(s.gears);gearEquips=readGearEquips(s.equips,owned,gearBag);equipQuest=readEquipQuest(s.equipQuest);
     gearSeq=gearBag.reduce((max,g)=>Math.max(max,g.id),0)+1;
     teacherName=sanitizeTeacherName(s.teacherName);
     for(const id of owned){
@@ -1013,7 +1014,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,equipQuest,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

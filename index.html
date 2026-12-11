@@ -28,7 +28,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.23</span>
+  <span class="title-version">v0.7.25</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -180,6 +180,14 @@
         <button id="facilityHost" class="chip" type="button">協力募集</button>
         <button id="facilityJoin" class="chip" type="button">部屋に参加</button>
       </div>
+    </section>
+    <section class="module-panel gear-quest-panel" aria-labelledby="gearQuestTitle">
+      <h3 id="gearQuestTitle">装備依頼</h3>
+      <p class="note">依頼を出すと、時間が経つと装備が届きます。開始から1分以内に撤退するとスタミナが戻ります。章をクリアすると依頼の種類と装備の品質が増えます。</p>
+      <div id="gearQuestList" class="module-actions"></div>
+      <p id="gearQuestStatus" role="status"></p>
+      <div id="gearQuestAction" class="module-actions"></div>
+      <div id="gearQuestResult" class="note" aria-live="polite"></div>
     </section>
     <section class="module-panel drill-roster" aria-labelledby="studentTrainingTitle">
       <h3 id="studentTrainingTitle">出撃メンバー</h3>

@@ -1,7 +1,7 @@
 // ---- 装備（原神の聖遺物式）----
 // 5部位（校章・髪飾り・腕時計・懐中時計・指輪）。各装備はメイン効果1つとサブ効果1つを持つ。
 // 強化するとメインとサブの数値が上がる。キャラごとに付け替えできる。
-// 装備の入手方法は後から追加する（訓練施設の依頼）。
+// 装備の入手は訓練施設の依頼（装備依頼）。
 
 const GEAR_SLOTS=[
   {key:'chest',label:'校章（胸）',main:'hp'},
@@ -20,6 +20,12 @@ const GEAR_STATS={
   reload:{label:'装填速度',base:0.10,sub:0.03},
 };
 const GEAR_MAX_LEVEL=4;
+// 装備の品質（並・上・特）。章をクリアすると上位の品質が依頼で出るようになる。
+const GEAR_GRADES=[
+  {label:'並',mul:1,minChapter:0},
+  {label:'上',mul:1.25,minChapter:1},
+  {label:'特',mul:1.5,minChapter:2},
+];
 const GEAR_LEVEL_STEP=0.25;          // 強化1回ごとに数値が 25% ずつ上がる
 const GEAR_ENHANCE_COST=lv=>100*(lv+1);
 
@@ -32,21 +38,28 @@ const gearById=id=>gearBag.find(g=>g.id===id);
 
 // 装備1つの効果（メインとサブ）を {効果キー: 割合} で返す
 function gearEffects(g){
-  const m=1+GEAR_LEVEL_STEP*g.level, out={};
+  const m=(1+GEAR_LEVEL_STEP*g.level)*(GEAR_GRADES[g.grade??0]?.mul??1), out={};
   out[g.main]=GEAR_STATS[g.main].base*m;
   out[g.sub.stat]=(out[g.sub.stat]||0)+GEAR_STATS[g.sub.stat].sub*g.sub.roll*m;
   return out;
 }
 
 // キャラの効果倍率。装備していなければ1。
-// 協力プレイで他の人のキャラは、まだ同期していないので1（手順5で対応）。
-function equipMul(charId,key,owner=0){
-  if(!key||owner!==(run?.online?mySlot():0))return 1;
-  const row=gearEquips[charId];
+// 自分のキャラは手元の装備を使う。協力プレイで他の人のキャラは、ホストが参加時に受け取った
+// 装備（remote[slot]＝{charId,bag,row}）を使う。
+function equipMul(charId,key,owner=0,remote=run?.remoteGear){
+  if(!key)return 1;
+  const me=run?.online?mySlot():0;
+  let bag=gearBag,row=gearEquips[charId];
+  if(owner!==me){
+    const r=remote?.[owner];
+    if(!r||r.charId!==charId)return 1;
+    bag=r.bag;row=r.row;
+  }
   if(!row)return 1;
   let sum=0;
   for(const id of Object.values(row)){
-    const g=gearById(id);
+    const g=bag.find(x=>x.id===id);
     if(g)sum+=gearEffects(g)[key]||0;
   }
   // 装填は時間が短くなるほど良いので、割り算にする
@@ -54,12 +67,12 @@ function equipMul(charId,key,owner=0){
 }
 
 // ランダムな装備を1つ作って所持に加える（入手の仕組みは手順3で使う）
-function makeGear(slotKey){
+function makeGear(slotKey,grade=0){
   const slot=gearSlotOf(slotKey);
   if(!slot)return null;
   const subs=Object.keys(GEAR_STATS).filter(k=>k!==slot.main);
   const stat=subs[Math.floor(Math.random()*subs.length)];
-  const gear={id:gearSeq++,slot:slot.key,main:slot.main,level:0,sub:{stat,roll:0.8+Math.random()*0.4}};
+  const gear={id:gearSeq++,slot:slot.key,main:slot.main,level:0,grade,sub:{stat,roll:0.8+Math.random()*0.4}};
   gearBag.push(gear);
   return gear;
 }
@@ -67,8 +80,8 @@ function makeGear(slotKey){
 function describeGear(g){
   const fx=gearEffects(g);
   const main=`${GEAR_STATS[g.main].label}+${(fx[g.main]*100).toFixed(1)}%`;
-  const sub=`${GEAR_STATS[g.sub.stat].label}+${(GEAR_STATS[g.sub.stat].sub*g.sub.roll*(1+GEAR_LEVEL_STEP*g.level)*100).toFixed(1)}%`;
-  return `${main}／${sub}（+${g.level}）`;
+  const sub=`${GEAR_STATS[g.sub.stat].label}+${(fx[g.sub.stat]*100).toFixed(1)}%`;
+  return `［${GEAR_GRADES[g.grade??0]?.label??'並'}］${main}／${sub}（+${g.level}）`;
 }
 
 // キャラの部位に装備を付ける。同じ部位の今の装備は所持に残る。
@@ -104,6 +117,21 @@ function enhanceGear(gearId){
   return 'ok';
 }
 
+// 協力プレイの参加時に送る装備（そのキャラに付いている装備だけ）
+function loadoutGear(team){
+  const id=team[0];
+  const row=id?gearEquips[id]??{}:{};
+  return {bag:gearBag.filter(g=>Object.values(row).includes(g.id)),row};
+}
+// ホストが受け取った参加者の装備を検査する（壊れた項目は捨てる）
+function readCoopGear(raw,team){
+  const id=team[0];
+  if(!id)return null;
+  const bag=readGears(raw?.bag);
+  const row=readGearEquips({[id]:raw?.row},[id],bag)[id]??{};
+  return {charId:id,bag:bag.filter(g=>Object.values(row).includes(g.id)),row};
+}
+
 // 保存データの読み込み（壊れた項目は捨てる）
 function readGears(raw){
   const out=[];
@@ -115,6 +143,7 @@ function readGears(raw){
     out.push({
       id:g.id,slot:slot.key,main:slot.main,
       level:Number.isSafeInteger(g.level)?Math.max(0,Math.min(GEAR_MAX_LEVEL,g.level)):0,
+      grade:Number.isSafeInteger(g.grade)?Math.max(0,Math.min(GEAR_GRADES.length-1,g.grade)):0,
       sub:{stat,roll:Math.max(0.8,Math.min(1.2,Number(g.sub.roll)||1))},
     });
   }
@@ -135,6 +164,108 @@ function readGearEquips(raw,ownedIds,bag){
     if(Object.keys(cur).length)out[charId]=cur;
   }
   return out;
+}
+
+// ---- 装備専用の依頼（訓練施設）----
+// 依頼はスタミナを使い、時間が経つと装備が届く。開始から1分以内に撤退するとスタミナが戻る。
+// 章をクリアすると、依頼の種類（minChapter）と装備の品質（GEAR_GRADES）が増える。
+const GEAR_QUESTS=[
+  {id:'small',name:'小さな依頼',cost:3,minutes:3,minChapter:0,maxGrade:0},
+  {id:'letter',name:'手紙の依頼',cost:6,minutes:8,minChapter:1,maxGrade:1},
+  {id:'big',name:'大口の依頼',cost:10,minutes:15,minChapter:2,maxGrade:2},
+];
+const GEAR_QUEST_REFUND_MS=60*1000;
+let equipQuest=null;                  // {id,start,end,cap} 進行中の依頼
+let gearQuestMessage='';
+
+// クリアした章の数（最終ステージをクリアした章）
+function clearedChapterCount(){
+  return CAMPAIGN_CHAPTERS.filter(c=>campaignIndex(c.lastStage)<campaignSave.cleared).length;
+}
+const gearQuestById=id=>GEAR_QUESTS.find(q=>q.id===id)||null;
+
+function readEquipQuest(raw){
+  const q=gearQuestById(raw?.id);
+  if(!q||!Number.isSafeInteger(raw.start)||!Number.isSafeInteger(raw.end)||raw.end<raw.start)return null;
+  return {id:q.id,start:raw.start,end:raw.end,cap:Number.isSafeInteger(raw.cap)?Math.max(0,Math.min(GEAR_GRADES.length-1,raw.cap)):0};
+}
+
+// 依頼を出す。結果は 'ok' | 'locked' | 'busy' | 'stamina'。
+function startGearQuest(id){
+  const q=gearQuestById(id);
+  if(!q||clearedChapterCount()<q.minChapter)return 'locked';
+  if(equipQuest)return 'busy';
+  const current=staminaStatus();
+  if(current.amount<q.cost)return 'stamina';
+  trainingStamina={amount:current.amount-q.cost,stamp:current.stamp};
+  const now=Date.now();
+  equipQuest={id:q.id,start:now,end:now+q.minutes*60000,cap:Math.min(clearedChapterCount(),q.maxGrade)};
+  gearQuestMessage='';
+  save();renderGearQuest();
+  return 'ok';
+}
+
+// 撤退。開始から1分以内ならスタミナを戻す。戻ったかどうかを返す。
+function cancelGearQuest(){
+  if(!equipQuest)return false;
+  const q=gearQuestById(equipQuest.id);
+  const refunded=Date.now()-equipQuest.start<=GEAR_QUEST_REFUND_MS;
+  if(refunded){
+    const current=staminaStatus();
+    trainingStamina={amount:Math.min(STAMINA_MAX,current.amount+q.cost),stamp:current.stamp};
+  }
+  equipQuest=null;gearQuestMessage=refunded?'撤退しました。スタミナは戻りました。':'撤退しました。スタミナは戻りません。';
+  save();renderGearQuest();
+  return refunded;
+}
+
+// 完了した依頼の装備を受け取る。受け取れたら true。
+function claimGearQuest(){
+  if(!equipQuest||Date.now()<equipQuest.end)return false;
+  const slot=GEAR_SLOTS[Math.floor(Math.random()*GEAR_SLOTS.length)];
+  const grade=Math.floor(Math.random()*(equipQuest.cap+1));
+  const g=makeGear(slot.key,grade);
+  equipQuest=null;
+  gearQuestMessage=`${slot.label}の${describeGear(g)}を手に入れました。`;
+  save();renderGearQuest();renderGear();
+  return true;
+}
+
+function renderGearQuest(){
+  const list=$('gearQuestList');
+  if(!list)return;
+  const now=Date.now(),cleared=clearedChapterCount();
+  const status=$('gearQuestStatus'),action=$('gearQuestAction');
+  if(equipQuest){
+    const q=gearQuestById(equipQuest.id),done=now>=equipQuest.end;
+    const remain=Math.max(0,equipQuest.end-now),min=Math.floor(remain/60000),sec=Math.floor(remain/1000)%60;
+    status.textContent=done?`${q.name}が完了しました。受け取ってください。`:`${q.name}を進行中（残り ${min}:${String(sec).padStart(2,'0')}）`;
+    const b=document.createElement('button');
+    b.className='chip';b.type='button';
+    if(done){
+      b.textContent='装備を受け取る';b.onclick=()=>claimGearQuest();
+    }else{
+      const refundable=now-equipQuest.start<=GEAR_QUEST_REFUND_MS;
+      b.textContent=refundable?`撤退（スタミナ ${q.cost} が戻ります）`:'撤退（スタミナは戻りません）';
+      b.onclick=()=>cancelGearQuest();
+    }
+    action.replaceChildren(b);
+  }else{
+    status.textContent='依頼を選んでください。';
+    action.replaceChildren();
+  }
+  const amount=staminaStatus().amount;
+  list.replaceChildren(...GEAR_QUESTS.map(q=>{
+    const b=document.createElement('button');
+    b.className='chip';b.type='button';
+    const locked=cleared<q.minChapter;
+    const grades=GEAR_GRADES.slice(0,Math.min(cleared,q.maxGrade)+1).map(g=>g.label).join('〜');
+    b.textContent=locked?`${q.name}（${q.minChapter}章クリアで解放）`:`${q.name}　スタミナ${q.cost}・${q.minutes}分・${grades}`;
+    b.disabled=locked||!!equipQuest||amount<q.cost;
+    b.onclick=()=>{const r=startGearQuest(q.id);gearQuestMessage={busy:'すでに依頼を進行中です。',stamina:'スタミナが足りません。'}[r]??'';renderGearQuest();};
+    return b;
+  }));
+  $('gearQuestResult').textContent=gearQuestMessage;
 }
 
 // ---- 画面（教室の「限界突破」の中）----

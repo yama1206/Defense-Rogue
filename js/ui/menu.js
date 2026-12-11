@@ -104,6 +104,7 @@ function raiseLimit(id){
   return true;
 }
 function renderStudentTraining(){
+  renderGearQuest();
   const {amount,nextIn}=staminaStatus();
   $('trainingStamina').textContent=`スタミナ ${amount} / ${STAMINA_MAX}`;
   $('trainingStaminaBar').value=amount;
