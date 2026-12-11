@@ -1,16 +1,16 @@
 // ---- 第1章：迎撃士科の現場実習 ----
 // Wave budgets are exact: the final boss (if any) is separate from the regular count.
 const WAVE_OFFSETS=[0,2,4,7,10,13,16,20,24,28];
-const wavePlan=(start,step=1)=>WAVE_OFFSETS.map(n=>start+Math.round(n*step));
-// 時間制：2分ごとにフェーズが進み、1回は5フェーズ（約10分）。
-const PHASE_SECONDS=120,CAMPAIGN_PHASE_SECONDS=60,RUN_PHASES=5,CAMPAIGN_PHASES=3,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=4,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
+const wavePlan=(start,step=1)=>WAVE_OFFSETS.slice(0,RUN_PHASES).map(n=>start+Math.round(n*step));
+// 時間制：1分ごとにフェーズが進み、1回は3フェーズ（約3分）。
+const PHASE_SECONDS=60,CAMPAIGN_PHASE_SECONDS=60,RUN_PHASES=3,CAMPAIGN_PHASES=3,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=4,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
 const FREE_WAVES=wavePlan(12);
 const FREE_FIELD={pace:1.35,hp:1,fast:.25,tank:.15};
 const waveTotal=waves=>waves.reduce((sum,n)=>sum+n,0);
 const wavesFor=stage=>Array(phaseCountOf(stage)).fill(0);
 // キャンペーンの章は3フェーズ、イベント・訓練・挑戦・自由出撃は従来どおり
 const phaseCountOf=stage=>stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
-// キャンペーンの1フェーズは1分、それ以外は2分
+// 1フェーズは全モード共通で1分（キャンペーンは3フェーズ、ほかも3フェーズ）
 const phaseSecondsOf=stage=>phaseCountOf(stage)===CAMPAIGN_PHASES?CAMPAIGN_PHASE_SECONDS:PHASE_SECONDS;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;
 function waveInterval(stage,phase,players=1){
@@ -188,7 +188,7 @@ function renderEvent(){
   $('eventEnemyArt').src=EVENT_ENEMY_ART[stage.boss?.art??stage.enemyArt];
   $('eventEnemyName').textContent=stage.boss?'ボス · '+stage.boss.name:'主な敵 · '+chapter.enemyName;
   $('eventMissionBrief').textContent=stage.brief;
-  $('eventMissionInfo').textContent=`${stage.place}｜全${RUN_PHASES}フェーズ（各2分）｜通常敵 ${waveTotal(stage.waves)}体`+
+  $('eventMissionInfo').textContent=`${stage.place}｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）｜通常敵 ${waveTotal(stage.waves)}体`+
     `\n推奨キャラLv.${chapter.level}以上｜クリア時 ${EVENT_GROWTH.win} XP / 人`+
     `\n初クリア報酬 ${stage.reward}コイン`+(stage.index%5===4?`＋限定チケット${EVENT_CHAPTER_CLEAR_LIMITED_TICKETS}枚（章の最終面）`:'')+(stage.index<eventCleared?'（受取済み）':'');
   $('eventReplayOutro').hidden=stage.index>=eventCleared;
@@ -480,7 +480,7 @@ function creditMission(stage,rating=null){
 }
 const CHALLENGE_LEVEL=10, CHALLENGE_PHASES=Array(RUN_PHASES).fill(0);
 const CHALLENGE_PRIZES=[
-  {phase:2,coins:500},{phase:3,coins:500},{phase:4,coins:500},{phase:5,coins:500}
+  {phase:2,coins:500},{phase:3,coins:500}
 ];
 const CHALLENGE_FIELD={pace:1.48,hp:.92,fast:.24,tank:.13,color:['#241a40','#152f42']};
 let challengeSave={month:null,best:0};
@@ -813,7 +813,7 @@ function renderRoomStage(n){
   const pick=$('netMissionSelect'),label=$('netMissionLabel');
   $('netStoryIntro').hidden=!selectable||!(n.mode==='lobby'||n.mode==='waiting');
   pick.replaceChildren();pick.hidden=!selectable||!isHost;
-  label.textContent=n.challenge?'月替わりチャレンジ｜全5フェーズ（各2分）・先生Lv.10以上':n.mission===TRAINING_DRILL.id?'訓練：基礎迎撃演習｜全5フェーズ（各2分）':s?(s.event?'イベント：':'キャンペーン：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
+  label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:n.mission===TRAINING_DRILL.id?`訓練：基礎迎撃演習｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:s?(s.event?'イベント：':'キャンペーン：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
   if(!selectable||!isHost)return;
   const common=n.available(s);
   for(const [i,m] of (s.event?EVENT_STAGES:CAMPAIGN).entries()){
