@@ -259,11 +259,14 @@ const LIMITED_BANNERS=[
    srPickup:[{name:'栗原こむぎ',role:'遮蔽物を修復'},{name:'春野まひる',role:'味方のHPを回復'}],
    from:Date.parse('2026-12-10T00:00:00+09:00'),until:Date.parse('2026-12-25T00:00:00+09:00')},
   {id:'frost-study',character:'雪城フブキ',title:'氷結の授業',rate:2.5,srPickupShare:0,srPickup:[],
-   from:Date.parse('2026-12-26T00:00:00+09:00'),until:Date.parse('2027-01-09T00:00:00+09:00')}
+   from:Date.parse('2026-12-11T00:00:00+09:00'),until:Date.parse('2027-01-09T00:00:00+09:00')}
 ];
 const JST_DATE=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric'});
 let recruit=null;
-function activeBanner(now=Date.now()){return LIMITED_BANNERS.find(b=>now>=b.from&&now<b.until)||null;}
+// 同時に開催中の限定は複数ありうる。切り替えで選んだ限定を引く（選ばれていなければ先頭）。
+let limitedChoiceId=null;
+function activeBanners(now=Date.now()){return LIMITED_BANNERS.filter(b=>now>=b.from&&now<b.until);}
+function activeBanner(now=Date.now()){const list=activeBanners(now);return list.find(b=>b.id===limitedChoiceId)||list[0]||null;}
 function shownBanner(now=Date.now()){
   return activeBanner(now)||LIMITED_BANNERS.find(b=>b.from>now)||LIMITED_BANNERS.at(-1);
 }
@@ -288,6 +291,9 @@ function renderLimitedSR(banner){
 }
 function renderLimited(now=Date.now()){
   const open=activeBanner(now),shown=shownBanner(now),c=charOf(shown.character);
+  const switcher=$('limitedSwitch'),list=activeBanners(now);
+  switcher.hidden=list.length<2;
+  switcher.replaceChildren(...(list.length>1?list.map(b=>{const btn=document.createElement('button');btn.className='chip';btn.type='button';btn.textContent=b.title;btn.setAttribute('aria-pressed',String(b===open));btn.onclick=()=>{limitedChoiceId=b.id;renderLimited();};return btn;}):[]));
   const img=$('limitedArt');if(img.dataset.skin!==c.skin){img.src=SCHOOL_SKINS[c.skin].src;img.alt=displayName(c);img.dataset.skin=c.skin;}
   $('limitedTitle').textContent=`${shown.title}｜SSR ${displayName(c)}`;
   $('limitedWindow').textContent=`${JST_DATE.format(shown.from)}〜${JST_DATE.format(shown.until-1)} 23:59（日本時間）`+
@@ -321,7 +327,7 @@ function rollGacha(tierRoll=Math.random(),charRoll=Math.random(),banner=null){
   }
   return pool[Math.floor(charRoll*pool.length)]||null;
 }
-const pityKey=banner=>banner?'limited':'permanent';
+const pityKey=banner=>banner?(banner.id==='scarlet-escort'?'limited':banner.id):'permanent';
 function pityCounts(banner){
   return gachaPity[pityKey(banner)]??{srMisses:0,ssrMisses:0,featuredNext:false};
 }
