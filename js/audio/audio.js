@@ -338,7 +338,7 @@ function sanitizePicks(o){
   const out={};
   if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
     const s=Number(k);
-    if(Number.isInteger(s)&&s>=0&&s<COOP_SLOTS&&Number.isInteger(v)&&(v===HEAL_PICK||(CARDS[v]&&!CARDS[v].retired)))out[s]=v;
+    if(Number.isInteger(s)&&s>=0&&s<COOP_SLOTS&&Number.isInteger(v)&&(v===HEAL_PICK||v===CHAR_PICK||(CARDS[v]&&!CARDS[v].retired)))out[s]=v;
   }
   return out;
 }
@@ -365,7 +365,7 @@ function sanitizeCardIdsBy(o){
   if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
     const s=Number(k);
     if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!Array.isArray(v))continue;
-    out[s]=v.filter(i=>Number.isInteger(i)&&CARDS[i]&&!CARDS[i].retired).slice(0,3);
+    out[s]=v.filter(i=>Number.isInteger(i)&&(i===CHAR_PICK||(CARDS[i]&&!CARDS[i].retired))).slice(0,3);
   }
   return out;
 }
@@ -424,6 +424,7 @@ function applyPicks(){
     const id=run.cardPicks[slot];
     if(id===undefined)continue;
     if(id===HEAL_PICK){healOwnAllies(run,slot);continue;}
+    if(id===CHAR_PICK){applyChar(run,slot);continue;}
     CARDS[id].f(run,slot);bumpCard(run,slot,id);
   }
   run.cardPending=[];run.cardPicks={};run.paused=false;stopCardTimer();
@@ -442,7 +443,9 @@ function renderUpgradeStrip(){
   const entries=Object.entries(run?.cardLevelsBy?.[meSlot]??{}).filter(([id,lv])=>CARDS[id]&&lv>0).sort((a,b)=>b[1]-a[1]);
   const lvChip=document.createElement('span');
   lvChip.textContent=`Lv.${run?.level??1}｜経験値 ${run?.xp??0}/${xpNeed(run?.level??1)}`;
-  $('upgradeStrip').replaceChildren(lvChip,...entries.map(([id,lv])=>{
+  const cc=run?charCardOf(run,meSlot):null,lvUp=run?charLvOf(run,meSlot)-1:0;
+  const charChip=cc&&lvUp>0?Object.assign(document.createElement('span'),{className:'cu-chip char-chip',textContent:`${cc.t} ×${lvUp}`}):null;
+  $('upgradeStrip').replaceChildren(lvChip,...(charChip?[charChip]:[]),...entries.map(([id,lv])=>{
     const chip=document.createElement('span');
     chip.style.setProperty('--lv',String(Math.min(lv,8)));
     chip.className='cu-chip';chip.style.setProperty('--ic',upgradeIconColor(CARDS[id]));
@@ -489,13 +492,14 @@ function renderCards(){
   const box=$('cards');box.innerHTML='';
   const phase=run.phase;
   for(const id of (run.cardIdsBy?.[me]??[])){
-    const c=CARDS[id],b=document.createElement('button');
-    b.className='card';b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
+    const c=cardOf(run,me,id),b=document.createElement('button');
+    if(!c)continue;
+    b.className='card'+(c.char?' char-card':'');b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
     b.setAttribute('aria-label',c.t+'。'+c.d);
-    const lv=run.cardLevelsBy?.[me]?.[id]??0;
-    const ic=upgradeIconColor(c);
+    const lv=id===CHAR_PICK?charLvOf(run,me)-1:(run.cardLevelsBy?.[me]?.[id]??0);
+    const ic=c.char?'#ffd36b':upgradeIconColor(c);
     b.style.setProperty('--ic',ic);
-    b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body"><b>${c.t}</b><small>${c.d}</small><span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;
+    b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body">${c.char?'<span class="cu-tag">キャラ固有</span>':''}<b>${c.t}</b><small>${c.d}</small><span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;
     b.onclick=()=>pickOption(id);
     box.appendChild(b);
   }
@@ -515,7 +519,7 @@ function pickOption(id){
 }
 function chooseCard(id,owner){
   if(!run||!run.paused||!run.cardPending?.includes(owner)||hasPicked(run,owner)||challengeExpired())return;
-  if(id!==HEAL_PICK&&(!(run.cardIdsBy?.[owner]??[]).includes(id)||(CARDS[id].weapon&&!weaponAvailableFor(run,CARDS[id].weapon,owner))))return;
+  if(id!==HEAL_PICK&&(!(run.cardIdsBy?.[owner]??[]).includes(id)||(CARDS[id]?.weapon&&!weaponAvailableFor(run,CARDS[id].weapon,owner))))return;
   run.cardPicks[owner]=id;
   if(run.cardPending.every(slot=>hasPicked(run,slot)))applyPicks();
   else{renderCards();if(run.online)N.snapshot();}

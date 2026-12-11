@@ -33,8 +33,20 @@ function healOwnAllies(R,s){
 function cardHeal(R,s,n){
   for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead){a.maxHp+=n;a.hp=Math.min(a.maxHp,a.hp+n);}
 }
+// キャラ固有カード。レベルアップの選択肢に出て、取ると、そのキャラの固有能力が上がる。
+const CHAR_PICK=-2;
+function charOwnerOf(R,slot){return R?.allies?.find(a=>a.owner===slot)?.c??null;}
+function charCardOf(R,slot){
+  const c=charOwnerOf(R,slot);if(!c)return null;
+  const p=c.passive,lv=charLvOf(R,slot),pct=Math.round((p.mul-1)*100);
+  return {char:true,t:'固有：'+p.name,d:`${STAT_LABEL[p.stat]} +${pct}%（Lv.${lv} → ${lv+1}）`};
+}
+function applyChar(R,slot){R.charLv??={};R.charLv[slot]=charLvOf(R,slot)+1;}
+// 強化カードの表示データ。固有カード（CHAR_PICK）はキャラから作る。
+function cardOf(R,slot,id){return id===CHAR_PICK?charCardOf(R,slot):CARDS[id];}
 function drawUpgradeCards(R,slot=0,random=rnd){
   const pool=CARDS.map((c,i)=>[c,i]).filter(([c,i])=>!c.retired&&!c.heal&&(!c.available||c.available(R,slot))&&(!c.weapon||weaponAvailableFor(R,c.weapon,slot))&&(R.cardLevelsBy?.[slot]?.[i]??0)<UPGRADE_MAX_LEVEL);
+  if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL&&charOwnerOf(R,slot))pool.push([charCardOf(R,slot),CHAR_PICK]);
   const picks=[];
   // 武器の枠がまだ空いている間は、武器カードを優先して出す。
   const weaponsOpen=Object.keys(R.weaponLevels?.[slot]??{}).length<weaponCap(R);
