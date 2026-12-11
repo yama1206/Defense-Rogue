@@ -347,7 +347,7 @@ const EXTRA_WEAPONS={
   // ロケットランチャー：追尾しない。狙った場所へ撃ち、着弾点の周りに爆発ダメージ。撃つ間隔は長い
   MISSILE:{interval:3.2,dmg:14,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:420,skill:true,blast:true});}},
   // 基本武器を追加武器として持つ場合（味方全員が撃つ）
-  HG:{interval:1/WEAPONS.HG.rate,dmg:WEAPONS.HG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.HG.range,skill:true});}},
+  HG:{interval:1/WEAPONS.HG.rate,dmg:WEAPONS.HG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.HG.range,skill:true,pierce:true});}},
   SMG:{interval:1/WEAPONS.SMG.rate,dmg:WEAPONS.SMG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SMG.range,skill:true});}},
   AR:{interval:1/WEAPONS.AR.rate,dmg:WEAPONS.AR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.AR.range,skill:true});}},
   SR:{interval:1/WEAPONS.SR.rate,dmg:WEAPONS.SR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SR.range,skill:true,pierce:true});}},
@@ -528,7 +528,7 @@ function update(dt){
     if(!target&&!aim){a.fireCd=.05;continue;}
     const p=target||aim;
     a.fireCd=1/(w.rate*1.5*stOf(R,a.owner).rateMul*trait(a,'rate')*(a.boost>0?a.boostMul:1));
-    bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR',blast:a.c.wpn==='MAGIC'});
+    bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR'||a.c.wpn==='HG',blast:a.c.wpn==='MAGIC'});
     if(target)pending.set(target,(pending.get(target)||0)+enemyDamageAmount(target,damage,a.c.element));
     if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
   }

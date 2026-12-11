@@ -1,6 +1,6 @@
 // ---- 武器種（AIの行動パターンもここで決まる）----
 const WEAPONS={
-  HG:{name:'ハンドガン',short:'HG',dmg:10,rate:1.36,range:200,speed:255,color:'#7cc7ff',
+  HG:{name:'リボルバー',short:'HG',dmg:22,rate:0.95,range:130,speed:255,color:'#7cc7ff',pierce:true,
       ai:'堅実：一発で倒せる敵を優先し、近くの敵へ寄る'},
   SMG:{name:'サブマシンガン',short:'SMG',dmg:4,rate:3.3,range:170,speed:210,color:'#9be36b',
       ai:'突撃：最も下まで迫る未足止めの敵へ急行し、突破を防ぐ'},
