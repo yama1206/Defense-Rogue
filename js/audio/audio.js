@@ -276,7 +276,7 @@ function makeRun(groups,online=false,stage=null){
   const lineup=groups.flatMap(({slot,team,levels,trained,promo})=>team.map(name=>({name,slot,skin:skinOf(charOf(name)),level:validLimit(levels?.[name]),studentLevel:studentLevelOf(trained?.[name]),promoted:slot!==CPU_OWNER&&promo===name&&!!validPromotion(name)})));
   const n=lineup.length;
   const allies=lineup.map(({name,slot,skin,level,studentLevel,promoted},i)=>{
-    const c=charOf(name),maxHp=limitHP(c,level,promoted,studentLevel),loadedMag=magCapacity(c,1);
+    const c=charOf(name),maxHp=limitHP(c,level,promoted,studentLevel)*equipMul(c.name,'hp',slot),loadedMag=magCapacity(c,1);
     return{c,skin,level,studentLevel,promoted,rar:unitRarity(c,promoted,level),idx:i,owner:slot,x:W/2+(i-(n-1)/2)*spacingFor(n),y:TY(),hp:maxHp,maxHp,skillCd:SKILL_COOLDOWN,guard:0,guardMul:1,boost:0,boostMul:1,gunAngle:-1.3,flash:0,vertical:0,
       fireCd:Math.min(i,5)*0.15,dead:false,ammo:loadedMag,loadedMag,reloadCd:0,reloadTotal:0};
   });

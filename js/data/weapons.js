@@ -41,14 +41,12 @@ function elementMultiplier(attack,defence){
 }
 function elementLabel(c){return ELEMENTS[c.element]?.label||'無';}
 function shotColor(element,fallback){return validElement(element)?ELEMENTS[element].shot:fallback;}
-const ENEMY_ART={"normal":"assets/images/enemy-art/normal.webp","fast":"assets/images/enemy-art/fast.webp","tank":"assets/images/enemy-art/tank.webp"};
-ENEMY_ART.rockTortoise="assets/images/enemy-art-rocktortoise/enemy-art-rocktortoise.webp";
-ENEMY_ART.streamLizard="assets/images/enemy-art-streamlizard/enemy-art-streamlizard.webp";
-ENEMY_ART.shellGuard="assets/images/enemy-art-shellguard/enemy-art-shellguard.webp";
-ENEMY_ART.gliderMoth="assets/images/enemy-art-glidermoth/enemy-art-glidermoth.webp";
-ENEMY_ART.canalCatfish="assets/images/enemy-art-canalcatfish/enemy-art-canalcatfish.webp";
-ENEMY_ART.stormOwl="assets/images/enemy-art-stormowl/enemy-art-stormowl.webp";
-const EVENT_ENEMY_ART=Object.fromEntries(['ember-shell','paper-kite','ember-lantern','bell-shell','folded-wyvern','ember-beacon'].map(key=>[key,'assets/event/'+key+'.webp']));
+// 敵の絵：50種のモンスター（assets/monsters）から割り当てる。
+const ENEMY_ART={normal:monsterArtOf(7),fast:monsterArtOf(4),tank:monsterArtOf(2),
+  rockTortoise:monsterArtOf(13),streamLizard:monsterArtOf(20),shellGuard:monsterArtOf(25),
+  gliderMoth:monsterArtOf(24),canalCatfish:monsterArtOf(31),stormOwl:monsterArtOf(41)};
+const EVENT_ENEMY_ART={'ember-shell':monsterArtOf(9),'paper-kite':monsterArtOf(23),'ember-lantern':monsterArtOf(47),
+  'bell-shell':monsterArtOf(26),'folded-wyvern':monsterArtOf(16),'ember-beacon':monsterArtOf(40)};
 const enemyArtCache=new Map();
 function enemySprite(type){
   const src=EVENT_ENEMY_ART[type]??ENEMY_ART[type];

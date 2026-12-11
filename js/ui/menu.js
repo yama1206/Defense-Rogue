@@ -17,7 +17,7 @@ function renderMenu(){
     note.dataset.ended=String(ended);
     note.textContent=ended?'ガチャお試し期間は終了しました。':'ガチャお試し中：結果は通常セーブに保存されません。12/12 23:59まで（日本時間）。';
   }
-  $('homeParty').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}`;
+  $('homeParty').textContent='前回の出撃';
   $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
   const figures=$('campusParty'),key=JSON.stringify(party);
   if(figures.dataset.members!==key){
@@ -42,32 +42,11 @@ function renderMenu(){
     $('rosterMigration').hidden=false;
     $('rosterMigration').textContent='旧ガチャ版は統合しました。凸・ピースは引き継ぎ、旧SSRは同じ武器種の新SSRに移行しています。';
   }
-  const list=$('ownList');list.innerHTML='';
-  for(const n of owned){
-    const c=charOf(n);
-    const b=document.createElement('button');
-    b.className='chip charChip'+(party.includes(n)?' sel':'');
-    b.setAttribute('aria-pressed',String(party.includes(n)));
-    const label=document.createElement('span'),tag=document.createElement('small');
-    label.className='char-name';label.textContent=displayName(c);
-    const effectiveRarity=unitRarity(c,n===promotedStarter,limitLevels[n]);
-    b.dataset.rarity=effectiveRarity;
-    tag.className='rar-'+effectiveRarity;
-    tag.textContent=[edition(c),effectiveRarity,weaponOf(c).short,limitLevels[n]?limitLevels[n]+'凸':''].filter(Boolean).join('・');
-    const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性';
-    const lv=document.createElement('small');lv.textContent='Lv.'+studentLevelOf(studentLevels[n]);lv.className='roster-level';
-    b.append(skinThumb(c.skin),label,tag,element,lv);
-    b.onclick=()=>toggleParty(n);
-    list.appendChild(b);
-  }
-  const lines=party.map(n=>{const c=charOf(n),w=weaponOf(c),rank=limitLevels[n]||0,promoted=n===promotedStarter,lv=studentLevelOf(studentLevels[n]);return `${fullDisplayName(c)} Lv.${lv}〔${unitRarity(c,promoted,rank)}／${elementLabel(c)}属性／${w.name}／${rank}凸〕
-  最大HP ${limitHP(c,rank,promoted,lv)}／基本攻撃 ${shownAttack(c,rank,promoted,lv)}
-  技：${c.active.name}（${c.active.desc}）／固有カード：${passiveText(c)}`;});
-  $('charInfo').textContent=`出撃メンバー ${party.length}/${MAX_PARTY}\n`+lines.join('\n');
   $('pullBtn').disabled=!!recruit||previewEnded()||!pullPayment(false,1);
   $('pullTenBtn').disabled=!!recruit||previewEnded()||!pullPayment(false,10);
   $('gachaPity').textContent=gachaPityText(null);
   renderLimited();
+  renderGear();
   renderLimits();
   if($('facilityOv').classList.contains('show'))renderStudentTraining();
 }
@@ -150,14 +129,28 @@ function renderStudentTraining(){
     cell.append(portrait,name,info,progress);return cell;
   }));
 }
-function toggleParty(n){
-  if(party.includes(n)){
-    if(party.length>1)party=party.filter(x=>x!==n);
-  }else if(party.length<MAX_PARTY){
-    party.push(n);
+// 出撃キャラは、ステージを選んだあとに1人だけ選ぶ（編成画面はなし）
+function askSortieMember(next){
+  if(run)return;
+  const list=$('pickList');list.replaceChildren();
+  for(const n of owned){
+    const c=charOf(n),b=document.createElement('button');
+    b.className='chip charChip'+(party[0]===n?' sel':'');
+    const label=document.createElement('span');label.className='char-name';label.textContent=displayName(c);
+    const lv=document.createElement('small');lv.className='roster-level';lv.textContent='Lv.'+studentLevelOf(studentLevels[n]);
+    const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性';
+    b.append(skinThumb(c.skin),label,lv,element);
+    b.onclick=()=>{
+      party=[n];save();
+      $('pickOv').classList.remove('show');
+      next();
+    };
+    list.appendChild(b);
   }
-  save();renderMenu();
+  $('pickOv').classList.add('show');
+  $('pickList').querySelector('button')?.focus?.({preventScroll:true});
 }
+$('pickCancel').onclick=()=>$('pickOv').classList.remove('show');
 let catalogCharacter=null,catalogScroll=0,catalogReturn=null;
 function catalogRarity(c){return unitRarity(c,c.name===promotedStarter);}
 function renderCatalog(){

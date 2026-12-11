@@ -196,7 +196,7 @@ $('mailListBack').onclick=()=>{
   ($('mailList').children[index]??$('mailTitle')).focus?.();
 };
 $('challengeBtn').onclick=showChallenge;
-$('challengeStart').onclick=startChallenge;
+$('challengeStart').onclick=()=>askSortieMember(startChallenge);
 $('challengeHost').onclick=()=>{
   if(run||N.mode||teacherProgress().level<CHALLENGE_LEVEL)return;
   N.challenge=true;N.mission=null;N.show();N.createRoom();
@@ -215,11 +215,11 @@ $('eventBack').onclick=()=>{
 };
 $('eventSortie').onclick=()=>{
   const stage=EVENT_STAGES[eventSelected];
-  if(!run&&!N.mode&&staminaStatus().amount>=EVENT_GROWTH.cost)openStory(stage,'intro',()=>startEvent(stage),$('eventSortie'));
+  if(!run&&!N.mode&&staminaStatus().amount>=EVENT_GROWTH.cost)openStory(stage,'intro',()=>askSortieMember(()=>startEvent(stage)),$('eventSortie'));
 };
 $('eventHost').onclick=()=>{
   if(run||N.mode||$('eventHost').disabled)return;
-  N.origin='event';N.challenge=false;N.mission=EVENT_STAGES[eventSelected].id;N.show();N.createRoom();
+  askSortieMember(()=>{N.origin='event';N.challenge=false;N.mission=EVENT_STAGES[eventSelected].id;N.show();N.createRoom();});
 };
 $('eventJoin').onclick=()=>{if(run||N.mode)return;N.origin='event';N.challenge=false;N.mission=null;N.show();};
 $('eventReplayIntro').onclick=()=>openStory(EVENT_STAGES[eventSelected],'intro',null,$('eventReplayIntro'));
@@ -248,12 +248,12 @@ $('questClose').onclick=closeQuest;
 $('missionSolo').onclick=()=>{
   const stage=campaignStage(selectedMission);
   if(!run&&!N.mode&&stage&&campaignIndex(stage.id)<=campaignSave.cleared)
-    openStory(stage,'intro',()=>{if(selectedMission===stage.id)startMission();},$('missionSolo'));
+    openStory(stage,'intro',()=>{if(selectedMission===stage.id)askSortieMember(startMission);},$('missionSolo'));
 };
 $('missionHost').onclick=()=>{
   const s=campaignStage(selectedMission);
   if(!s||campaignIndex(s.id)>campaignSave.cleared||N.mode||staminaStatus().amount<sortieCost(s))return;
-  N.origin='campaign';N.challenge=false;N.mission=s.id;N.show();N.createRoom();
+  askSortieMember(()=>{N.origin='campaign';N.challenge=false;N.mission=s.id;N.show();N.createRoom();});
 };
 $('missionJoin').onclick=()=>{N.origin='campaign';N.challenge=false;N.mission=null;N.show();};
 $('netMissionSelect').onchange=()=>{
@@ -293,8 +293,8 @@ $('retryBtn').onclick=()=>{
 };
 $('facilityBtn').onclick=showFacility;
 $('facilityBack').onclick=()=>{$('facilityOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();$('facilityBtn').focus?.();};
-$('facilitySolo').onclick=startFacility;
-$('facilityHost').onclick=()=>{if(run||N.mode||staminaStatus().amount<DRILL_GROWTH.cost)return;N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();N.createRoom();};
+$('facilitySolo').onclick=()=>askSortieMember(startFacility);
+$('facilityHost').onclick=()=>{if(run||N.mode||staminaStatus().amount<DRILL_GROWTH.cost)return;askSortieMember(()=>{N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();N.createRoom();});};
 $('facilityJoin').onclick=()=>{if(run||N.mode)return;N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();};
 $('hostBtn').onclick=()=>N.createRoom();
 $('joinBtn').onclick=()=>N.join($('joinIn').value.trim());

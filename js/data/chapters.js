@@ -37,9 +37,9 @@ const CAMPAIGN_CHAPTERS=[
 const CHAPTER_COVERS={"chapter-2":"assets/images/chapter-covers/chapter-2.webp","chapter-3":"assets/images/chapter-covers/chapter-3.webp"};
 const DEFAULT_ENEMY_ELEMENT_RATE=.10;
 const CAMPAIGN_BOSSES={
-  rockTortoise:{name:'岩ガメの親玉',art:'rockTortoise',hp:250,radius:29,speed:65,damage:6,interval:2.8},
-  canalCatfish:{name:'水門の大ナマズ',art:'canalCatfish',hp:280,radius:30,speed:60,damage:5,interval:3,element:'water',pattern:'lanes',warning:'水しぶきの予兆'},
-  stormOwl:{name:'嵐羽の大フクロウ',art:'stormOwl',hp:310,radius:30,speed:72,damage:5,interval:2.6,element:'wood',pattern:'feathers',warning:'羽根弾の予兆'}
+  rockTortoise:{name:'城甲亀',art:'rockTortoise',hp:250,radius:29,speed:65,damage:6,interval:2.8},
+  canalCatfish:{name:'天泳鱏',art:'canalCatfish',hp:280,radius:30,speed:60,damage:5,interval:3,element:'water',pattern:'lanes',warning:'水しぶきの予兆'},
+  stormOwl:{name:'骨翼鳥',art:'stormOwl',hp:310,radius:30,speed:72,damage:5,interval:2.6,element:'wood',pattern:'feathers',warning:'羽根弾の予兆'}
 };
 const CHAPTER_CLEAR_COINS=1000,CHAPTER_CLEAR_XP=1000,CHAPTER_CLEAR_TICKETS=10,EVENT_CHAPTER_CLEAR_LIMITED_TICKETS=5;
 const numJP=n=>n.toLocaleString('ja-JP');
@@ -49,15 +49,15 @@ const EVENT_NAME='灯りの帰り道';
 const EVENT_GROWTH={cost:2,win:12,loss:4};
 const EVENT_GUIDE='橘つばさ';
 const EVENT_CHAPTERS=[
-  {name:'第1章',title:'先頭の灯り',level:10,scene:'approach',enemy:'ember-shell',enemyName:'薄殻蟲',field:null,
+  {name:'第1章',title:'先頭の灯り',level:10,scene:'approach',enemy:'ember-shell',enemyName:'砂甲穿山獣',field:null,
    hp:1.55,pace:1.32,fast:.21,tank:.15,bonus:250,
-   boss:{name:'鐘殻の甲虫',art:'bell-shell',hp:410,radius:31,speed:59,damage:17,interval:3.2,element:null,pattern:'charge',warning:'直線衝撃の予兆'}},
-  {name:'第2章',title:'灯りを預ける',level:20,scene:'lookout',enemy:'paper-kite',enemyName:'影折り凧',field:'wind',
+   boss:{name:'獄尾蠍',art:'bell-shell',hp:410,radius:31,speed:59,damage:17,interval:3.2,element:null,pattern:'charge',warning:'直線衝撃の予兆'}},
+  {name:'第2章',title:'灯りを預ける',level:20,scene:'lookout',enemy:'paper-kite',enemyName:'雷針蜂',field:'wind',
    hp:1.97,pace:1.23,fast:.36,tank:.14,bonus:350,
-   boss:{name:'折影の翼竜',art:'folded-wyvern',hp:650,radius:34,speed:74,damage:22,interval:2.9,element:'wood',pattern:'paper',warning:'折り羽の予兆'}},
-  {name:'第3章',title:'最後のひとりまで',level:30,scene:'approach',enemy:'ember-lantern',enemyName:'熾火提灯',field:'wind',
+   boss:{name:'焔襟竜',art:'folded-wyvern',hp:650,radius:34,speed:74,damage:22,interval:2.9,element:'wood',pattern:'paper',warning:'折り羽の予兆'}},
+  {name:'第3章',title:'最後のひとりまで',level:30,scene:'approach',enemy:'ember-lantern',enemyName:'焔魂',field:'wind',
    hp:2.44,pace:1.13,fast:.27,tank:.24,bonus:500,
-   boss:{name:'熾火の灯塔',art:'ember-beacon',hp:900,radius:36,speed:58,damage:23,interval:2.5,element:'fire',pattern:'crossfire',warning:'十字火の予兆'}}
+   boss:{name:'一眼巨人',art:'ember-beacon',hp:900,radius:36,speed:58,damage:23,interval:2.5,element:'fire',pattern:'crossfire',warning:'十字火の予兆'}}
 ];
 const EVENT_LEADS=[
   // Each row is one sortie: title, location, two waves, premise and dialogue.
@@ -77,7 +77,7 @@ const EVENT_LEADS=[
     '向こうの班、こちらに気づいていません。声が風に流されます。',
     'ランタンを二度上げます。返事も二度。点滅が一度なら、まだ動かないで。',
     '返ってきましたね。声が届かないなら、届くものを決めておく。それだけです。'],
-  ['鐘の下で','鐘楼前広場',[10,13],'重い殻の鐘殻の甲虫を止め、退避の列を通す。',
+  ['鐘の下で','鐘楼前広場',[10,13],'重い殻の獄尾蠍を止め、退避の列を通す。',
     '鐘が勝手に鳴ってると思ったら……あの魔物の背中です！',
     '頭を下げたら正面が危ない。脇へ逃げる通路は、先に開けておきましょう。',
     '全員通過。……やっと息ができた。先生、平気な顔をするのにも、けっこう体力がいるんですね。'],
@@ -97,7 +97,7 @@ const EVENT_LEADS=[
     '橘さん、後ろの見張りは私に。声が届く距離を保ちます。',
     'お願い。私が振り返りすぎたら、前を見てって声をかけて。……たぶんすぐ言うことになるけど。',
     '「前です」って、三回言われましたね。三回目は私も笑っちゃいました。'],
-  ['折り翼の影','見張り台の屋上',[12,15],'折影の翼竜が放つ広い羽根弾をかわし、見張り台を死守する。',
+  ['折り翼の影','見張り台の屋上',[12,15],'焔襟竜が放つ広い羽根弾をかわし、見張り台を死守する。',
     '翼を開いたら広い範囲に来ます。私が予兆を知らせますね。',
     '「左」と言われたら全員で左。私も従います。今夜の見張り役は、しずくだから。',
     'よく見えてました。私は前を守っただけ。……それでちゃんと足りたの、うれしいな。'],
@@ -117,7 +117,7 @@ const EVENT_LEADS=[
     '橘さん、今日は私が先頭を歩いてもいいですか。',
     'もちろん。じゃあ、私は最後尾。前の子が見えなくならないよう、時々ゆっくりになってね。',
     '後ろからだと、みんなの顔がよく見えますね。……あの子、帰り道でもう明日の話をしてます。'],
-  ['灯りの帰り道','夕暮れ回廊・大階段',[13,17],'熾火の灯塔を退け、最後の班を学園へ迎え入れる。',
+  ['灯りの帰り道','夕暮れ回廊・大階段',[13,17],'一眼巨人を退け、最後の班を学園へ迎え入れる。',
     '胸の炉が光りました。次は広い攻撃が来ます。みんな、私の声を待って！',
     '私が退路を押さえます。しずく、進む道を選んで。帰るまで、私はここにいるから。',
     '全員おかえり。……先生、これ、私にも言ってもらっていいですか？ 今日は私も、みんなに帰してもらったので。']
@@ -975,6 +975,8 @@ try{
       if(!gameStorage.getItem(key))gameStorage.setItem(key,rawSave);
     }catch{}
     studentLevels=loadStudentLevels(s.studentLevels,owned);
+    gearBag=readGears(s.gears);gearEquips=readGearEquips(s.equips,owned,gearBag);
+    gearSeq=gearBag.reduce((max,g)=>Math.max(max,g.id),0)+1;
     teacherName=sanitizeTeacherName(s.teacherName);
     for(const id of owned){
       const level=studentLevelOf(studentLevels[id]);
@@ -1011,7 +1013,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

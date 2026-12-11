@@ -6,8 +6,6 @@ const CARDS=[
   {rar:'R',t:'連射速度 +10%',d:'自分の味方の攻撃間隔が短くなる',f:(R,s)=>{stOf(R,s).rateMul+=.10;}},
   {rar:'R',t:'射程 +28',d:'自分の味方の射程が広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=28;}},
   {rar:'R',t:'全体ヒール +10',d:'生存中の味方を回復し、最大HPも増える',heal:true,f:(R,s)=>cardHeal(R,s,10)},
-  {rar:'SSR',t:'貫通弾',d:'弾が敵を貫き、近接攻撃は範囲が広がる',available:(R,s)=>!stOf(R,s).pierce,f:(R,s)=>{stOf(R,s).pierce=true;}},
-  {rar:'SSR',t:'爆発弾',d:'弾が着弾すると周囲にもダメージ。重ねると爆風が広がる',available:(R,s)=>stOf(R,s).splash<3,f:(R,s)=>{stOf(R,s).splash++;}},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
   {rar:'R',t:'マガジン +20%',d:'次のリロード以降、弾数が増える',f:(R,s)=>{stOf(R,s).magMul+=.20;}},
   {rar:'R',t:'リロード時間 −12%',d:'自分の味方のリロードが早くなる（短縮は最大65%）',available:(R,s)=>stOf(R,s).reloadMul>.35001,f:(R,s)=>cardReload(R,s,.12)},

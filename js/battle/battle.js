@@ -2,13 +2,16 @@
 // ---- アクション戦闘：ホスト（ソロでは端末自身）が計算 ----
 function charLvOf(R,s){return R?.charLv?.[s]??1;}
 function charMul(c,lv){return 1+(c.passive.mul-1)*lv;}
-function trait(a,key){return a.c.passive.stat===key?charMul(a.c,charLvOf(run,a.owner)):1;}
+function trait(a,key){
+  const passive=a.c.passive.stat===key?charMul(a.c,charLvOf(run,a.owner)):1;
+  return passive*equipMul(a.c.name,key==='dmg'?'atk':key,a.owner);
+}
 function makeCover(){
   return [0.2,0.5,0.8].map(f=>({x:Math.round(W*f),y:zoneTop(),w:Math.min(72,W*.20),h:14,hp:42,max:42}));
 }
 function unitRange(a,R){
   const S=stOf(R,a.owner);
-  if(a.c.wpn==='BLADE')return weaponOf(a.c).range+S.rangeAdd*.45+Math.min(30,(S.splash||0)*8);
+  if(a.c.wpn==='BLADE')return weaponOf(a.c).range+S.rangeAdd*.45;
   return (weaponOf(a.c).range+S.rangeAdd)*trait(a,'range');
 }
 function bladeSwing(R,a,angle,radius,damage,arc,markSeconds=0){
@@ -33,7 +36,7 @@ function updateBlade(a,R,aim,dt){
   const target=aim||nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=range),a.x,a.y);
   if(!target)return;
   const angle=Math.hypot(target.x-a.x,target.y-a.y)>1?Math.atan2(target.y-a.y,target.x-a.x):(a.gunAngle??-Math.PI/2);
-  bladeSwing(R,a,angle,range,baseAttack(a.c,a.level,a.promoted,a.studentLevel)*stOf(R,a.owner).dmgMul,stOf(R,a.owner).pierce?1.46:1.03);
+  bladeSwing(R,a,angle,range,baseAttack(a.c,a.level,a.promoted,a.studentLevel)*stOf(R,a.owner).dmgMul,1.03);
   a.fireCd=1/(weaponOf(a.c).rate*1.5*stOf(R,a.owner).rateMul*(a.boost>0?a.boostMul:1));
   if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
 }
@@ -228,13 +231,7 @@ function advancePlayerBullets(R,dt){
       if(e.hp<=0)continue;b.hit.add(e);
       const mult=elementMultiplier(b.element,e.element),used=damageEnemy(e,b.dmg,b.element);
       if(used){pop(e.x,e.y-e.r,String(Math.ceil(used))+hitMultiplierText(mult),mult>1?'#ffe19b':mult<1?'#a4c4e2':'#fff');soundEvent(R,'hit',b.owner?.owner??-1);}
-      const S=stOf(R,b.owner?.owner??0);
-      if(S.splash>0){
-        addBlastImpact(R,b.x+dx*impact,b.y+dy*impact,Math.min(3,S.splash),b.element);
-        const area=40+S.splash*14;
-        for(const o of R.enemies)if(o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<area)damageEnemy(o,b.dmg*.5,b.element);
-      }
-      if(!b.pierce&&!S.pierce)return false;
+      if(!b.pierce)return false;
     }
     b.x+=dx;b.y+=dy;
     return b.life>0&&b.y>-40&&b.y<H+30&&b.x>-40&&b.x<W+40;
@@ -335,7 +332,7 @@ const EXTRA_WEAPONS={
   HG:{interval:1/WEAPONS.HG.rate,dmg:WEAPONS.HG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.HG.range,skill:true});}},
   SMG:{interval:1/WEAPONS.SMG.rate,dmg:WEAPONS.SMG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SMG.range,skill:true});}},
   AR:{interval:1/WEAPONS.AR.rate,dmg:WEAPONS.AR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.AR.range,skill:true});}},
-  SR:{interval:1/WEAPONS.SR.rate,dmg:WEAPONS.SR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SR.range,skill:true});}},
+  SR:{interval:1/WEAPONS.SR.rate,dmg:WEAPONS.SR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SR.range,skill:true,pierce:true});}},
   BLADE:{interval:0.9,dmg:WEAPONS.BLADE.dmg,fire:(R,a,t,d)=>{bladeSwing(R,a,Math.atan2(t.y-a.y,t.x-a.x),110,d*1.5,Math.PI*.9);}}
 };
 function weaponCap(R){
@@ -480,7 +477,7 @@ function update(dt){
     a.fireCd=1/(w.rate*1.5*stOf(R,a.owner).rateMul*trait(a,'rate')*(a.boost>0?a.boostMul:1));
     a.ammo--;
     if(a.ammo===0)startReload(a);
-    bulletAt(R,a,p.x,p.y,{target,damage,range});
+    bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR'});
     if(target)pending.set(target,(pending.get(target)||0)+enemyDamageAmount(target,damage,a.c.element));
     if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
   }

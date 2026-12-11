@@ -28,7 +28,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.18</span>
+  <span class="title-version">v0.7.23</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -79,7 +79,7 @@
       </button>
       <button class="btn campus-stop campus-training" type="button" id="trainingBtn">
         <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h6c1.1 0 2 .9 2 2v13c0-1.2-1-2-2-2H4ZM20 5.5h-6c-1.1 0-2 .9-2 2v13c0-1.2 1-2 2-2h6ZM7 9h2m-2 3h2m6-3h2m-2 3h2"/></svg></span>
-        <span class="campus-stop-copy"><span class="campus-stop-place">教室</span><strong>編成・限界突破</strong><small>出撃準備と限界突破</small></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">教室</span><strong>限界突破</strong><small>キャラを強化する</small></span>
       </button>
       <button class="btn campus-stop campus-gacha" type="button" id="gachaBtn">
         <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h9"/><rect x="7" y="3" width="12" height="15" rx="2"/><path d="M13 6.5c.3 2 1.6 3.3 3.5 3.5-1.9.2-3.2 1.5-3.5 3.5-.3-2-1.6-3.3-3.5-3.5 1.9-.2 3.2-1.5 3.5-3.5Z"/></svg></span>
@@ -188,24 +188,37 @@
   </div>
 </section>
 
+<section id="pickOv" class="ov quest-ov" aria-labelledby="pickTitle">
+  <div class="quest-box">
+    <h3 id="pickTitle">出撃するキャラを選ぶ</h3>
+    <p class="note">このステージには1人だけ出撃します。</p>
+    <div id="pickList" class="pick-list"></div>
+    <button class="chip" id="pickCancel" type="button">戻る</button>
+  </div>
+</section>
 <section id="trainingOv" class="ov app-screen" aria-labelledby="trainingTitle">
   <div class="screen-inner">
     <header class="screen-header">
       <button class="chip" id="trainingBack" type="button">戻る</button>
-      <h2 id="trainingTitle" tabindex="-1">編成・限界突破</h2>
+      <h2 id="trainingTitle" tabindex="-1">限界突破</h2>
     </header>
     <div class="screen-card">
-      <h3>所持キャラ</h3>
-      <p class="note">タップで出撃メンバーを選びます。最大4体。</p>
       <p class="element-guide"><b class="element-fire">火</b>は<b class="element-wood">木</b>に、木は<b class="element-water">水</b>に、水は火に強い。有利×1.25・不利×0.8・同属性×1。</p>
-      <div id="ownList" class="list"></div>
-      <div id="charInfo" class="info"></div>
     </div>
     <section class="screen-card promo-card" aria-labelledby="promoTitle">
       <h3 id="promoTitle">特別推薦状</h3>
       <p id="promoStatus" role="status"></p>
       <p class="note">1セーブにつき1枚。初期キャラ1人をSSRに昇格できます。SSRは0凸から。キャラLv・専用ピース・スキルは引き継ぎます。</p>
       <button type="button" class="chip" id="promoOpen">使うキャラを選ぶ</button>
+    </section>
+    <section class="screen-card gear-card" aria-labelledby="gearTitle">
+      <h3 id="gearTitle">装備</h3>
+      <p class="note">校章・髪飾り・腕時計・懐中時計・指輪の5部位。メインとサブの効果があり、キャラごとに付け替えできます。強化はコインを使います（最大+4）。</p>
+      <label class="note">キャラ <select id="gearChar"></select></label>
+      <div id="gearSlots" class="list"></div>
+      <h4>所持装備</h4>
+      <div id="gearBag" class="list"></div>
+      <div id="gearResult" class="note" aria-live="polite"></div>
     </section>
     <details id="limitMenu">
       <summary id="limitSummary">限界突破（凸）</summary>
@@ -585,9 +598,11 @@
 
 <script src="js/boot.js"></script>
 <script src="js/core/random.js"></script>
+<script src="js/data/monsters.js"></script>
 <script src="js/data/weapons.js"></script>
 <script src="js/data/phase-cards.js"></script>
 <script src="js/core/save.js"></script>
+<script src="js/core/equipment.js"></script>
 <script src="js/data/chapters.js"></script>
 <script src="js/ui/menu.js"></script>
 <script src="js/core/run.js"></script>

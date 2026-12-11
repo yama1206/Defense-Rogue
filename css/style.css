@@ -817,3 +817,11 @@ canvas{touch-action:none}
 #storyFrame[data-event="true"] #storyBackdrop{background:linear-gradient(0deg,#151225b9,transparent 73%),var(--event-backdrop) center 44%/cover}
 #storyFrame[data-event="true"] #storyBackdrop::after{display:none}
 @media(min-width:570px){.event-operations{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}}
+
+/* 出撃キャラ選択 */
+.pick-list{display:grid;gap:6px;max-height:50vh;overflow-y:auto}
+.pick-list .chip{width:100%;text-align:left}
+
+/* 装備 */
+.gear-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.gear-row>span{flex:1 1 100%}
