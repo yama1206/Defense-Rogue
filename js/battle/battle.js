@@ -489,8 +489,8 @@ WEAPON_EVOLUTIONS.forEach(e=>{
   const base=EXTRA_WEAPONS[e.weapon];
   if(base)EXTRA_WEAPONS[e.weapon+'+']={...base,name:e.name,dmg:Math.round(base.dmg*EVOLVED_DMG_MUL),interval:base.interval/EVOLVED_RATE_MUL};
 });
-// 二連スナイパー（進化版のスナイパー）：一度に2発撃つ。貫通は通常のスナイパーのまま（進化版は貫通しない）
-EXTRA_WEAPONS['SR+'].fire=(R,a,t,d)=>{for(const dx of [-8,8])bulletAt(R,a,t.x+dx,t.y,{damage:d,range:WEAPONS.SR.range,skill:true});};
+// 二連スナイパー（進化版のスナイパー）：一度に2発撃つ。2発とも貫通する
+EXTRA_WEAPONS['SR+'].fire=(R,a,t,d)=>{for(const dx of [-8,8])bulletAt(R,a,t.x+dx,t.y,{damage:d,range:WEAPONS.SR.range,skill:true,pierce:true});};
 // 進化の選択肢のid（-10, -11, …）。強化カードや固有カードの番号とぶつからない負の数。
 const isEvolvePick=id=>Number.isInteger(id)&&id<=EVOLVE_PICK_BASE&&EVOLVE_PICK_BASE-id<WEAPON_EVOLUTIONS.length;
 // 相性のよい強化と武器が両方Lv最大で、まだ進化していなければ進化できる。
