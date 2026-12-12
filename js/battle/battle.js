@@ -205,7 +205,7 @@ function advanceEnemyBullets(R,dt){
     return b.life>0&&b.y<=H+12&&b.x>=-12&&b.x<=W+12;
   });
 }
-const BLAST_FX_TIME=.24,BLAST_FX_LIMIT=24;
+const BLAST_FX_TIME=.36,BLAST_FX_LIMIT=24;
 function addBlastImpact(R,x,y,tier,element){
   const effects=R.blastImpacts??=[];
   if(effects.length>=BLAST_FX_LIMIT)effects.shift();

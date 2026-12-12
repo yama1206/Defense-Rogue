@@ -203,24 +203,39 @@ function drawBlastImpacts(effects){
   const reduce=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   ctx.save();
   for(const e of effects){
-    const t=clamp(1-e.life/BLAST_FX_TIME,0,1),alpha=1-t;
-    const radius=(reduce ? .65 : .25+t*.75)*(18+e.tier*4);
-    ctx.globalAlpha=alpha*.18;ctx.fillStyle=shotColor(e.element,'#ffab58');
-    ctx.beginPath();ctx.arc(e.x,e.y,radius*.88,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=alpha*.83;ctx.strokeStyle=shotColor(e.element,'#ffd088');ctx.lineWidth=1.7;
-    ctx.beginPath();ctx.arc(e.x,e.y,radius,0,Math.PI*2);ctx.stroke();
+    const t=clamp(1-e.life/BLAST_FX_TIME,0,1),alpha=1-t,ease=1-(1-t)*(1-t);
+    const color=shotColor(e.element,'#ffab58'),edge=shotColor(e.element,'#ffd088');
+    // 実際の爆発範囲（ダメージの届く円）に合わせて、大きく広げる
+    const big=ROCKET_BLAST_RADIUS*(reduce?.6:.35+.75*ease);
+    // 1. 中心の閃光（最初の一瞬だけ強く光る）
+    if(!reduce&&t<.28){
+      ctx.globalAlpha=(1-t/.28)*.9;ctx.fillStyle='#fff6d8';
+      ctx.beginPath();ctx.arc(e.x,e.y,14+big*.18,0,Math.PI*2);ctx.fill();
+    }
+    // 2. 広がる火球
+    ctx.globalAlpha=alpha*.34;ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(e.x,e.y,big*.85,0,Math.PI*2);ctx.fill();
+    // 3. 衝撃波（太いリングと、その内側の細いリング）
+    ctx.globalAlpha=alpha*.95;ctx.strokeStyle=edge;ctx.lineWidth=3.2*(1-t)+1;
+    ctx.beginPath();ctx.arc(e.x,e.y,big,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=alpha*.55;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.arc(e.x,e.y,big*.66,0,Math.PI*2);ctx.stroke();
     if(!reduce){
-      ctx.globalAlpha=alpha*.60;ctx.strokeStyle='#ffe5ac';ctx.lineCap='round';ctx.lineWidth=1.8;
-      ctx.beginPath();
-      for(let i=0;i<4;i++){
-        const angle=i*Math.PI/2+.32,dx=Math.cos(angle),dy=Math.sin(angle);
-        ctx.moveTo(e.x+dx*radius*.58,e.y+dy*radius*.58);
-        ctx.lineTo(e.x+dx*radius*1.16,e.y+dy*radius*1.16);
+      // 4. 火花：中心から四方へ飛び散る（位置で向きを決めるので、毎フレーム同じ形）
+      const sparks=12,seed=(e.x*.37+e.y*.11)%1.2;
+      ctx.lineCap='round';ctx.strokeStyle='#ffe5ac';
+      for(let i=0;i<sparks;i++){
+        const a=seed+i*Math.PI*2/sparks,len=big*(.45+.5*((i*7)%5)/4),near=len*(.25+ease*.5);
+        ctx.globalAlpha=alpha*(.7+.3*((i*3)%2));ctx.lineWidth=2.2*(1-t)+.6;
+        ctx.beginPath();
+        ctx.moveTo(e.x+Math.cos(a)*near,e.y+Math.sin(a)*near);
+        ctx.lineTo(e.x+Math.cos(a)*(near+len*.5),e.y+Math.sin(a)*(near+len*.5));
+        ctx.stroke();
       }
-      ctx.stroke();
-      if(t<.38){
-        ctx.globalAlpha=.5*(1-t/.38);ctx.fillStyle='#fff3c9';
-        ctx.beginPath();ctx.arc(e.x,e.y,3.5+t*9,0,Math.PI*2);ctx.fill();
+      // 5. 煙：少し遅れて、暗く広がる
+      if(t>.3){
+        ctx.globalAlpha=Math.min(.45,(t-.3)/.7*.5)*(1-t*.4);ctx.fillStyle='#2e2838';
+        ctx.beginPath();ctx.arc(e.x,e.y-big*.1,big*(.5+.3*(t-.3)),0,Math.PI*2);ctx.fill();
       }
     }
   }
