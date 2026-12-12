@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>迎撃学園</title>
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.137">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.138">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="迎撃学園">
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.137">
+<link rel="stylesheet" href="css/style.css?v=0.7.138">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -39,7 +39,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.137</span>
+  <span class="title-version">v0.7.138</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -188,8 +188,9 @@
         <button id="facilityParty" class="chip" type="button">編成を変える</button>
       </div>
     </section>
-    <section class="module-panel xp-quest-panel" aria-labelledby="xpQuestTitle">
-      <h3 id="xpQuestTitle">経験値クエスト</h3>
+    <details class="quest-fold xp-quest-panel">
+      <summary class="quest-summary"><span>経験値クエスト</span><small>演習・経験値の書</small></summary>
+      <div class="quest-body">
       <p class="note">基礎迎撃演習を守り抜くと、編成中のキャラに経験値が入ります。</p>
       <div class="drill-metrics"><span id="drillCost"></span><span id="drillXP"></span></div>
       <div class="module-actions">
@@ -203,9 +204,11 @@
       <p id="expBookInfo" class="info"></p>
       <div id="expMemberList" class="member-list"></div>
       <p id="expResult" class="note" aria-live="polite"></p>
-    </section>
-    <section class="module-panel break-quest-panel" aria-labelledby="breakQuestTitle">
-      <h3 id="breakQuestTitle">突破素材クエスト</h3>
+      </div>
+    </details>
+    <details class="quest-fold break-quest-panel">
+      <summary class="quest-summary"><span>突破素材クエスト</span><small>属性のボス・レベル突破</small></summary>
+      <div class="quest-body">
       <p class="note">キャラは20レベルごとに、属性の突破素材が必要です。属性のボスを倒すと、その属性の素材が手に入ります。</p>
       <p id="breakMaterials" class="info" role="status"></p>
       <div class="module-actions stacked">
@@ -222,15 +225,18 @@
       <h4 class="sub-title">レベル突破</h4>
       <div id="breakMemberList" class="member-list"></div>
       <p id="breakResult" class="note" aria-live="polite"></p>
-    </section>
-    <section class="module-panel gear-quest-panel" aria-labelledby="gearQuestTitle">
-      <h3 id="gearQuestTitle">装備依頼</h3>
+      </div>
+    </details>
+    <details class="quest-fold gear-quest-panel">
+      <summary class="quest-summary"><span>装備依頼</span><small>弾幕戦で装備を入手</small></summary>
+      <div class="quest-body">
       <p class="note">依頼を出すと、依頼ボスとの弾幕戦になります。制限時間内に倒すと装備が届きます。開始から1分以内に撤退するとスタミナが戻ります。章のボスを倒すと依頼が解放され、章をクリアすると依頼の種類と装備の品質が増えます。</p>
       <div id="gearQuestList" class="module-actions stacked"></div>
       <p id="gearQuestStatus" role="status"></p>
       <div id="gearQuestAction" class="module-actions"></div>
       <div id="gearQuestResult" class="note" aria-live="polite"></div>
-    </section>
+      </div>
+    </details>
   </div>
 </section>
 
@@ -695,24 +701,24 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/version.js?v=0.7.137"></script>
-<script src="js/boot.js?v=0.7.137"></script>
-<script src="js/core/random.js?v=0.7.137"></script>
-<script src="js/data/monsters.js?v=0.7.137"></script>
-<script src="js/data/weapons.js?v=0.7.137"></script>
-<script src="js/data/phase-cards.js?v=0.7.137"></script>
-<script src="js/core/save.js?v=0.7.137"></script>
-<script src="js/core/equipment.js?v=0.7.137"></script>
-<script src="js/core/gear-raid.js?v=0.7.137"></script>
-<script src="js/data/chapters.js?v=0.7.137"></script>
-<script src="js/ui/menu.js?v=0.7.137"></script>
-<script src="js/core/run.js?v=0.7.137"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.137"></script>
-  <script src="js/audio/audio.js?v=0.7.137"></script>
-<script src="js/ai-assist.js?v=0.7.137"></script>
-<script src="js/battle/battle.js?v=0.7.137"></script>
-<script src="js/render.js?v=0.7.137"></script>
-<script src="js/coop/netplay.js?v=0.7.137"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.137"></script>
+<script src="js/version.js?v=0.7.138"></script>
+<script src="js/boot.js?v=0.7.138"></script>
+<script src="js/core/random.js?v=0.7.138"></script>
+<script src="js/data/monsters.js?v=0.7.138"></script>
+<script src="js/data/weapons.js?v=0.7.138"></script>
+<script src="js/data/phase-cards.js?v=0.7.138"></script>
+<script src="js/core/save.js?v=0.7.138"></script>
+<script src="js/core/equipment.js?v=0.7.138"></script>
+<script src="js/core/gear-raid.js?v=0.7.138"></script>
+<script src="js/data/chapters.js?v=0.7.138"></script>
+<script src="js/ui/menu.js?v=0.7.138"></script>
+<script src="js/core/run.js?v=0.7.138"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.138"></script>
+  <script src="js/audio/audio.js?v=0.7.138"></script>
+<script src="js/ai-assist.js?v=0.7.138"></script>
+<script src="js/battle/battle.js?v=0.7.138"></script>
+<script src="js/render.js?v=0.7.138"></script>
+<script src="js/coop/netplay.js?v=0.7.138"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.138"></script>
 </body>
 </html>

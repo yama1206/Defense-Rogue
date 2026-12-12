@@ -837,6 +837,18 @@ canvas{touch-action:none}
 .xp-quest-panel .module-actions,.break-quest-panel .module-actions{margin:0}
 #facilitySkip.wide{width:100%}
 .drill-hero{min-height:0;align-items:start}
+/* 育成クエストの折りたたみ：最初は閉じていて、開くと詳細が見える */
+.quest-fold{background:#101f2cea;border:1px solid var(--module-line);border-radius:13px;padding:0 14px;min-width:0}
+.quest-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;cursor:pointer;list-style:none;color:#d1efdd;font-size:clamp(16px,4.4vw,19px);font-weight:700;letter-spacing:.04em}
+.quest-summary::-webkit-details-marker{display:none}
+.quest-summary small{margin-left:auto;color:#a9c7bb;font-size:12px;font-weight:400;letter-spacing:0}
+.quest-summary::after{content:"▼";flex:none;color:#9fd9bd;font-size:12px;transition:transform .2s}
+.quest-fold[open]>.quest-summary::after{transform:rotate(180deg)}
+.quest-fold[open]>.quest-summary{border-bottom:1px solid #41665c66;margin-bottom:12px}
+.quest-fold[open]{padding-bottom:14px}
+.quest-body{display:grid;gap:10px;min-width:0}
+.quest-body p{margin:0}
+
 
 .challenge-module{--module-accent:#ccbaff;--module-ink:#23193a;--module-line:#695788;background:radial-gradient(ellipse at 50% 0,#32224c,#101322 67%)}
 #challengeOv .screen-inner{max-width:680px}
