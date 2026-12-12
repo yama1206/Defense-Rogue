@@ -886,3 +886,15 @@ canvas{touch-action:none}
 
 .campus-member .party-mini{width:auto;height:100%;max-width:100%;object-fit:contain;margin:0 auto}
 .campus-member .party-face{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+
+/* v0.7.93 出撃キャラをメニュー上部へ。アイコンを押すと変更画面 */
+.campus-home .home-party{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:9px 12px}
+#menuOv #campusParty{display:block;width:96px;padding:0;margin:0;border:0;background:none;cursor:pointer;border-radius:9px}
+#menuOv #campusParty .campus-member{height:60px;border-width:2px}
+#menuOv #campusParty .campus-member img{height:100%}
+#menuOv #campusParty:focus-visible{outline:2px solid #f1d887;outline-offset:2px}
+#menuOv #campusParty:active{transform:scale(.96)}
+.home-party-info{display:grid;gap:3px;min-width:0}
+.home-party-info .skip-sortie{display:flex;align-items:center;gap:7px;margin:2px 0 0;font-size:12px;line-height:1.35;color:#b9c6e3;cursor:pointer}
+.home-party-info .skip-sortie input{width:16px;height:16px;min-width:16px;margin:0;padding:0;flex:none;accent-color:#b4d8ff}
+#menuOv #homePartyNames{font-size:13px;margin:0}

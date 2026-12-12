@@ -19,7 +19,7 @@ function renderMenu(){renderMenuStamina();$("upgradeStrip").replaceChildren();
     note.dataset.ended=String(ended);
     note.textContent=ended?'ガチャお試し期間は終了しました。':'ガチャお試し中：結果は通常セーブに保存されません。12/12 23:59まで（日本時間）。';
   }
-  $('homeParty').textContent='出撃キャラ';
+  $('homeParty').textContent='出撃キャラ（アイコンを押して変更）';
   $('skipSortiePick').checked=skipSortiePick;
   $('controlScheme').value=controlScheme;
   $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
@@ -196,7 +196,7 @@ function askSortieMember(next,force=false){
 for(const id of ['pickSort','pickRar','pickEl','pickWpn'])$(id).onchange=renderPickList;
 $('pickCancel').onclick=()=>$('pickOv').classList.remove('show');
 // ホーム画面から出撃キャラを事前に決める（選ぶだけで、出撃はしない）
-$('homePartyChange').onclick=()=>askSortieMember(()=>renderMenu(),true);
+$('campusParty').onclick=()=>askSortieMember(()=>renderMenu(),true);
 $('skipSortiePick').onchange=e=>{skipSortiePick=e.target.checked;save();};
 $('controlScheme').onchange=e=>{controlScheme=e.target.value==='drag'?'drag':'stick';save();};
 let catalogCharacter=null,catalogScroll=0,catalogReturn=null;
