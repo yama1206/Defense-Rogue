@@ -46,7 +46,7 @@ function drawControlMarker(x,y,color){
   ctx.fillStyle=color;ctx.fill();
 }
 // 迎撃学園の拠点（八角形）。世界の中心に固定して描く
-const SCHOOL_BASE={src:'assets/school/base.webp',width:320};
+const SCHOOL_BASE={src:'assets/school/base.webp',width:80}; // 学園は元の4分の1の大きさ
 const schoolBaseImg=new Image();schoolBaseImg.src=SCHOOL_BASE.src;
 function drawSchoolBase(){
   if(!schoolBaseImg.complete||!schoolBaseImg.naturalWidth)return;
