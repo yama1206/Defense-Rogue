@@ -3,7 +3,9 @@
 // ---- 戦場の広さとカメラ（段階1の土台）。今は世界＝画面の大きさで、見た目は変わらない ----
 // 世界を広げるときは WORLD_SCALE_X / WORLD_SCALE_Y を大きくする。戦場の座標は WW()・WH() を使う。
 const WORLD_SCALE_X=3,WORLD_SCALE_Y=3;
-const WW=()=>W*WORLD_SCALE_X,WH=()=>H*WORLD_SCALE_Y;
+// 探索・救出はもっと広い世界（ヴァンパイアサバイバー風）。防衛と通常の迎撃は従来の広さ
+const ROAM_SCALE=8;
+const WW=()=>W*(roamMission()?ROAM_SCALE:WORLD_SCALE_X),WH=()=>H*(roamMission()?ROAM_SCALE:WORLD_SCALE_Y);
 const camera={x:0,y:0};
 // 自分の操作キャラを画面の中央に置く（世界の端では止める）
 function updateCamera(R){
@@ -609,6 +611,14 @@ const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 const ENEMY_SPEED_MUL=.68;
 // 特殊任務（救出・探索・防衛）の判定。目的地には味方が MISSION_REACH 以内に入ると到着。
 const MISSION_REACH=46;
+const ROAM_SPAWN_R=460; // 探索・救出で、敵が味方のまわりから湧く距離（画面の外）
+function roamMission(){const m=typeof run!=='undefined'&&run?missionObjective(run.stage):null;return !!m&&m.kind!=='defend';}
+// 探索・救出の敵の湧き位置：生きている味方の中心
+function roamSpawnCenter(R){
+  const a=R.allies.filter(x=>x.hp>0);
+  if(!a.length)return BASE_CENTER();
+  return{x:a.reduce((s,x)=>s+x.x,0)/a.length,y:a.reduce((s,x)=>s+x.y,0)/a.length};
+}
 function missionTarget(m){const c=BASE_CENTER();return m.at?{x:c.x+m.at[0],y:c.y+m.at[1]}:null;}
 function missionText(R,m){
   const left=Math.max(0,Math.ceil(m.limit-R.phaseT));
@@ -657,7 +667,8 @@ function update(dt){
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
     const tankShare=stage.tank+late*(R.challenge ? .022 : .009);
     const sc=(1+(R.challenge ? .19 : .105)*step)*(1+.025*late)*stage.hp*(1+.13*(groupSize-1));
-    const c0=BASE_CENTER(),ringR=Math.min(WW(),WH())/2-6;
+    const roam=roamMission();
+    const c0=roam?roamSpawnCenter(R):BASE_CENTER(),ringR=roam?ROAM_SPAWN_R:Math.min(WW(),WH())/2-6;
     for(let i=0;i<n;i++){
       const r=rnd(),type=r<tankShare?'tank':r<tankShare+stage.fast?'fast':'normal';
       const T={normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}}[type];
@@ -695,6 +706,7 @@ function update(dt){
     a.vertical=Math.abs(dy)>Math.max(.01,Math.abs(dx)*.55)?Math.sign(dy):0;
   }
 
+  const roamNow=roamMission();
   for(const e of R.enemies){
     e.slow=Math.max(0,(e.slow||0)-dt);e.mark=Math.max(0,(e.mark||0)-dt);
     if(e.hp<=0)continue;
@@ -705,7 +717,8 @@ function update(dt){
     const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
     const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<ENGAGE),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
-    const c=BASE_CENTER(),toX=c.x-e.x,toY=c.y-e.y,toD=Math.hypot(toX,toY)||1;
+    // 通常は学園へ向かう。探索・救出では近くの味方へ向かう（学園は突破判定だけに使う）
+    const c=BASE_CENTER(),goal=roamNow?(nearest(alive.filter(a=>a.hp>0),e.x,e.y)??c):c,toX=goal.x-e.x,toY=goal.y-e.y,toD=Math.hypot(toX,toY)||1;
     const step=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1);
     e.engaged=!!eng;
     e.atk-=dt;
@@ -729,7 +742,7 @@ function update(dt){
       soundEvent(R,'enemy');
     }
     // 学園へ向かって進む。ぶつかっている間や、学園の縁に着いた後はその場に留まる。
-    if(!e.breached&&toD>BASE_R&&!holding){e.x+=toX/toD*step;e.y+=toY/toD*step;}
+    if(!e.breached&&toD>(roamNow?e.r+12:BASE_R)&&!holding){e.x+=toX/toD*step;e.y+=toY/toD*step;}
     if(!e.breached&&Math.hypot(c.x-e.x,c.y-e.y)<=BASE_R){
       // 学園の縁に着いた＝突破。突破ダメージは一度だけ。
       e.breached=true;R.breachCount++;
