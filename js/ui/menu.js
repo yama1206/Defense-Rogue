@@ -170,7 +170,7 @@ function renderStudentTraining(){
   $('drillSkipLabel').textContent=`スキップ回数 ${n}回（スタミナ ${n*DRILL_GROWTH.cost} 消費）`;
   $('facilitySkip').disabled=!skipOk;
   $('facilitySkip').textContent=skipOk?`${displayName(charOf(lead))}を${n}回スキップ（経験値の書 ＋${n}）`:
-    (lead&&drillStars[lead]?.stars===3?'スタミナ不足':'星3のキャラでスキップできます');
+    (lead&&drillStars[lead]?.stars===3?'スタミナ不足':'スキップできます');
   $('expBookInfo').textContent=`経験値の書：所持 ${expBooks}冊（使うと好きなキャラに経験値 ＋${EXP_BOOK_XP}）`;
   renderOnce($('expMemberList'),JSON.stringify([stateKey(team),expBooks]),()=>team.map(id=>{
     const c=charOf(id),level=studentLevelOf(studentLevels[id]),xp=studentXP[id]||0,cap=levelCapOf(id),atCap=level>=cap,maxed=level>=STUDENT_LEVEL_MAX;
