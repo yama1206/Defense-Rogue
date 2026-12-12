@@ -22,7 +22,6 @@ function renderMenu(){renderMenuStamina();$("upgradeStrip").replaceChildren();
   $('homeParty').textContent='出撃キャラ（アイコンを押して変更）';
   $('skipSortiePick').checked=skipSortiePick;
   $('controlScheme').value=controlScheme;
-  renderHomeIcon();
   $('homePartyNames').textContent=party.map(id=>displayName(charOf(id))).join(' ／ ');
   const figures=$('campusParty'),key=JSON.stringify(party);
   if(figures.dataset.members!==key){
@@ -204,50 +203,6 @@ $('pickCancel').onclick=()=>$('pickOv').classList.remove('show');
 $('campusParty').onclick=()=>askSortieMember(()=>renderMenu(),true);
 $('skipSortiePick').onchange=e=>{skipSortiePick=e.target.checked;save();};
 $('controlScheme').onchange=e=>{controlScheme=e.target.value==='drag'?'drag':'stick';save();};
-// ---- ホーム画面のアイコン：持っているキャラの顔から選び、180×180の画像として保存する ----
-// iPhoneのホーム画面アイコンは、追加した時点の画像で決まり、アプリから後で変えられない。
-// そのため、ここで選んだ顔を保存して、ホーム画面に追加するときに使ってもらう。
-function homeIconChar(){
-  const owners=CHARS.filter(c=>owned.includes(c.name));
-  return owners.find(c=>c.skin===homeIconSkin)??owners[0]??null;
-}
-function drawHomeIcon(canvas,skin){
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#1b2b52';ctx.fillRect(0,0,canvas.width,canvas.height);
-  if(!skin)return;
-  const img=new Image();
-  img.onload=()=>{
-    // 顔の絵は横長なので、真ん中を正方形に切り抜く
-    const s=Math.min(img.naturalWidth,img.naturalHeight);
-    ctx.fillStyle='#1b2b52';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,canvas.width,canvas.height);
-  };
-  img.src='assets/images/party-mini/'+skin+'.webp';
-}
-function renderHomeIcon(){
-  const list=$('homeIconChoices'),current=homeIconChar(),key=owned.join('|')+'#'+(current?.skin??'');
-  if(list.dataset.key===key)return;
-  list.dataset.key=key;
-  list.replaceChildren(...CHARS.filter(c=>owned.includes(c.name)).map(c=>{
-    const b=document.createElement('button');
-    b.type='button';b.className='home-icon-choice';b.setAttribute('aria-pressed',String(c.skin===current?.skin));
-    b.setAttribute('aria-label',displayName(c)+'の顔をアイコンにする');
-    const img=document.createElement('img');img.alt='';img.src='assets/images/party-mini/'+c.skin+'.webp';
-    img.onerror=()=>b.remove();
-    b.appendChild(img);
-    b.onclick=()=>{homeIconSkin=c.skin;save();list.dataset.key='';renderHomeIcon();};
-    return b;
-  }));
-  drawHomeIcon($('homeIconPreview'),current?.skin??null);
-}
-$('homeIconSave').onclick=()=>{
-  $('homeIconPreview').toBlob(blob=>{
-    if(!blob)return;
-    const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='defense-rogue-icon.png';document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-  },'image/png');
-};
 let catalogCharacter=null,catalogScroll=0,catalogReturn=null;
 function catalogRarity(c){return unitRarity(c,c.name===promotedStarter);}
 function renderCatalog(){

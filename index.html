@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>迎撃学園</title>
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.112">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.113">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="迎撃学園">
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.112">
+<link rel="stylesheet" href="css/style.css?v=0.7.113">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -39,7 +39,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.112</span>
+  <span class="title-version">v0.7.113</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -467,15 +467,6 @@
       <label>操作 <select id="controlScheme"><option value="stick">従来（下部のスティック）</option><option value="drag">キャラをドラッグ</option></select></label>
       <p class="note">「キャラをドラッグ」は、キャラの上を押してそのまま動かします。PCはマウス、スマホはタップしてスワイプします。</p>
     </section>
-    <section class="screen-card" aria-labelledby="homeIconTitle">
-      <h3 id="homeIconTitle">ホーム画面のアイコン</h3>
-      <p class="note">持っているキャラの顔から選べます。選んだ顔は180×180の画像として保存できます。iPhoneでは、保存した画像を「ホーム画面に追加」するときに使ってください（追加済みのアイコンは、あとから変えられません）。</p>
-      <div id="homeIconChoices" class="home-icon-choices"></div>
-      <div class="home-icon-preview">
-        <canvas id="homeIconPreview" width="180" height="180" role="img" aria-label="選んだアイコンのプレビュー"></canvas>
-        <button class="btn" id="homeIconSave" type="button">画像を保存</button>
-      </div>
-    </section>
     <section class="screen-card" aria-labelledby="saveCodeTitle">
       <h3 id="saveCodeTitle">セーブコード</h3>
       <p class="note">PCで書き出したコードを、スマホの設定に貼り付けて読み込めます。読み込むと、いまの進行は上書きされます。</p>
@@ -682,24 +673,24 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/version.js?v=0.7.112"></script>
-<script src="js/boot.js?v=0.7.112"></script>
-<script src="js/core/random.js?v=0.7.112"></script>
-<script src="js/data/monsters.js?v=0.7.112"></script>
-<script src="js/data/weapons.js?v=0.7.112"></script>
-<script src="js/data/phase-cards.js?v=0.7.112"></script>
-<script src="js/core/save.js?v=0.7.112"></script>
-<script src="js/core/equipment.js?v=0.7.112"></script>
-<script src="js/core/gear-raid.js?v=0.7.112"></script>
-<script src="js/data/chapters.js?v=0.7.112"></script>
-<script src="js/ui/menu.js?v=0.7.112"></script>
-<script src="js/core/run.js?v=0.7.112"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.112"></script>
-  <script src="js/audio/audio.js?v=0.7.112"></script>
-<script src="js/ai-assist.js?v=0.7.112"></script>
-<script src="js/battle/battle.js?v=0.7.112"></script>
-<script src="js/render.js?v=0.7.112"></script>
-<script src="js/coop/netplay.js?v=0.7.112"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.112"></script>
+<script src="js/version.js?v=0.7.113"></script>
+<script src="js/boot.js?v=0.7.113"></script>
+<script src="js/core/random.js?v=0.7.113"></script>
+<script src="js/data/monsters.js?v=0.7.113"></script>
+<script src="js/data/weapons.js?v=0.7.113"></script>
+<script src="js/data/phase-cards.js?v=0.7.113"></script>
+<script src="js/core/save.js?v=0.7.113"></script>
+<script src="js/core/equipment.js?v=0.7.113"></script>
+<script src="js/core/gear-raid.js?v=0.7.113"></script>
+<script src="js/data/chapters.js?v=0.7.113"></script>
+<script src="js/ui/menu.js?v=0.7.113"></script>
+<script src="js/core/run.js?v=0.7.113"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.113"></script>
+  <script src="js/audio/audio.js?v=0.7.113"></script>
+<script src="js/ai-assist.js?v=0.7.113"></script>
+<script src="js/battle/battle.js?v=0.7.113"></script>
+<script src="js/render.js?v=0.7.113"></script>
+<script src="js/coop/netplay.js?v=0.7.113"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.113"></script>
 </body>
 </html>
