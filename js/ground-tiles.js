@@ -228,7 +228,8 @@ function groundLayoutIdFor(stage){
 
 // 地面を描く。並べ方は一度だけ作り、今の画面に見えている分だけ描く（画面の外は省く）。
 function drawGround(stage){
-  const top=zoneTop();
+  // 地面の範囲は以前と同じ（道路の割合がずれないように、zoneTop の変更の影響を受けない）
+  const top=Math.min(WH()-112-64,Math.max(WH()*.52,WH()-275)+40);
   if(WH()-top<=0)return;
   const layoutId=groundLayoutIdFor(stage);
   const layout=GROUND_LAYOUTS[layoutId]??GROUND_LAYOUTS.default;
