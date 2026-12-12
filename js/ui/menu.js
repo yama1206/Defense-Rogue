@@ -131,13 +131,16 @@ function studentStateText(id){
 function stateKey(team){
   return JSON.stringify(team.map(id=>[id,studentLevels[id],studentXP[id],studentBreaks[id]||0,drillStars[id]?.stars||0]));
 }
+// 経験値が今は上がるか：編成中に、上限（突破前の上限を含む）に届いていない人がいる
+function drillGrowsSomeone(team){return team.some(id=>studentLevelOf(studentLevels[id])<levelCapOf(id));}
+const DRILL_FULL_MSG='編成中のキャラは上限に達しているため、経験値が上がりません。突破素材クエストで突破してから演習してください。';
 function renderStudentTraining(){
   renderGearQuest();
   const {amount,nextIn}=staminaStatus();
   $('trainingStamina').textContent=`${staminaLabel()}`;
   $('trainingStaminaBar').max=STAMINA_CAP;$('trainingStaminaBar').value=amount;
   $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 1分で1回復';
-  const team=netParty(party),short=amount<DRILL_GROWTH.cost,lead=team[0];
+  const team=netParty(party),short=amount<DRILL_GROWTH.cost,lead=team[0],growth=drillGrowsSomeone(team);
 
   // 上段：スタミナと編成
   renderOnce($('facilityRoster'),stateKey(team),()=>{
@@ -158,9 +161,9 @@ function renderStudentTraining(){
   // 経験値クエスト：演習（スタミナ・編成条件）と、経験値の書
   $('drillCost').textContent=`消費スタミナ ${DRILL_GROWTH.cost}`;
   $('drillXP').textContent=`クリア経験値 ＋${DRILL_GROWTH.win} / 人`;
-  $('facilitySolo').disabled=$('facilityHost').disabled=short||!team.length;
-  $('facilitySolo').textContent=short?'スタミナ不足':'1人で演習';
-  const skipOk=!!lead&&drillStars[lead]?.stars===3&&!run&&!N.mode&&!short;
+  $('facilitySolo').disabled=$('facilityHost').disabled=short||!team.length||!growth;
+  $('facilitySolo').textContent=short?'スタミナ不足':!growth?'上限に達しています':'1人で演習';
+  const skipOk=!!lead&&drillStars[lead]?.stars===3&&!run&&!N.mode&&!short&&growth;
   $('facilitySkip').disabled=!skipOk;
   $('facilitySkip').textContent=skipOk?`${displayName(charOf(lead))}をスキップ（強化だけ受け取る）`:
     (lead&&drillStars[lead]?.stars===3?'スタミナ不足':'星3のキャラでスキップできます');

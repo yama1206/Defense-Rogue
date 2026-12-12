@@ -330,7 +330,10 @@ function afterFacility(){
 }
 function startFacility(){
   const team=netParty(party);
-  if(run||N.mode||!team.length||!spendSortieStamina(TRAINING_DRILL))return;
+  if(run||N.mode||!team.length)return;
+  // 上限のキャラだけでは経験値が上がらないので、スタミナを使わずに止める
+  if(!drillGrowsSomeone(team)){$('drillSkipResult').textContent=DRILL_FULL_MSG;return;}
+  if(!spendSortieStamina(TRAINING_DRILL))return;
   reseed('training-basic-drill');
   run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,TRAINING_DRILL);
   $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して育成クエストへ';$('campRetreat').hidden=false;
