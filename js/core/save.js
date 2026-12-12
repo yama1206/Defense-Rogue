@@ -26,7 +26,7 @@ function rarityStat(c,level,key,promoted=false){
   const rank=validLimit(level);
   return rank===LIMIT_MAX?cap:current+(cap-current)*rank/LIMIT_MAX;
 }
-const STUDENT_LEVEL_MAX=100,STAMINA_MAX=100,STAMINA_OVER_ADD=400,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=8*60*1000,STAMINA_OVER_INTERVAL=16*60*1000;
+const STUDENT_LEVEL_MAX=100,STAMINA_MAX=300,STAMINA_OVER_ADD=2000,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=60*1000,STAMINA_OVER_INTERVAL=60*1000;
 const studentLevelOf=n=>Number.isSafeInteger(n)&&n>=1?Math.min(STUDENT_LEVEL_MAX,n):1;
 // 育成レベルが1上がるごとに、キャラの初期値（HP・攻撃力・防御力）の5%ずつ上がる
 const STUDENT_GROWTH_PER_LEVEL=.05;
@@ -62,8 +62,8 @@ function loadStudentLevels(raw,ids){
   for(const id of ids){const lv=studentLevelOf(Object.hasOwn(raw,id)?raw[id]:1);if(lv>1)out[id]=lv;}
   return out;
 }
-// スタミナは2つに分けて持つ。通常（上限100・8分に1個）と追加（上限400・16分に1個）。
-// 追加は通常が上限に達しているときだけ溜まる。使うときは通常から先に減らす。
+// スタミナは2つに分けて持つ。通常（上限300・1分に1個）と余剰（上限2000・1分に1個）。
+// 余剰は通常が上限に達しているときだけ溜まる。使うときは通常から先に減らす。
 // 保存の形: {amount:通常, extra:追加, stamp}（旧形式 amount=合計 も読める）
 function readStamina(raw,now=Date.now()){
   const stamp=Number.isSafeInteger(raw?.stamp)&&raw.stamp>=0?raw.stamp:now;
@@ -75,7 +75,7 @@ function readStamina(raw,now=Date.now()){
 let studentLevels=Object.create(null),studentXP=Object.create(null),trainingStamina=readStamina();
 function staminaStatus(now=Date.now(),source=trainingStamina){
   let normal=source.amount,extra=source.extra??0,stamp=source.stamp;
-  // 旧形式（amount が合計）の値が来たときは、100を超えた分を追加として扱う
+  // 旧形式（amount が合計）の値が来たときは、通常の上限を超えた分を余剰として扱う
   if(source.extra===undefined&&normal>STAMINA_MAX){extra=Math.min(STAMINA_OVER_ADD,normal-STAMINA_MAX);normal=STAMINA_MAX;}
   if(normal<STAMINA_MAX){
     const fast=Math.min(STAMINA_MAX-normal,Math.max(0,Math.floor((now-stamp)/STAMINA_INTERVAL)));
@@ -100,7 +100,7 @@ function staminaAfterRefund(current,cost){
   return {amount:current.normal+addN,extra:Math.min(STAMINA_OVER_ADD,current.extra+(cost-addN)),stamp:current.stamp};
 }
 function staminaLabel(s=staminaStatus()){
-  return `スタミナ 通常 ${s.normal}/${STAMINA_MAX}｜追加 ${s.extra}/${STAMINA_OVER_ADD}`;
+  return `スタミナ 通常 ${s.normal}/${STAMINA_MAX}｜余剰 ${s.extra}/${STAMINA_OVER_ADD}`;
 }
 function spendSortieStamina(stage){
   const cost=sortieCost(stage);

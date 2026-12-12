@@ -113,7 +113,7 @@ function renderStudentTraining(){
   const {amount,nextIn}=staminaStatus();
   $('trainingStamina').textContent=`${staminaLabel()}`;
   $('trainingStaminaBar').max=STAMINA_CAP;$('trainingStaminaBar').value=amount;
-  $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 8分で1回復';
+  $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 1分で1回復';
   $('drillCost').textContent=`消費スタミナ ${DRILL_GROWTH.cost}`;
   $('drillXP').textContent=`クリア経験値 ＋${DRILL_GROWTH.win} / 人`;
   const team=netParty(party),short=amount<DRILL_GROWTH.cost;
@@ -972,6 +972,6 @@ function renderMenuStamina(){
   const s=staminaStatus();
   const normal=document.createElement('b'),extra=document.createElement('b');
   normal.textContent=`通常 ${s.normal}/${STAMINA_MAX}`;
-  extra.textContent=`追加 ${s.extra}/${STAMINA_OVER_ADD}`;
+  extra.textContent=`余剰 ${s.extra}/${STAMINA_OVER_ADD}`;
   box.querySelector('.stamina-row').replaceChildren(normal,extra);
 }

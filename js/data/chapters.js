@@ -333,7 +333,7 @@ function startFacility(){
   if(run||N.mode||!team.length||!spendSortieStamina(TRAINING_DRILL))return;
   reseed('training-basic-drill');
   run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,TRAINING_DRILL);
-  $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して訓練施設へ';$('campRetreat').hidden=false;
+  $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して育成クエストへ';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
 // 突破クエストを1人で出撃する（演習と同じ流れ）
@@ -343,7 +343,7 @@ function startBreakQuest(element){
   if(run||N.mode||!stage||!team.length||!spendSortieStamina(stage))return;
   reseed('break-'+element);
   run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,stage);
-  $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して訓練施設へ';$('campRetreat').hidden=false;
+  $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して育成クエストへ';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
 const campaignIndex=id=>CAMPAIGN.findIndex(s=>s.id===id);
