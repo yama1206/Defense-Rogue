@@ -1013,6 +1013,8 @@ function claimSchoolMail(){
 
 let gachaPity=readGachaPity();
 let skipSortiePick=false;
+// ホーム画面用のアイコンに選んだキャラ（顔の絵の名前）。なければ自動で選ぶ。
+let homeIconSkin=null;
 let controlScheme='stick';
 let coins=GACHA_PREVIEW&&!previewEnded()?100000:0,normalTickets=0,limitedTickets=0,owned=[...STARTER],party=['レイン'],promotedStarter=null;
 let limitLevels=Object.create(null),limitPieces=Object.create(null),rosterMigrated=false,growthMigrated=false;
@@ -1034,7 +1036,7 @@ try{
       if(!gameStorage.getItem(key))gameStorage.setItem(key,rawSave);
     }catch{}
     studentLevels=loadStudentLevels(s.studentLevels,owned);
-    gearBag=readGears(s.gears);gearEquips=readGearEquips(s.equips,owned,gearBag);equipQuest=readEquipQuest(s.equipQuest);skipSortiePick=s.skipSortiePick===true;controlScheme=s.controlScheme==='drag'?'drag':'stick';
+    gearBag=readGears(s.gears);gearEquips=readGearEquips(s.equips,owned,gearBag);equipQuest=readEquipQuest(s.equipQuest);skipSortiePick=s.skipSortiePick===true;homeIconSkin=typeof s.homeIconSkin==='string'?s.homeIconSkin:null;controlScheme=s.controlScheme==='drag'?'drag':'stick';
     gearSeq=gearBag.reduce((max,g)=>Math.max(max,g.id),0)+1;
     teacherName=sanitizeTeacherName(s.teacherName);
     for(const id of owned){
@@ -1076,7 +1078,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,homeIconSkin,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

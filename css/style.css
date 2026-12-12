@@ -821,6 +821,12 @@ canvas{touch-action:none}
 .drill-member img{width:100%;height:220px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 7px #0007)}
 .drill-member strong{font-size:13px;overflow-wrap:anywhere}.drill-member small{color:#beded5;font-size:11px}
 .drill-hero{min-height:0;align-items:start}
+.home-icon-choices{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.home-icon-choice{width:64px;height:64px;padding:4px;border:2px solid #4b6cb7;border-radius:12px;background:#1b2b52;cursor:pointer;display:grid;place-items:center}
+.home-icon-choice img{width:100%;height:100%;object-fit:contain}
+.home-icon-choice[aria-pressed="true"]{border-color:#ffd36b;box-shadow:0 0 10px #ffd36b88}
+.home-icon-preview{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#homeIconPreview{width:120px;height:120px;border-radius:24px;border:2px solid #4b6cb7}
 .challenge-module{--module-accent:#ccbaff;--module-ink:#23193a;--module-line:#695788;background:radial-gradient(ellipse at 50% 0,#32224c,#101322 67%)}
 #challengeOv .screen-inner{max-width:680px}
 .challenge-hero::before{background-image:linear-gradient(90deg,#160e2cdc,#17102915 90%),linear-gradient(0deg,#18102ae8,transparent 82%),url(assets/campus/challenge.webp)}
