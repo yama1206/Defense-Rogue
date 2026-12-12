@@ -799,7 +799,8 @@ let storyUI=null;
 const storyLayers=['menuOv','campaignOv','questOv','eventOv','netOv','cardOv','overOv'];
 function openStory(stage,part,done=null,returnTo=null){
   const scene=(stage?.story??STORY_SCENES[stage?.id])?.[part];
-  if(!scene)return;
+  // ストーリーがないステージは、読み終わった扱いにして次へ進める
+  if(!scene){done?.();return;}
   closeStory(false,false);
   storyUI={stage,part,scene,index:0,done,returnTo};
   $('storyFrame').dataset.place=stage.id;
