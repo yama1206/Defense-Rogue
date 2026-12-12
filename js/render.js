@@ -165,7 +165,7 @@ function drawZones(zones){
   ctx.save();
   for(const z of zones){
     const fade=clamp(Math.min(1,z.life/.6),0,1),pulse=.5+.5*Math.sin(now*.008+z.x);
-    const color=shotColor(z.element,'#8fe6c4');
+    const color='#c9b6f2';
     ctx.globalAlpha=fade*(.16+.08*pulse);ctx.fillStyle=color;
     ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();
     ctx.globalAlpha=fade*(.7+.2*pulse);ctx.strokeStyle=color;ctx.lineWidth=2;

@@ -184,7 +184,7 @@ function takeSounds(sounds){
 
 // 画面に重ねる玩具風の武器。元の立ち絵はそのまま使う。
 const GUN_ART={
- ZONE:{length:12,body:7,tint:'#8fe6c4'},
+ ZONE:{length:12,body:7,tint:'#c9b6f2'},
  SUMMON:{length:14,body:9,tint:'#e8c27a'},
  AR:{length:22,body:15,tint:'#dfac70'},
  SR:{length:25,body:13,tint:'#bfa1e8'}

@@ -4,7 +4,7 @@ const WEAPONS={
       ai:'援護：足止めされている敵を優先し、隊の中央に留まる'},
   MAGIC:{name:'爆発魔法',short:'爆発',dmg:14,rate:0.31,range:420,speed:180,color:'#c9a6ff',ai:'爆発魔法：近くの敵をまとめて狙い、着弾点の周りに爆発ダメージ'},
   // 範囲魔法：狙った位置に一定時間、ダメージを与え続ける陣を張る
-  ZONE:{name:'範囲魔法',short:'範囲',dmg:6,rate:0.5,range:380,speed:0,color:'#8fe6c4',ai:'範囲魔法：敵が集まる場所に陣を張り、一定時間ダメージを与え続ける'},
+  ZONE:{name:'範囲魔法',short:'範囲',dmg:6,rate:0.5,range:380,speed:0,color:'#c9b6f2',ai:'範囲魔法：敵が集まる場所に陣を張り、一定時間ダメージを与え続ける'},
   // 召喚魔法：小さなゴーレムを呼び出し、一定時間、敵と戦わせる
   SUMMON:{name:'召喚魔法',short:'召喚',dmg:18,rate:0.4,range:360,speed:0,color:'#e8c27a',ai:'召喚魔法：敵の近くにゴーレムを呼び出し、自ら敵へ向かわせる'},
   BLADE:{name:'訓練刀',short:'近接',dmg:16,rate:1.0,range:60,speed:320,color:'#f8d78a',ai:'接近：近くの敵に寄り、前方をまとめて斬る'},

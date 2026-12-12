@@ -359,7 +359,7 @@ function castZone(R,a,p,damage){
   const zones=(R.zones??=[]);
   zones.push({x:p.x,y:p.y,r:ZONE_RADIUS,life:ZONE_LIFE,tick:0,dmg:damage*.5,element:a.c.element});
   if(zones.length>ZONE_MAX)zones.shift();
-  pop(p.x,p.y-ZONE_RADIUS*.6,'範囲','#8fe6c4');
+  pop(p.x,p.y-ZONE_RADIUS*.6,'範囲','#c9b6f2');
   soundEvent(R,'ZONE',a.owner);
 }
 function updateZones(R,dt){
