@@ -672,7 +672,8 @@ function showResult(){
   renderCampaignReport(run.stage,run.won?loot:null);
   $('overChapterBonus').textContent=[...(loot?.chapterBonuses||[]).map(b=>`${b.name} 初クリア達成！\nコイン ＋${numJP(b.coins)} ／ 先生経験値 ＋${numJP(b.xp)} ／ 恒常チケット ＋${b.tickets}枚`)].join('\n');
   $('overGrowth').textContent=(run.growthReward||[]).map(a=>`${displayName(charOf(a.id))}：`+
-    (a.gain?`経験値 ＋${a.gain}${a.level>a.before?`　Lv.${a.before} → Lv.${a.level}`:''}`:'最大レベル')).join('\n');
+    (a.gain?`経験値 ＋${a.gain}${a.level>a.before?`　Lv.${a.before} → Lv.${a.level}`:''}`:'上限到達')).join('\n')+
+    (run.breakReward?`\n${BREAK_MATERIAL_LABELS[run.breakReward.element]} ＋${run.breakReward.amount}`:'');
   $('overTeacher').textContent=loot&&!loot.training&&!loot.event?`先生経験値 ＋${loot.teacherXP}`+
     (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
   $('overTxt').textContent=q?'':`到達フェーズ ${run.phase}｜撃破数 ${run.total}`+

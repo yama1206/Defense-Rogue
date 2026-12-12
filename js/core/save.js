@@ -26,7 +26,7 @@ function rarityStat(c,level,key,promoted=false){
   const rank=validLimit(level);
   return rank===LIMIT_MAX?cap:current+(cap-current)*rank/LIMIT_MAX;
 }
-const STUDENT_LEVEL_MAX=30,STAMINA_MAX=100,STAMINA_OVER_ADD=400,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=8*60*1000,STAMINA_OVER_INTERVAL=16*60*1000;
+const STUDENT_LEVEL_MAX=100,STAMINA_MAX=100,STAMINA_OVER_ADD=400,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=8*60*1000,STAMINA_OVER_INTERVAL=16*60*1000;
 const studentLevelOf=n=>Number.isSafeInteger(n)&&n>=1?Math.min(STUDENT_LEVEL_MAX,n):1;
 // 育成レベルが1上がるごとに、キャラの初期値（HP・攻撃力・防御力）の5%ずつ上がる
 const STUDENT_GROWTH_PER_LEVEL=.05;
@@ -37,7 +37,19 @@ const DEF_BY_RARITY={R:0,SR:3,SSR:6};
 const defBaseOf=c=>(DEF_BY_WEAPON[c.wpn]??5)+(DEF_BY_RARITY[c.rar]??0);
 // 防御力：育成レベルで伸びる。受けるダメージは「防御 ÷（防御＋100）」ぶん減る
 const defenseOf=(c,trained=1)=>Math.round(defBaseOf(c)*studentGrowth(trained)*10)/10;
-const levelXP=lv=>32+(lv-1)*6;
+// 20レベルごとに段階が上がり、後半ほど多くの経験値が必要（スターレイル風）
+const BREAK_STEP_LEVELS=20;
+const XP_TIER_BASE=[32,200,520,1050,1800],XP_TIER_STEP=[6,9,14,22,30];
+const levelXP=lv=>{const i=lv-1,t=Math.min(XP_TIER_BASE.length-1,Math.floor(i/BREAK_STEP_LEVELS));return XP_TIER_BASE[t]+XP_TIER_STEP[t]*(i-t*BREAK_STEP_LEVELS);};
+// レベル突破：20レベルごとに、キャラの属性の突破素材を使って上限を開放する（上限は100）
+const BREAK_STEPS=4;
+const BREAK_COSTS=[5,10,15,20];      // 1回目から順に必要な素材の数
+const BREAK_QUEST_REWARD=3;          // 突破クエストを勝利したときに得る素材の数
+const BREAK_MATERIAL_LABELS={fire:'火の結晶',water:'水の結晶',wood:'木の結晶'};
+const breakCapOf=breaks=>Math.min(STUDENT_LEVEL_MAX,BREAK_STEP_LEVELS*(Math.max(0,Math.min(BREAK_STEPS,breaks))+1));
+let studentBreaks=Object.create(null),breakMaterials={fire:0,water:0,wood:0};
+const breaksOf=id=>Math.max(0,Math.min(BREAK_STEPS,studentBreaks[id]||0));
+const levelCapOf=id=>breakCapOf(breaksOf(id));
 const CAMPAIGN_GROWTH={cost:3,win:18,loss:6},DRILL_GROWTH={cost:7,win:48,loss:16};
 const sortieGrowth=stage=>!stage?null:stage.event?EVENT_GROWTH:stage.training?DRILL_GROWTH:CAMPAIGN_GROWTH;
 const sortieCost=stage=>sortieGrowth(stage)?.cost??0;
@@ -96,12 +108,38 @@ function spendSortieStamina(stage){
   return true;
 }
 function addStudentXP(id,gain){
-  const before=studentLevelOf(studentLevels[id]);
+  const before=studentLevelOf(studentLevels[id]),cap=levelCapOf(id);
   let level=before,xp=(studentXP[id]||0)+gain;
-  while(level<STUDENT_LEVEL_MAX&&xp>=levelXP(level)){xp-=levelXP(level);level++;}
+  while(level<cap&&xp>=levelXP(level)){xp-=levelXP(level);level++;}
   if(level>1)studentLevels[id]=level;
-  studentXP[id]=level===STUDENT_LEVEL_MAX?0:xp;
-  return {id,gain:before<STUDENT_LEVEL_MAX?gain:0,before,level};
+  // 上限で止まったときは、余った経験値を残しておく（突破の後にそのまま上がれる）
+  studentXP[id]=level>=STUDENT_LEVEL_MAX?0:xp;
+  return {id,gain:before<cap?gain:0,before,level};
+}
+// 突破できるか：上限まで育っていて、その属性の突破素材が足りていること
+function canBreakStudent(id){
+  const c=charOf(id),breaks=breaksOf(id);
+  return !!c&&breaks<BREAK_STEPS&&studentLevelOf(studentLevels[id])>=levelCapOf(id)&&(breakMaterials[c.element]||0)>=BREAK_COSTS[breaks];
+}
+function breakStudent(id){
+  if(!canBreakStudent(id))return false;
+  const c=charOf(id),breaks=breaksOf(id);
+  breakMaterials[c.element]-=BREAK_COSTS[breaks];
+  studentBreaks[id]=breaks+1;
+  addStudentXP(id,0); // 残っている経験値で、上がれる分はそのまま上げる
+  save();
+  return true;
+}
+function loadBreaks(raw,ids){
+  const out=Object.create(null);
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const id of ids){const n=Number(raw[id]);if(Number.isSafeInteger(n)&&n>0)out[id]=Math.min(BREAK_STEPS,n);}
+  return out;
+}
+function loadBreakMaterials(raw){
+  const out={fire:0,water:0,wood:0};
+  if(raw&&typeof raw==='object')for(const k of Object.keys(out)){const n=Number(raw[k]);if(Number.isSafeInteger(n)&&n>0)out[k]=Math.min(9999,n);}
+  return out;
 }
 function creditSortie(R){
   const rule=sortieGrowth(R.stage);
@@ -109,6 +147,11 @@ function creditSortie(R){
   const slot=R.online?mySlot():0;
   const participants=[...new Set(R.allies.filter(a=>a.owner===slot&&owned.includes(a.c.name)).map(a=>a.c.name))];
   R.growthReward=participants.map(id=>addStudentXP(id,R.won?rule.win:rule.loss));
+  // 突破クエストの勝利で、その属性の突破素材が手に入る
+  if(R.won&&R.stage?.breakthrough&&BREAK_MATERIAL_LABELS[R.stage.element]){
+    breakMaterials[R.stage.element]=(breakMaterials[R.stage.element]||0)+BREAK_QUEST_REWARD;
+    R.breakReward={element:R.stage.element,amount:BREAK_QUEST_REWARD};
+  }
   save();
 }
 function limitHP(c,level=0,promoted=false,trained=1){

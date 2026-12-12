@@ -50,6 +50,14 @@ const CHAPTER_CLEAR_COINS=1000,CHAPTER_CLEAR_XP=1000,CHAPTER_CLEAR_TICKETS=10,EV
 const numJP=n=>n.toLocaleString('ja-JP');
 const campaignStage=id=>CAMPAIGN.find(s=>s.id===id)||null;
 const TRAINING_DRILL={id:'basic-drill',training:true,title:'基礎迎撃演習',place:'訓練施設',waves:wavePlan(9,.82),pace:1.18,hp:1.03,fast:.25,tank:.16,color:['#202e45','#26254a']};
+// レベル突破クエスト：属性ごとのボスを倒すと、その属性の突破素材が手に入る（訓練施設で演習として出撃）
+const BREAK_BOSSES={
+  fire:{name:'火晶の番人',art:'ember-beacon',hp:520,radius:34,speed:60,damage:18,interval:2.8,element:'fire',pattern:'crossfire',warning:'十字火の予兆'},
+  water:{name:'水晶の番人',art:'canalCatfish',hp:560,radius:30,speed:60,damage:16,interval:3,element:'water',pattern:'lanes',warning:'水しぶきの予兆'},
+  wood:{name:'木晶の番人',art:'stormOwl',hp:600,radius:30,speed:72,damage:16,interval:2.6,element:'wood',pattern:'feathers',warning:'羽根弾の予兆'}
+};
+const BREAK_LABELS={fire:'火',water:'水',wood:'木'};
+const BREAK_QUESTS=Object.fromEntries(Object.keys(BREAK_BOSSES).map(el=>[el,{id:'break-'+el,training:true,breakthrough:true,element:el,title:BREAK_LABELS[el]+'属性の突破演習',place:'訓練施設',waves:wavePlan(9,.9),pace:1.2,hp:1.2,fast:.25,tank:.12,color:['#202e45','#26254a'],breakBoss:BREAK_BOSSES[el]}]));
 const EVENT_NAME='灯りの帰り道';
 const EVENT_GROWTH={cost:2,win:12,loss:4};
 const EVENT_GUIDE='橘つばさ';
@@ -289,6 +297,16 @@ function startFacility(){
   $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して訓練施設へ';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
+// 突破クエストを1人で出撃する（演習と同じ流れ）
+function startBreakQuest(element){
+  const stage=BREAK_QUESTS[element];
+  const team=netParty(party);
+  if(run||N.mode||!stage||!team.length||!spendSortieStamina(stage))return;
+  reseed('break-'+element);
+  run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,stage);
+  $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して訓練施設へ';$('campRetreat').hidden=false;
+  fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
+}
 const campaignIndex=id=>CAMPAIGN.findIndex(s=>s.id===id);
 function campaignChapter(stage){
   const index=campaignIndex(stage?.id);
@@ -301,6 +319,7 @@ function missionNumber(stage){
 }
 function stageBoss(stage){
   if(stage?.event)return stage.boss;
+  if(stage?.breakBoss)return stage.breakBoss;
   const chapter=campaignChapter(stage);
   return chapter?.lastStage===stage?.id&&chapter?.boss?CAMPAIGN_BOSSES[chapter.boss]:null;
 }
@@ -1034,19 +1053,22 @@ try{
       const key='dd_save_pre_unique_roster';
       if(!gameStorage.getItem(key))gameStorage.setItem(key,rawSave);
     }catch{}
+    studentBreaks=loadBreaks(s.studentBreaks,owned);breakMaterials=loadBreakMaterials(s.breakMaterials);
     studentLevels=loadStudentLevels(s.studentLevels,owned);
+    // 突破の上限を超えたレベルは、上限まで下げる
+    for(const id of owned)if(studentLevelOf(studentLevels[id])>levelCapOf(id))studentLevels[id]=levelCapOf(id);
     gearBag=readGears(s.gears);gearEquips=readGearEquips(s.equips,owned,gearBag);equipQuest=readEquipQuest(s.equipQuest);skipSortiePick=s.skipSortiePick===true;controlScheme=s.controlScheme==='drag'?'drag':'stick';
     gearSeq=gearBag.reduce((max,g)=>Math.max(max,g.id),0)+1;
     teacherName=sanitizeTeacherName(s.teacherName);
     for(const id of owned){
       const level=studentLevelOf(studentLevels[id]);
       const xp=s.studentXP?.[id];
-      if(level<STUDENT_LEVEL_MAX&&Number.isSafeInteger(xp)&&xp>0)studentXP[id]=Math.min(xp,levelXP(level)-1);
+      if(level<levelCapOf(id)&&Number.isSafeInteger(xp)&&xp>0)studentXP[id]=Math.min(xp,levelXP(level)-1);
     }
     const legacyXP=campaignAmount(s.campaign?.xpMaterials),legacyRankStock=campaignAmount(s.storyLimitMaterials);
     if(legacyXP||legacyRankStock){
       growthMigrated=true;
-      const members=owned.filter(id=>studentLevelOf(studentLevels[id])<STUDENT_LEVEL_MAX);
+      const members=owned.filter(id=>studentLevelOf(studentLevels[id])<levelCapOf(id));
       const total=legacyXP*4;
       for(const [i,id] of members.entries())addStudentXP(id,Math.floor(total/members.length)+Number(i<total%members.length));
       coins+=legacyRankStock*100;
@@ -1077,7 +1099,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

@@ -303,6 +303,8 @@ $('retryBtn').onclick=()=>{
 $('facilityBtn').onclick=showFacility;
 $('facilityBack').onclick=()=>{$('facilityOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();$('facilityBtn').focus?.();};
 $('facilitySolo').onclick=()=>askSortieMember(startFacility);
+// 突破クエスト（属性ごと）
+for(const el of ['fire','water','wood'])$('breakQuest'+el[0].toUpperCase()+el.slice(1)).onclick=()=>askSortieMember(()=>startBreakQuest(el));
 $('facilitySkip').onclick=()=>{
   const name=netParty(party)[0],r=skipDrill(name);
   if(!r){$('drillSkipResult').textContent='スキップできませんでした。';return;}
