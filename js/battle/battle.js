@@ -21,7 +21,7 @@ function trait(a,key){
   return passive*equipMul(a.c.name,key==='dmg'?'atk':key,a.owner)*moveUp;
 }
 // 迎撃学園（拠点）は世界の中心に固定。敵は周りから、この縁へ向かってくる。
-const BASE_R=40; // 学園の縁（表示幅80pxに合わせた突破半径）
+const BASE_R=60; // 学園の縁（表示幅120pxに合わせた突破半径）
 const BASE_CENTER=()=>({x:WW()/2,y:WH()/2});
 // 最初は遮蔽物を置かない。遮蔽物・設備は学園から出す（電撃銃・バリア）
 function makeCover(){return [];}

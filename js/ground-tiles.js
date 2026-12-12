@@ -2,7 +2,7 @@
 // 素材は256×256の正方形。ゲーム内の表示サイズ（GROUND_DRAW_PX）は素材の解像度と独立して決める。
 // 素材ファイルが無い間は、自動で仮の模様を作って使う。正式素材は src に画像パスを入れると差し替わる。
 const GROUND_SRC_PX=256;
-const GROUND_DRAW_PX=64;
+const GROUND_DRAW_PX=40; // 1マス40px。学園（120px）の3分の1の道路幅にするため
 
 // 地面・装飾の種類。variants は同じ地面の模様の数（繰り返し感を減らすため、場所ごとに模様を選ぶ）。
 // src は variants と同じ数の画像パスの配列（任意）。decor は透明な背景の上に描く装飾。edge は隣が違う地面との境界にかぶせる縁。
@@ -38,7 +38,8 @@ const GROUND_LAYOUTS={
   'chapter-1':{ // 住宅街
     base:'grass',
     rules:[
-      {tile:'asphalt',rect:[.3,0,.7,1]},
+      {tile:'asphalt',col:.5},
+      {tile:'asphalt',row:.5},
       {tile:'concrete',rect:[0,0,1,.12]},
       {tile:'dirt',rect:[0,.8,.2,1]},
     ],
@@ -53,7 +54,7 @@ const GROUND_LAYOUTS={
   'chapter-2':{ // 農村地帯
     base:'farmGrass',
     rules:[
-      {tile:'farmRoad',rect:[0,.42,1,.52]},
+      {tile:'farmRoad',row:.5},
       {tile:'plowed',rect:[0,0,.38,.4]},
       {tile:'paddy',rect:[.62,0,1,.4]},
       {tile:'canal',rect:[0,.62,1,.68]},
@@ -64,7 +65,7 @@ const GROUND_LAYOUTS={
   'chapter-3':{ // 工業地帯
     base:'dirtyConcrete',
     rules:[
-      {tile:'industrialAsphalt',rect:[.3,0,.7,1]},
+      {tile:'industrialAsphalt',col:.5},
       {tile:'steelPlate',rect:[0,0,.25,.5]},
       {tile:'gravel',rect:[.75,.6,1,1]},
       {tile:'yellowZone',rect:[.25,.8,.75,1]},
@@ -174,6 +175,9 @@ function groundGrid(layout,cols,rows,gh){
       const fx=(c*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/WW(),fy=(r*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/gh;
       let id=layout.base;
       for(const rule of layout.rules){
+        // col / row は、マス1つ分の道路（列・行の割合）
+        if(rule.col!==undefined){if(c===Math.floor(rule.col*cols)){id=rule.tile;break;}continue;}
+        if(rule.row!==undefined){if(r===Math.floor(rule.row*rows)){id=rule.tile;break;}continue;}
         if(fx>=rule.rect[0]&&fx<rule.rect[2]&&fy>=rule.rect[1]&&fy<rule.rect[3]){id=rule.tile;break;}
       }
       line.push(id);
@@ -228,8 +232,8 @@ function groundLayoutIdFor(stage){
 
 // 地面を描く。並べ方は一度だけ作り、今の画面に見えている分だけ描く（画面の外は省く）。
 function drawGround(stage){
-  // 地面の範囲は以前と同じ（道路の割合がずれないように、zoneTop の変更の影響を受けない）
-  const top=Math.min(WH()-112-64,Math.max(WH()*.52,WH()-275)+40);
+  // 地面は世界全体に広げる
+  const top=zoneTop();
   if(WH()-top<=0)return;
   const layoutId=groundLayoutIdFor(stage);
   const layout=GROUND_LAYOUTS[layoutId]??GROUND_LAYOUTS.default;
