@@ -49,7 +49,7 @@ const GROUND_LAYOUTS={
       {cell:'grass',next:'dirt',tile:'dirtGrassEdge'},
       {cell:'asphalt',next:'concrete',tile:'curbEdge'},
     ],
-    decor:[{tile:'weeds',on:'grass',chance:.12},{tile:'cracks',on:'asphalt',chance:.05}],
+    decor:[{tile:'cracks',on:'asphalt',chance:.05}], // 草のデコレーション（weeds）は、おかしく見えるので一旦外す
   },
   'chapter-2':{ // 農村地帯
     base:'farmGrass',
@@ -189,11 +189,15 @@ function groundGrid(layout,cols,rows,gh){
 
 // 地面の並べ方（世界全体の一覧）を一度だけ作る。描画は毎フレーム、見えている分だけ行う。
 function buildGroundOps(layoutId,layout,top){
-  const gh=WH()-top;
-  const cols=Math.ceil(WW()/GROUND_DRAW_PX),rows=Math.ceil(gh/GROUND_DRAW_PX);
-  const size=GROUND_DRAW_PX,grid=groundGrid(layout,cols,rows,gh);
+  const gh=WH()-top,size=GROUND_DRAW_PX;
+  // 行・列の数は奇数にして、真ん中のマスが世界の中心に来るようにする（道路を中央に置くため）
+  let cols=Math.ceil(WW()/size),rows=Math.ceil(gh/size);
+  if(cols%2===0)cols++;
+  if(rows%2===0)rows++;
+  const x0=WW()/2-cols*size/2,y0=top+gh/2-rows*size/2;
+  const grid=groundGrid(layout,cols,rows,gh);
   const ops=[];
-  const add=(id,v,c,r,flip,rot,overlap)=>ops.push({id,v,x:c*size,y:top+r*size,size:size+overlap,flip,rot});
+  const add=(id,v,c,r,flip,rot,overlap)=>ops.push({id,v,x:x0+c*size,y:y0+r*size,size:size+overlap,flip,rot});
   // 1. 地面タイル（隣とのすき間が見えないように、わずかに重ねる）
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     const id=grid[r][c],def=GROUND_TILES[id];
