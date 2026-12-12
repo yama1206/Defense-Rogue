@@ -163,13 +163,17 @@ const EVENT_STAGES=EVENT_LEADS.map(([title,place,waves,brief,opening,answer,endi
 });
 let eventCleared=0,eventSelected=0;
 function eventBackdrop(stage){return 'assets/event/'+EVENT_CHAPTERS[stage.chapterIndex].scene+'.webp';}
+// 期間限定クエストの終了日時：限定ガチャ「紅の護衛」と同じ（日本時間 12/25 0:00）。menu.js の LIMITED_BANNERS と合わせる
+const EVENT_UNTIL=Date.parse('2026-12-25T00:00:00+09:00');
+const eventEnded=(now=Date.now())=>now>=EVENT_UNTIL;
 function renderEventSortie(){
   const {amount,nextIn}=staminaStatus();
   $('eventStamina').textContent=`${staminaLabel()}`+(nextIn?` · 次の回復まで約${Math.ceil(nextIn/60000)}分`:'');
   const short=amount<EVENT_GROWTH.cost;
-  $('eventSortie').disabled=short||!netParty(party).length;
+  const ended=eventEnded();
+  $('eventSortie').disabled=short||!netParty(party).length||ended;
   $('eventHost').disabled=$('eventSortie').disabled;
-  $('eventSortie').textContent=short?'スタミナ不足':`出撃する · スタミナ ${EVENT_GROWTH.cost}`;
+  $('eventSortie').textContent=ended?'開催期間は終了しました':short?'スタミナ不足':`出撃する · スタミナ ${EVENT_GROWTH.cost}`;
 }
 function renderEvent(){
   const stage=EVENT_STAGES[eventSelected],chapter=EVENT_CHAPTERS[stage.chapterIndex];
@@ -211,7 +215,7 @@ function showEvent(resume=false){
 }
 function startEvent(stage){
   const team=netParty(party);
-  if(run||N.mode||stage.index>eventCleared||!team.length||!spendSortieStamina(stage))return;
+  if(run||N.mode||eventEnded()||stage.index>eventCleared||!team.length||!spendSortieStamina(stage))return;
   reseed('event-'+stage.id);
   run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,stage);
   $('eventOv').classList.remove('show');$('campRetreat').textContent='撤退してイベントへ';$('campRetreat').hidden=false;

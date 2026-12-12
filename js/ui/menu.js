@@ -4,7 +4,7 @@ const PARTY_MINI_ART={braid:'assets/images/fubuki-mini/front.webp'};
 function renderMenu(){renderMenuStamina();$("upgradeStrip").replaceChildren();
   renderMailBadge();
   renderAchievements();
-  $('eventHomeHint').textContent=EVENT_NAME+' · '+eventCleared+' / '+EVENT_STAGES.length;
+  $('eventHomeHint').textContent=eventEnded()?'開催終了（12/25 0:00に終了）':EVENT_NAME+' · '+eventCleared+' / '+EVENT_STAGES.length;
   renderPromotion();
   renderTeacher();
   const challengeUnlocked=teacherProgress().level>=CHALLENGE_LEVEL;

@@ -224,7 +224,7 @@ $('eventBack').onclick=()=>{
 };
 $('eventSortie').onclick=()=>{
   const stage=EVENT_STAGES[eventSelected];
-  if(!run&&!N.mode&&staminaStatus().amount>=EVENT_GROWTH.cost)openStory(stage,'intro',()=>askSortieMember(()=>startEvent(stage)),$('eventSortie'));
+  if(!run&&!N.mode&&!eventEnded()&&staminaStatus().amount>=EVENT_GROWTH.cost)openStory(stage,'intro',()=>askSortieMember(()=>startEvent(stage)),$('eventSortie'));
 };
 $('eventHost').onclick=()=>{
   if(run||N.mode||$('eventHost').disabled)return;
