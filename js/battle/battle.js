@@ -355,7 +355,7 @@ function stopAtCover(R,enemy,nextY,dt){
   return true;
 }
 // ---- 範囲魔法・召喚魔法 ----
-const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=10;
+const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=20,ZONE_PER_OWNER=5;
 const GOLEM_LIFE=8,GOLEM_MAX_PER_OWNER=5,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
 // 敵がゴーレムに気づく距離（ごく近いときだけ狙われる）。ゴーレムの体力は、呼び出した人の体力の50%
 const GOLEM_SIGHT=48;
@@ -363,7 +363,12 @@ const GOLEM_SIGHT=48;
 function castZone(R,a,p,damage){
   a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
   const zones=(R.zones??=[]);
-  zones.push({x:p.x,y:p.y,r:ZONE_RADIUS*(stOf(R,a.owner).areaMul??1),life:ZONE_LIFE,tick:0,dmg:damage*.5,element:a.c.element});
+  // 出る数：アップグレード前は1つ。武器を重ねる（進化版も含む）たびに1つずつ増える（最大ZONE_PER_OWNER個）
+  const picks=(R.weaponLevels?.[a.owner]?.[a.c.wpn]??0)+(R.weaponLevels?.[a.owner]?.[a.c.wpn+'+']??0);
+  const count=Math.min(ZONE_PER_OWNER,1+picks);
+  const mine=zones.filter(z=>z.owner===a.owner);
+  while(mine.length>=count){const old=mine.shift();zones.splice(zones.indexOf(old),1);}
+  zones.push({x:p.x,y:p.y,r:ZONE_RADIUS*(stOf(R,a.owner).areaMul??1),life:ZONE_LIFE,tick:0,dmg:damage*.5,element:a.c.element,owner:a.owner});
   if(zones.length>ZONE_MAX)zones.shift();
   pop(p.x,p.y-ZONE_RADIUS*.6,'範囲','#c9b6f2');
   soundEvent(R,'ZONE',a.owner);
