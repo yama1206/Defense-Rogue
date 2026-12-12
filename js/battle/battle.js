@@ -607,6 +607,36 @@ function updateFacilities(R,dt){
 const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 // 敵の降りてくる速さ（全体の体感を落ち着かせる倍率）
 const ENEMY_SPEED_MUL=.68;
+// 特殊任務（救出・探索・防衛）の判定。目的地には味方が MISSION_REACH 以内に入ると到着。
+const MISSION_REACH=46;
+function missionTarget(m){const c=BASE_CENTER();return m.at?{x:c.x+m.at[0],y:c.y+m.at[1]}:null;}
+function missionText(R,m){
+  const left=Math.max(0,Math.ceil(m.limit-R.phaseT));
+  const name={rescue:'救出',explore:'探索',defend:'防衛'}[m.kind];
+  if(m.kind==='defend')return `${name} 残り${left}秒｜侵入 ${R.breachCount}/${m.maxBreach}`;
+  return `${name} 残り${left}秒｜${m.kind==='rescue'?'救出地点へ':'目的地へ'}`;
+}
+function failMission(R,reason){
+  if(R.over)return;
+  const c=BASE_CENTER();
+  pop(c.x,c.y-BASE_R-24,reason,'#ff8080');
+  gameOver();
+}
+function checkMission(R){
+  const m=missionObjective(R.stage);
+  if(!m||R.over||R.paused)return;
+  if(m.kind==='rescue'&&R.allies.some(a=>a.hp<=0)){failMission(R,'生徒が倒れた');return;}
+  if(m.kind==='defend'&&R.breachCount>m.maxBreach){failMission(R,'防衛線を越えられた');return;}
+  const target=missionTarget(m);
+  if(target&&m.kind!=='defend'&&R.allies.some(a=>a.hp>0&&Math.hypot(a.x-target.x,a.y-target.y)<=MISSION_REACH)){
+    finishMission();return;
+  }
+  if(R.phaseT>=m.limit){
+    if(m.kind==='defend'&&R.breachCount<=m.maxBreach)finishMission();
+    else failMission(R,'時間切れ');
+  }
+}
+
 function update(dt){
   const R=run;
   R.t+=dt;
@@ -703,7 +733,8 @@ function update(dt){
     if(!e.breached&&Math.hypot(c.x-e.x,c.y-e.y)<=BASE_R){
       // 学園の縁に着いた＝突破。突破ダメージは一度だけ。
       e.breached=true;R.breachCount++;
-      for(const a of alive)damageUnit(a,5,e.element);
+      // 遮蔽物をなくしたので突破は増える。1回あたりのダメージは5→3に下げた
+      for(const a of alive)damageUnit(a,3,e.element);
       pop(e.x,e.y-20,'防衛線突破','#ff8080');
     }
   }
@@ -753,6 +784,7 @@ function update(dt){
   updateRevive(R,dt);
   updateFacilities(R,dt);
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
+  checkMission(R);
   for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
   R.pops=R.pops.filter(p=>p.life>0);
   if(R.phaseT>=phaseSecondsOf(R.stage)&&!R.paused&&!R.over){

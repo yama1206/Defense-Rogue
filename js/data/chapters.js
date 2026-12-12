@@ -12,6 +12,17 @@ const wavesFor=stage=>Array(phaseCountOf(stage)).fill(0);
 const phaseCountOf=stage=>stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
 // 1フェーズは全モード共通で1分（キャンペーンは3フェーズ、ほかも3フェーズ）
 const phaseSecondsOf=stage=>phaseCountOf(stage)===CAMPAIGN_PHASES?CAMPAIGN_PHASE_SECONDS:PHASE_SECONDS;
+// 特殊任務の目標（学園の中心からのずれ at:[x,y]、制限時間 limit は秒）。
+// rescue＝生徒が目的地へたどり着く（倒れたら失敗）／explore＝目的地へ行く（時間内）／defend＝制限時間まで防ぐ（侵入は maxBreach まで）
+const MISSION_OBJECTIVES={
+  '1-2':{kind:'explore',at:[-250,-190],limit:120},
+  '1-4':{kind:'rescue',at:[270,-150],limit:90},
+  '2-2':{kind:'explore',at:[-260,150],limit:120},
+  '2-4':{kind:'defend',limit:150,maxBreach:6},
+  '3-2':{kind:'explore',at:[250,200],limit:120},
+  '3-4':{kind:'rescue',at:[-280,-120],limit:120},
+};
+const missionObjective=stage=>stage&&!stage.event&&!stage.training?(MISSION_OBJECTIVES[stage.id]??null):null;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;
 function waveInterval(stage,phase,players=1){
   return Math.max(.52,(stage.pace*.74+.20-(phase-1)*.029)/(1+.12*(players-1)));

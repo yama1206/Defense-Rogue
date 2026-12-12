@@ -64,7 +64,8 @@ function updateHUD(){
   if(!run||run.over)return;renderUpgradeStrip();
   const alive=run.allies.filter(a=>a.hp>0),sum=Math.ceil(alive.reduce((s,a)=>s+a.hp,0));
   const boss=run.enemies.find(e=>e.boss);
-  const objective=boss?`${stageBoss(run.stage)?.name??'ボス'} HP ${Math.ceil(boss.hp)}/${Math.ceil(boss.max)}`:`残り ${Math.max(0,Math.ceil(phaseSecondsOf(run.stage)-run.phaseT))}秒（撃破 ${run.kills}）`;
+  const mission=missionObjective(run.stage);
+  const objective=boss?`${stageBoss(run.stage)?.name??'ボス'} HP ${Math.ceil(boss.hp)}/${Math.ceil(boss.max)}`:mission?missionText(run,mission):`残り ${Math.max(0,Math.ceil(phaseSecondsOf(run.stage)-run.phaseT))}秒（撃破 ${run.kills}）`;
   hud.textContent=(run.challenge?'チャレンジ｜':run.online?'協力｜':'ソロ｜')+(run.stage?run.stage.place+'｜':'')+`フェーズ ${run.phase}/${wavesFor(run.stage,run.challenge).length}｜${objective}｜味方 ${alive.length}/${run.allies.length}（HP計 ${sum}）${run.challenge?`｜🪙 ${run.coins}`:''}`;
   const group=run.allies.filter(a=>a.owner===mySlot()&&a.hp>0),a=manualUnit(run,mySlot()),box=$('battleUnits');
   const key=group.map(b=>b.idx).join(',')+':'+(a?.idx??'');

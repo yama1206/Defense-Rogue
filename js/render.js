@@ -53,6 +53,16 @@ function drawSchoolBase(){
   const w=SCHOOL_BASE.width,h=w*schoolBaseImg.naturalHeight/schoolBaseImg.naturalWidth;
   ctx.drawImage(schoolBaseImg,WW()/2-w/2,WH()/2-h/2,w,h);
 }
+// 特殊任務の目的地（救出地点・目的地）。防衛任務は学園そのものが目標なので描かない
+function drawMissionTarget(){
+  const m=run&&missionObjective(run.stage),p=m&&missionTarget(m);
+  if(!p)return;
+  ctx.save();ctx.strokeStyle='#ffe27a';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+  ctx.beginPath();ctx.arc(p.x,p.y,MISSION_REACH,0,Math.PI*2);ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle='#ffe27a';ctx.font='bold 14px system-ui';ctx.textAlign='center';
+  ctx.fillText(m.kind==='rescue'?'救出地点':'目的地',p.x,p.y-MISSION_REACH-8);
+  ctx.restore();
+}
 function draw(){
   if(run)updateCamera(run);
   const g=ctx.createLinearGradient(0,0,0,H);
@@ -76,6 +86,7 @@ function draw(){
   // 地面（タイルマップ。地面は見た目だけで、当たり判定は障害物側で行う）
   drawGround(run.stage);
   drawSchoolBase();
+  drawMissionTarget();
   for(const w of run.cover){
     ctx.fillStyle=w.hp<=0?'#2b3340':w.temp?'#5a6fe0':'#64718b';
     ctx.fillRect(w.x-w.w/2,w.y-w.h/2,w.w,w.h);
