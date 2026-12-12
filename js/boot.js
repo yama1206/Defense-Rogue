@@ -62,7 +62,7 @@ function resize(){
   ctx.setTransform(d*viewScale,0,0,d*viewScale,viewX*d,viewY*d);
 }
 resize();
-const TY=()=>WH()-112, WALL=()=>WH()-65, zoneTop=()=>Math.min(TY()-64,Math.max(WH()*.52,WH()-275)+40);
+const TY=()=>WH()/2+190, WALL=()=>WH(), zoneTop=()=>0; // 味方は学園の下に並ぶ。古い壁の線と操作の境目はなし
 const SPACING=90;   // 味方の初期配置の間隔
 const ENGAGE=170;   // 敵が味方の上で足止めされる距離
 const MAX_PARTY=4, COOP_SLOTS=4, CPU_OWNER=-1, SKILL_COOLDOWN=20;

@@ -20,9 +20,11 @@ function trait(a,key){
   const moveUp=key==='speed'?(stOf(run,a.owner).moveMul??1):1;
   return passive*equipMul(a.c.name,key==='dmg'?'atk':key,a.owner)*moveUp;
 }
-function makeCover(){
-  return [0.2,0.5,0.8].map(f=>({x:Math.round(WW()*f),y:zoneTop(),w:Math.min(72,WW()*.20),h:14,hp:42,max:42}));
-}
+// 迎撃学園（拠点）は世界の中心に固定。敵は周りから、この縁へ向かってくる。
+const BASE_R=150;
+const BASE_CENTER=()=>({x:WW()/2,y:WH()/2});
+// 最初は遮蔽物を置かない。遮蔽物・設備は学園から出す（電撃銃・バリア）
+function makeCover(){return [];}
 function unitRange(a,R){
   const S=stOf(R,a.owner);
   if(a.c.wpn==='BLADE')return weaponOf(a.c).range+S.rangeAdd*.45;
@@ -74,7 +76,7 @@ function damageEnemy(e,dmg,element){
 }
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function walkTo(a,x,y,dt){
-  x=clamp(x,18,WW()-18);y=clamp(y,45,WALL()-13);
+  x=clamp(x,18,WW()-18);y=clamp(y,18,WH()-13);
   const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy)||1;
   const m=Math.min(1,weaponOf(a.c).speed*trait(a,'speed')*dt/len);
   a.x+=dx*m;a.y+=dy*m;
@@ -145,7 +147,7 @@ function triggerSkill(R,a,point){
     const angle=d>1?Math.atan2(dy,dx):(a.gunAngle??-Math.PI/2);
     if(kind==='bladeStep'){
       const dash=Math.max(0,Math.min(p1,d-(near===pos?26:0)));
-      a.x=clamp(a.x+Math.cos(angle)*dash,18,WW()-18);a.y=clamp(a.y+Math.sin(angle)*dash,45,WALL()-13);
+      a.x=clamp(a.x+Math.cos(angle)*dash,18,WW()-18);a.y=clamp(a.y+Math.sin(angle)*dash,18,WH()-13);
       if(a.owner>=0&&manualUnit(R,a.owner)===a)R.moves[a.owner]=null;
       a.guard=Math.max(a.guard,3);a.guardMul=Math.min(a.guardMul,.7);
       bladeSwing(R,a,angle,63,p2,1.08);
@@ -399,7 +401,7 @@ function castSummon(R,a,p,damage){
   while(mine.length>=count){const old=mine.shift();golems.splice(golems.indexOf(old),1);}
   // ゴーレムの体力は呼び出した人の最大HPの50%、攻撃力は100%
   const hp=Math.max(1,Math.round(a.maxHp*.5));
-  golems.push({x:clamp(p.x,18,WW()-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE*(stOf(R,a.owner).durMul??1),hp,maxHp:hp,golem:true,tick:0,dmg:damage,element:a.c.element,owner:a.owner});
+  golems.push({x:clamp(p.x,18,WW()-18),y:clamp(p.y,18,WH()-13),life:GOLEM_LIFE*(stOf(R,a.owner).durMul??1),hp,maxHp:hp,golem:true,tick:0,dmg:damage,element:a.c.element,owner:a.owner});
   pop(p.x,p.y-20,'召喚','#f5d58a');
   soundEvent(R,'SUMMON',a.owner);
 }
@@ -560,7 +562,7 @@ function updateRevive(R,dt){
 // ---- 設備：電撃銃・バリア（研究で解放）。ステージの facilities に書かれた設備だけが動く ----
 const ELECTRIC_GUN={cd:1.4,range:260,dmg:12,slow:1.5,zapLife:.18};
 const BARRIER_TUNE={cd:30,life:8,hp:40,w:92,h:12};
-function electricGunPos(){return{x:WW()/2,y:WALL()-8};}
+function electricGunPos(){const c=BASE_CENTER();return{x:c.x,y:c.y-BASE_R-10};}
 function updateFacilities(R,dt){
   R.facilities??=new Set(R.stage?.facilities??[]);
   R.zaps=(R.zaps??[]).filter(z=>(z.t-=dt)>0);
@@ -582,7 +584,9 @@ function updateFacilities(R,dt){
     const active=R.cover.some(w=>w.barrier&&w.hp>0&&w.t>0);
     if(R.barrierCd<=0&&!active){
       R.barrierCd=BARRIER_TUNE.cd;
-      R.cover.push({x:WW()/2,y:WALL()-30,w:BARRIER_TUNE.w,h:BARRIER_TUNE.h,hp:BARRIER_TUNE.hp,max:BARRIER_TUNE.hp,temp:true,t:BARRIER_TUNE.life,owner:null,barrier:true});
+      const c=BASE_CENTER(),tgt=nearest(R.enemies.filter(e=>e.hp>0),c.x,c.y);
+      const ang=tgt?Math.atan2(tgt.y-c.y,tgt.x-c.x):-Math.PI/2;
+      R.cover.push({x:c.x+Math.cos(ang)*(BASE_R+40),y:c.y+Math.sin(ang)*(BASE_R+40),w:BARRIER_TUNE.w,h:BARRIER_TUNE.h,hp:BARRIER_TUNE.hp,max:BARRIER_TUNE.hp,temp:true,t:BARRIER_TUNE.life,owner:null,barrier:true});
     }
   }
 }
@@ -609,16 +613,16 @@ function update(dt){
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
     const tankShare=stage.tank+late*(R.challenge ? .022 : .009);
     const sc=(1+(R.challenge ? .19 : .105)*step)*(1+.025*late)*stage.hp*(1+.13*(groupSize-1));
-    const gutter=14,lane=(WW()-gutter*2)/n;
+    const c0=BASE_CENTER(),ringR=Math.min(WW(),WH())/2-6;
     for(let i=0;i<n;i++){
       const r=rnd(),type=r<tankShare?'tank':r<tankShare+stage.fast?'fast':'normal';
       const T={normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}}[type];
       const element=rollEnemyElement(R.stage);
       const skin=chapter?.skins?.[type],factor=skin==='shellGuard'?1.12:1;
-      const x=gutter+(i+.15+.7*rnd())*lane;
+      const ang=rnd()*Math.PI*2,x=c0.x+Math.cos(ang)*ringR,ry=c0.y+Math.sin(ang)*ringR;
       const mon=pickMonster(R,type),beh=monsterBehavior(mon);
       const hpMul=beh?.hpMul??1;
-      R.enemies.push({type,element,mon,x,y:-20-rnd()*9,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
+      R.enemies.push({type,element,mon,x,y:ry,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
     }
     R.spawned+=n;
   }
@@ -638,7 +642,7 @@ function update(dt){
       const p=R.moves[a.owner];
       if(p){
         const elapsed=Math.min(dt,Math.max(0,p.t)),speed=weaponOf(a.c).speed*trait(a,'speed');
-        a.x=clamp(a.x+p.dx*speed*elapsed,18,WW()-18);a.y=clamp(a.y+p.dy*speed*elapsed,45,WALL()-13);
+        a.x=clamp(a.x+p.dx*speed*elapsed,18,WW()-18);a.y=clamp(a.y+p.dy*speed*elapsed,18,WH()-13);
         p.t-=dt;if(p.t<=0)R.moves[a.owner]=null;
       }
     }
@@ -655,12 +659,12 @@ function update(dt){
     const beh=monsterBehavior(e.mon);
     if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1))*dt,10,WW()-10);
     const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
-    const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.abs(a.y-e.y)<ENGAGE&&Math.abs(a.x-e.x)<105),e.x,e.y);
+    const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<ENGAGE),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
-    const nextY=e.y+e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1);
+    const c=BASE_CENTER(),toX=c.x-e.x,toY=c.y-e.y,toD=Math.hypot(toX,toY)||1;
+    const step=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1);
     e.engaged=!!eng;
     e.atk-=dt;
-    if(stopAtCover(R,e,nextY,dt))continue;
     // 弾を撃つのは遠距離の敵（一部）だけ。それ以外の敵は、ぶつかった味方に直接ダメージを与える。
     const ranged=monsterIsRanged(e.mon);
     const holding=!ranged&&!!eng&&Math.hypot(eng.x-e.x,eng.y-e.y)<=e.r+12;
@@ -680,18 +684,15 @@ function update(dt){
       }
       soundEvent(R,'enemy');
     }
-    // 射撃時だけ歩みを緩め、壁を越えてゆっくりと迫る。ぶつかっている間はその場に留まる。
-    if(e.breached)e.y=WALL()-18;
-    else if(!holding)e.y=nextY;
+    // 学園へ向かって進む。ぶつかっている間や、学園の縁に着いた後はその場に留まる。
+    if(!e.breached&&toD>BASE_R&&!holding){e.x+=toX/toD*step;e.y+=toY/toD*step;}
+    if(!e.breached&&Math.hypot(c.x-e.x,c.y-e.y)<=BASE_R){
+      // 学園の縁に着いた＝突破。突破ダメージは一度だけ。
+      e.breached=true;R.breachCount++;
+      for(const a of alive)damageUnit(a,5,e.element);
+      pop(e.x,e.y-20,'防衛線突破','#ff8080');
+    }
   }
-  R.enemies=R.enemies.filter(e=>{
-    if(e.boss||e.y<WALL()||e.hp<=0)return true;
-    for(const a of alive)damageUnit(a,5,e.element);
-    // 有限フェーズで突破した敵も倒せるようにし、突破ダメージは一度だけ。
-    e.breached=true;R.breachCount++;e.y=WALL()-18;
-    pop(e.x,e.y-20,'防衛線突破','#ff8080');
-    return true;
-  });
   advanceEnemyBullets(R,dt);
 
   const pending=incomingDamage(R.enemies,R.bullets);
