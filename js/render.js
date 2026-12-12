@@ -205,6 +205,14 @@ function drawBlastImpacts(effects){
   ctx.save();
   for(const e of effects){
     const t=clamp(1-e.life/BLAST_FX_TIME,0,1),alpha=1-t,ease=1-(1-t)*(1-t);
+    // 爆発の範囲：範囲魔法の陣と同じ薄さの赤い円（ダメージの届く範囲）。だんだん消える
+    if(e.zone>0){
+      const f=clamp(e.zone/BLAST_RANGE_TIME,0,1),r=e.radius??ROCKET_BLAST_RADIUS;
+      ctx.globalAlpha=f*.16;ctx.fillStyle='#ff4d4d';
+      ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=f*.6;ctx.strokeStyle='#ff6b6b';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(e.x,e.y,r,0,Math.PI*2);ctx.stroke();
+    }
     const color=shotColor(e.element,'#ffab58'),edge=shotColor(e.element,'#ffd088');
     // 実際の爆発範囲（ダメージの届く円）に合わせて、大きく広げる
     const big=(e.radius??ROCKET_BLAST_RADIUS)*(reduce?.6:.35+.75*ease);

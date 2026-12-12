@@ -411,7 +411,7 @@ Object.assign(N,{
       bulletAngles:row(R.bullets,NET_BULLETS,b=>Number.isFinite(b.vx)&&Number.isFinite(b.vy)?Math.round(Math.atan2(b.vy,b.vx)*100)/100:null),
       slashes:row(R.slashes||[],24,s=>[n(s.x),n(s.y),s.angle,s.radius,s.arc,s.t,s.element??null]),
       pops:row(R.pops.slice(-20),20,p=>[n(p.x),n(p.y),p.t,p.c,n(p.life)]),
-      blastImpacts:R.blastImpacts?.length?row(R.blastImpacts,BLAST_FX_LIMIT,e=>[n(e.x),n(e.y),e.tier,e.element,e.life]):undefined,
+      blastImpacts:R.blastImpacts?.length?row(R.blastImpacts,BLAST_FX_LIMIT,e=>[n(e.x),n(e.y),e.tier,e.element,e.life,n(e.radius??58),n(e.zone??0)]):undefined,
       focus:R.aim.map(f),control:R.controlled,autoMove:R.autoMove,autoSkill:R.autoSkill,
       cover:row(R.cover,7,w=>[n(w.x),n(w.y),w.w,w.h,n(w.hp),w.max,w.temp===true]),
       enemyShots:row(R.enemyShots,NET_ENEMY_SHOTS,b=>[n(b.x),n(b.y),b.element??null]),
@@ -477,9 +477,9 @@ Object.assign(N,{
       enemies:s.enemies.map(([type,x,y,hp,max,r,engaged,element,mon],i)=>({type,x,y,hp,max,r,engaged,element,mon,boss:i===bossIndex,...(i===bossIndex?bossCue:{})})),
       bullets:s.bullets.map(([x,y],i)=>({x,y,element:bulletElements[i],angle:bulletAngles[i]})),
       slashes:arr(s.slashes,24,r=>row(r,7)&&r.slice(0,6).every(num)&&r[3]>=4&&r[3]<=1000&&r[4]>0&&r[4]<=Math.PI&&r[5]>0&&r[5]<=.22&&(r[6]===null||validElement(r[6])))?s.slashes.map(([x,y,angle,radius,arc,t,element])=>({x,y,angle,radius,arc,t,element})):[],pops:s.pops.filter(p=>!/^\+\d+🪙$/.test(p[2])).map(([x,y,t,c,life])=>({x,y,t,c,life})),
-      blastImpacts:arr(s.blastImpacts,BLAST_FX_LIMIT,e=>row(e,5)&&num(e[0])&&num(e[1])&&e[0]>=-80&&e[0]<=W+80&&e[1]>=-80&&e[1]<=H+80&&
-        Number.isInteger(e[2])&&e[2]>=1&&e[2]<=3&&(e[3]===null||validElement(e[3]))&&num(e[4])&&e[4]>0&&e[4]<=BLAST_FX_TIME)?
-        s.blastImpacts.map(([x,y,tier,element,life])=>({x,y,tier,element,life})):[],
+      blastImpacts:arr(s.blastImpacts,BLAST_FX_LIMIT,e=>row(e,7)&&num(e[0])&&num(e[1])&&e[0]>=-80&&e[0]<=W+80&&e[1]>=-80&&e[1]<=H+80&&num(e[5])&&e[5]>0&&e[5]<=200&&num(e[6])&&e[6]>=0&&e[6]<=BLAST_RANGE_TIME&&
+        Number.isInteger(e[2])&&e[2]>=1&&e[2]<=3&&(e[3]===null||validElement(e[3]))&&num(e[4])&&e[4]<=BLAST_FX_TIME)?
+        s.blastImpacts.map(([x,y,tier,element,life,radius,zone])=>({x,y,tier,element,life,radius,zone})):[],
       aim:s.focus.map(r=>r?{x:r[0],y:r[1],t:r[2]}:null),controlled:s.control,autoMove:s.autoMove,autoSkill:s.autoSkill,
       cover:s.cover.map(([x,y,w,h,hp,max,temp])=>({x,y,w,h,hp,max,temp})),
       enemyShots:s.enemyShots.map(([x,y,element])=>({x,y,element})),

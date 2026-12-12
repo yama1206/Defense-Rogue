@@ -214,6 +214,8 @@ function advanceEnemyBullets(R,dt){
   });
 }
 const BLAST_FX_TIME=.36,BLAST_FX_LIMIT=24;
+// 爆発の範囲（薄い赤い円）は、爆発の光より少し長く残す
+const BLAST_RANGE_TIME=.6;
 function addBlastImpact(R,x,y,tier,element){
   const effects=R.blastImpacts??=[];
   if(effects.length>=BLAST_FX_LIMIT)effects.shift();
@@ -222,7 +224,9 @@ function addBlastImpact(R,x,y,tier,element){
 function tickBlastImpacts(R,dt){
   if(!R.blastImpacts?.length)return;
   for(let i=R.blastImpacts.length-1;i>=0;i--){
-    if((R.blastImpacts[i].life-=dt)<=1e-6)R.blastImpacts.splice(i,1);
+    const fx=R.blastImpacts[i];
+    fx.life-=dt;fx.zone=Math.max(0,(fx.zone??0)-dt);
+    if(fx.life<=1e-6&&fx.zone<=0)R.blastImpacts.splice(i,1);
   }
 }
 // 爆発（ロケット）：着弾点の周りの敵にダメージ。当たった敵は弾が処理するので除く。
@@ -230,7 +234,7 @@ const ROCKET_BLAST_RADIUS=58;
 function blastAt(R,b,center){
   R.blastImpacts??=[];
   const rad=b.blastR??ROCKET_BLAST_RADIUS;
-  R.blastImpacts.push({x:center.x,y:center.y,element:b.element,tier:1,life:BLAST_FX_TIME,radius:rad});
+  R.blastImpacts.push({x:center.x,y:center.y,element:b.element,tier:1,life:BLAST_FX_TIME,zone:BLAST_RANGE_TIME,radius:rad});
   for(const e of R.enemies){
     if(e===center||e.hp<=0||Math.hypot(e.x-center.x,e.y-center.y)>rad+(e.r||0))continue;
     const used=damageEnemy(e,b.dmg*.6,b.element);
