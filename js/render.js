@@ -270,9 +270,13 @@ function drawEnemy(e){
   drawElementRing(e.x,e.y,e.r+1,e.r+1,e.element,e.type==='tank'?2.5:2);
   if(boss&&e.engaged){
     if(boss.pattern==='lanes'||boss.pattern==='crossfire'||boss.pattern==='charge'){
-      const lanes=boss.pattern==='crossfire'?beaconLanes(e):boss.pattern==='charge'?[e.markedX??e.x]:bossLanes();
+      // 予告の帯はボスから学園へ向かって伸ばす（ローカルの +y を学園の向きに合わせる）
+      const lanes=boss.pattern==='crossfire'?beaconLanes(e):boss.pattern==='charge'?[0]:bossLanes();
+      const dir=bossFireDir(e),c=BASE_CENTER(),len=Math.hypot(c.x-e.x,c.y-e.y);
       ctx.fillStyle=boss.pattern==='lanes'?'rgba(101,200,255,.14)':'rgba(255,156,86,.22)';
-      for(const x of lanes)ctx.fillRect(x-23,e.y,46,WALL()-e.y);
+      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.atan2(dir.y,dir.x)-Math.PI/2);
+      for(const x of lanes)ctx.fillRect(-x-23,0,46,len);
+      ctx.restore();
     }
     ctx.strokeStyle=ELEMENTS[e.element]?.color??'#fcb773';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(e.x,e.y,e.r+6,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;

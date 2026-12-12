@@ -274,48 +274,62 @@ function advancePlayerBullets(R,dt){
   });
 }
 
-function bossStopY(e){return Math.max(e.r+18,TY()-136);}
-const bossLanes=()=>[.17,.5,.83].map(f=>WW()*f);
-const beaconLanes=e=>(e.attackCount%2?[.18,.50,.82]:[.34,.66]).map(f=>WW()*f);
+// ボスは周りから学園へ向かい、学園の外側の一定距離で止まって攻撃する。
+// 攻撃の筋は「ボス→学園」の向きに伸びる。左右の並びは進む向きと直角に取る。
+const bossLanes=()=>[-56,0,56];
+const beaconLanes=e=>e.attackCount%2?[-96,0,96]:[-48,48];
+const bossStandoff=e=>BASE_R+e.r+34;
+function bossFireDir(e){const c=BASE_CENTER(),dx=c.x-e.x,dy=c.y-e.y,d=Math.hypot(dx,dy)||1;return{x:dx/d,y:dy/d};}
 function beginChapterBoss(R,boss){
   const group=R.online?Math.max(1,N.activeSlots().length):1;
   const hp=boss.hp*(1+.4*(group-1));
-  const e={type:'tank',boss:true,element:boss.element??null,x:WW()/2,y:0,vy:boss.speed,r:boss.radius,hp,max:hp,
-    dmg:boss.damage,iv:boss.interval,atk:1.6,attackCount:0,engaged:false};
-  e.y=R.stage?.event?bossStopY(e):Math.max(e.r+16,bossStopY(e)-110);
+  // 通常の敵と同じく、世界の周り（学園を囲む円）のどこかから現れる
+  const c0=BASE_CENTER(),ringR=Math.min(WW(),WH())/2-6,ang=rnd()*Math.PI*2;
+  const e={type:'tank',boss:true,element:boss.element??null,x:c0.x+Math.cos(ang)*ringR,y:c0.y+Math.sin(ang)*ringR,
+    vy:boss.speed,r:boss.radius,hp,max:hp,dmg:boss.damage,iv:boss.interval,atk:1.6,attackCount:0,engaged:false};
   if(R.stage?.event)e.atk=.94;
   R.bossStarted=true;
   R.enemies.unshift(e);
-  pop(WW()/2,e.y-35,boss.name+' 出現','#ffe1a4');
+  pop(e.x,e.y-35,boss.name+' 出現','#ffe1a4');
   soundEvent(R,'card');
 }
 function updateChapterBoss(R,e,alive,dt){
   if(e.hp<=0)return;
-  const stop=bossStopY(e);
-  e.y=Math.min(stop,e.y+e.vy*dt*(e.slow>0?.4:1));
+  const c=BASE_CENTER(),toX=c.x-e.x,toY=c.y-e.y,toD=Math.hypot(toX,toY)||1,stand=bossStandoff(e);
   const boss=stageBoss(R.stage);
   const owl=boss?.pattern==='feathers',paper=boss?.pattern==='paper';
-  e.x=clamp(e.x+Math.sin(R.t*(paper?1.7:owl?1.35:.7))*(paper?86:owl?72:21)*dt,e.r+5,WW()-e.r-5);
-  if(e.y<stop){e.engaged=false;return;}
+  if(toD>stand+.5){
+    // まだ遠い：学園へ向かって進む（止まる距離を越えないように詰める）
+    const step=Math.min(e.vy*dt*(e.slow>0?.4:1),toD-stand);
+    e.x+=toX/toD*step;e.y+=toY/toD*step;
+    e.engaged=false;
+    e.orbit=null;
+    return;
+  }
+  // 止まった後は、学園の周りを左右に揺れる（学園からの距離は保つ）
+  if(e.orbit==null)e.orbit=Math.atan2(e.y-c.y,e.x-c.x);
+  const sway=Math.sin(R.t*(paper?1.7:owl?1.35:.7))*(paper?86:owl?72:21)/stand;
+  const theta=e.orbit+sway;
+  e.x=c.x+Math.cos(theta)*stand;e.y=c.y+Math.sin(theta)*stand;
   const golemNear=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
   const target=golemNear??nearest(alive.filter(a=>a.hp>0),e.x,e.y);
   if(!target)return;
   e.atk-=dt;e.engaged=e.atk<=.72;
-  if(e.engaged&&boss?.pattern==='charge'&&e.markedX==null)e.markedX=target.x;
   if(e.atk>0)return;
   e.atk=e.iv;e.engaged=false;
+  const dir=bossFireDir(e),perp={x:-dir.y,y:dir.x};
   if(boss?.pattern==='charge'){
-    const line=e.markedX??e.x;
-    for(const offset of [-21,0,21])R.enemyShots.push({x:line+offset,y:e.y,vx:0,vy:285,dmg:e.dmg,element:e.element,life:2.0});
-    e.markedX=null;
+    for(const offset of [-21,0,21])R.enemyShots.push({x:e.x+perp.x*offset,y:e.y+perp.y*offset,vx:dir.x*285,vy:dir.y*285,dmg:e.dmg,element:e.element,life:2.0});
   }else if(boss?.pattern==='crossfire'){
     for(const lane of beaconLanes(e))for(const dx of [-11,11]){
-      R.enemyShots.push({x:lane+dx,y:e.y,vx:dx*1.1,vy:235,dmg:e.dmg,element:e.element,life:2.4});
+      const o=lane+dx;
+      R.enemyShots.push({x:e.x+perp.x*o,y:e.y+perp.y*o,vx:dir.x*235+perp.x*dx*1.1,vy:dir.y*235+perp.y*dx*1.1,dmg:e.dmg,element:e.element,life:2.4});
     }
     e.attackCount++;
   }else if(boss?.pattern==='lanes'){
     for(const lane of bossLanes())for(const dx of [-12,12]){
-      R.enemyShots.push({x:lane+dx,y:e.y,vx:0,vy:208,dmg:e.dmg,element:e.element,life:2.4});
+      const o=lane+dx;
+      R.enemyShots.push({x:e.x+perp.x*o,y:e.y+perp.y*o,vx:dir.x*208,vy:dir.y*208,dmg:e.dmg,element:e.element,life:2.4});
     }
   }else{
     const angle=Math.atan2(target.y-e.y,target.x-e.x);
