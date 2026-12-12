@@ -836,6 +836,7 @@ canvas{touch-action:none}
 .module-actions.stacked button{min-height:42px}
 .xp-quest-panel .module-actions,.break-quest-panel .module-actions{margin:0}
 #facilitySkip.wide{width:100%}
+#achievementClaimAll{margin-top:8px;width:100%;min-height:44px}
 .skip-picker{display:grid;gap:8px}
 .skip-picker label{color:#cfe8dc;font-size:13px}
 .skip-picker input[type=range]{width:100%;height:28px;accent-color:#9fd9bd}

@@ -429,6 +429,7 @@ function renderAchievements(){
   const achieved=ACHIEVEMENTS.filter(reached).length;
   $('achievementTotal').textContent=`実績達成 ${achieved} / ${ACHIEVEMENTS.length}`;
   $('achievementUnclaimed').textContent=ready?`受け取れる報酬 ${ready}件`:`報酬受取済み ${claimedAchievements.size}件`;
+  $('achievementClaimAll').disabled=!ready;
   $('achievementProgress').max=ACHIEVEMENTS.length;$('achievementProgress').value=achieved;
   const list=$('achievementsList');list.replaceChildren();
   for(const group of ACHIEVEMENT_GROUPS){
@@ -462,6 +463,20 @@ function renderAchievements(){
     list.appendChild(panel);
   }
 }
+// 受け取れる実績を、まとめて受け取る（1件ずつの処理と同じ条件・同じコイン）
+$('achievementClaimAll').onclick=()=>{
+  let count=0,total=0;
+  for(const a of ACHIEVEMENTS){
+    if(claimedAchievements.has(a.id)||a.group.value()<a.count)continue;
+    claimedAchievements.add(a.id);coins+=a.coins;total+=a.coins;count++;
+  }
+  if(!count)return;
+  save();
+  $('coinTxt').textContent=numJP(coins);renderAchievements();
+  $('achievementNotice').textContent=`${count}件の報酬を受け取りました（合計 ${numJP(total)}コイン）。`;
+  $('achievementsTitle').focus?.({preventScroll:true});
+  AUDIO.fx('coin');
+};
 const CAMPAIGN_CLEAR_COINS=100,TEACHER_CLEAR_XP=100;
 const TEACHER_LEVEL_XP=1000;
 function teacherProgress(total=teacherXP){
