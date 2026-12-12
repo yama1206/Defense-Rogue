@@ -1,0 +1,230 @@
+// ---- 地面タイルマップ（描画専用。地面は当たり判定に使わない） ----
+// 素材は256×256の正方形。ゲーム内の表示サイズ（GROUND_DRAW_PX）は素材の解像度と独立して決める。
+// 素材ファイルが無い間は、自動で仮の模様を作って使う。正式素材は src に画像パスを入れると差し替わる。
+const GROUND_SRC_PX=256;
+const GROUND_DRAW_PX=64;
+
+// 地面・装飾の種類。variants は同じ地面の模様の数（繰り返し感を減らすため、場所ごとに模様を選ぶ）。
+// src は variants と同じ数の画像パスの配列（任意）。decor は透明な背景の上に描く装飾。edge は隣が違う地面との境界にかぶせる縁。
+const GROUND_TILES={
+  asphalt:{tone:'#3a3f48',variants:3},
+  concrete:{tone:'#8c9096',variants:3,cracks:true},
+  grass:{tone:'#4e7a3a',variants:3,edge:'grassEdge'},
+  dirt:{tone:'#7a5c3c',variants:3},
+  plowed:{tone:'#5d4330',variants:2,furrows:true},
+  farmRoad:{tone:'#9a8a6a',variants:2},
+  gravel:{tone:'#8f8a80',variants:2},
+  paddy:{tone:'#5f7f4a',variants:2,water:true},
+  canal:{tone:'#3c6f8f',variants:2,water:true},
+  dirtyConcrete:{tone:'#6e6a62',variants:3,cracks:true},
+  industrialAsphalt:{tone:'#2e3136',variants:3},
+  steelPlate:{tone:'#6c7680',variants:2,rivets:true},
+  yellowZone:{tone:'#55504a',variants:2,stripes:'#e6c229'},
+  weeds:{decor:true,variants:3},
+  cracks:{decor:true,variants:3},
+  roadMark:{decor:true,variants:2},
+  grassEdge:{decor:true,variants:2},
+};
+
+// 地面の配置。rules は上から順に当てはめ、どれにも当たらない場所は base。rect は地面の範囲に対する割合（0〜1）。
+// decor は、on の地面の上に chance の確率で装飾を置く。
+// 章ごとの配置は GROUND_LAYOUTS に書く。ステージ側で stage.ground を書けば、そのステージだけ別の配置にできる。
+const GROUND_LAYOUTS={
+  'chapter-1':{ // 住宅街
+    base:'grass',
+    rules:[
+      {tile:'asphalt',rect:[.3,0,.7,1]},
+      {tile:'concrete',rect:[0,0,1,.12]},
+      {tile:'dirt',rect:[0,.8,.2,1]},
+    ],
+    decor:[{tile:'weeds',on:'grass',chance:.12},{tile:'cracks',on:'asphalt',chance:.05},{tile:'roadMark',on:'asphalt',chance:.03}],
+  },
+  'chapter-2':{ // 農村地帯
+    base:'grass',
+    rules:[
+      {tile:'farmRoad',rect:[0,.42,1,.52]},
+      {tile:'plowed',rect:[0,0,.38,.4]},
+      {tile:'paddy',rect:[.62,0,1,.4]},
+      {tile:'canal',rect:[0,.62,1,.68]},
+      {tile:'gravel',rect:[.38,.72,.62,1]},
+    ],
+    decor:[{tile:'weeds',on:'grass',chance:.1}],
+  },
+  'chapter-3':{ // 工業地帯
+    base:'dirtyConcrete',
+    rules:[
+      {tile:'industrialAsphalt',rect:[.3,0,.7,1]},
+      {tile:'steelPlate',rect:[0,0,.25,.5]},
+      {tile:'gravel',rect:[.75,.6,1,1]},
+      {tile:'yellowZone',rect:[.25,.8,.75,1]},
+    ],
+    decor:[{tile:'cracks',on:'dirtyConcrete',chance:.08},{tile:'roadMark',on:'industrialAsphalt',chance:.03}],
+  },
+  default:{base:'asphalt',rules:[],decor:[]},
+};
+
+const groundAtlases=new Map();   // 配置ごとのアトラス（素材を1枚の画像にまとめたもの）
+const groundImages=new Map();    // 画像パス → 読み込み済みの画像（同じ画像は1回だけ読む）
+const groundPlaceholders=new Map(); // 仮素材（同じ模様は1回だけ作る）
+let groundStamp=0;               // 画像が読み込まれたら増やし、キャッシュを作り直す
+let groundCache=null;            // 静的な地面の描画結果（毎フレーム作り直さない）
+
+function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function seededRnd(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+// 場所（タイル番号）から決まる乱数。同じ場所なら毎回同じ模様になる。
+function groundHash(c,r,salt){let h=(Math.imul(c,374761393)+Math.imul(r,668265263)+Math.imul(salt,2246822519))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296;}
+
+function groundImage(src){
+  let e=groundImages.get(src);
+  if(!e){
+    const img=new Image();e={img,ok:false};groundImages.set(src,e);
+    img.onload=()=>{e.ok=true;groundStamp++;groundCache=null;};
+    img.src=src;
+  }
+  return e.ok?e.img:null;
+}
+
+function drawDecorPlaceholder(g,id,rnd){
+  const P=GROUND_SRC_PX;
+  g.lineCap='round';
+  if(id==='weeds'){
+    g.strokeStyle='#6fa34a';g.lineWidth=3;
+    for(let i=0;i<9;i++){const x=40+rnd()*176,y=210+rnd()*30;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+(rnd()-.5)*30,y-50,x+(rnd()-.5)*50,y-40-rnd()*50);g.stroke();}
+  }else if(id==='cracks'){
+    g.strokeStyle='rgba(20,20,20,.55)';g.lineWidth=2.5;
+    for(let i=0;i<2;i++){let x=rnd()*P,y=rnd()*P;g.beginPath();g.moveTo(x,y);for(let k=0;k<5;k++){x+=(rnd()-.5)*50;y+=(rnd()-.3)*50;g.lineTo(x,y);}g.stroke();}
+  }else if(id==='roadMark'){
+    g.fillStyle='rgba(255,255,255,.85)';
+    for(let x=20;x<P;x+=90)g.fillRect(x,P/2-6,50,12);
+  }else if(id==='grassEdge'){
+    g.fillStyle='rgba(60,110,40,.6)';
+    for(let i=0;i<140;i++){const e=rnd()<.5;const x=rnd()*P,y=e?rnd()*36:P-rnd()*36;g.beginPath();g.arc(x,y,4+rnd()*6,0,Math.PI*2);g.fill();}
+  }
+}
+
+// 仮素材（画像が無いときに使う模様）。実際の素材ができたら src で差し替える。
+function groundPlaceholder(id,v){
+  const key=id+':'+v;
+  if(groundPlaceholders.has(key))return groundPlaceholders.get(key);
+  const def=GROUND_TILES[id],P=GROUND_SRC_PX;
+  const cv=document.createElement('canvas');cv.width=cv.height=P;
+  const g=cv.getContext('2d'),rnd=seededRnd(hashStr(id)+v*7919);
+  if(def.decor)drawDecorPlaceholder(g,id,rnd);
+  else{
+    g.fillStyle=def.tone;g.fillRect(0,0,P,P);
+    g.fillStyle=`rgba(255,255,255,${v*.025})`;g.fillRect(0,0,P,P);
+    for(let i=0;i<260;i++){g.fillStyle=rnd()<.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.08)';g.fillRect(rnd()*P,rnd()*P,1+rnd()*3,1+rnd()*3);}
+    g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=2;
+    if(def.cracks)for(let i=0;i<3;i++){let x=rnd()*P,y=rnd()*P;g.beginPath();g.moveTo(x,y);for(let k=0;k<5;k++){x+=(rnd()-.5)*50;y+=(rnd()-.3)*50;g.lineTo(x,y);}g.stroke();}
+    if(def.furrows)for(let y=20;y<P;y+=42){g.beginPath();g.moveTo(0,y+rnd()*4);g.lineTo(P,y+rnd()*4);g.stroke();}
+    if(def.water){g.fillStyle='rgba(120,190,230,.25)';for(let i=0;i<4;i++)g.fillRect(0,rnd()*P,P,8+rnd()*10);}
+    if(def.stripes){g.fillStyle=def.stripes;for(let x=-20;x<P;x+=56){g.beginPath();g.moveTo(x,P);g.lineTo(x+28,P);g.lineTo(x+56,0);g.lineTo(x+28,0);g.closePath();g.fill();}}
+    if(def.rivets){g.fillStyle='rgba(20,25,30,.5)';for(let x=24;x<P;x+=64)for(let y=24;y<P;y+=64){g.beginPath();g.arc(x,y,3,0,Math.PI*2);g.fill();}}
+  }
+  groundPlaceholders.set(key,cv);
+  return cv;
+}
+
+function groundTileSource(id,v){
+  const def=GROUND_TILES[id];
+  const src=def.src?.[v];
+  if(src){const img=groundImage(src);if(img)return img;}
+  return groundPlaceholder(id,v);
+}
+
+// 配置で使う地面と装飾を1枚のアトラスにまとめる（描画の切り替えを減らすため）。
+function groundAtlasFor(layoutId,layout){
+  const cached=groundAtlases.get(layoutId);
+  if(cached&&cached.stamp===groundStamp)return cached;
+  const ids=new Set([layout.base,...layout.rules.map(r=>r.tile),...layout.decor.map(d=>d.tile)]);
+  for(const id of [...ids])if(GROUND_TILES[id]?.edge)ids.add(GROUND_TILES[id].edge);
+  const entries=[];
+  for(const id of ids)for(let v=0;v<GROUND_TILES[id].variants;v++)entries.push([id,v]);
+  const cols=Math.ceil(Math.sqrt(entries.length)),rows=Math.ceil(entries.length/cols);
+  const canvas=document.createElement('canvas');
+  canvas.width=cols*GROUND_SRC_PX;canvas.height=rows*GROUND_SRC_PX;
+  const g=canvas.getContext('2d'),slots=new Map();
+  entries.forEach(([id,v],i)=>{
+    const x=(i%cols)*GROUND_SRC_PX,y=Math.floor(i/cols)*GROUND_SRC_PX;
+    slots.set(id+':'+v,{x,y});
+    g.drawImage(groundTileSource(id,v),x,y,GROUND_SRC_PX,GROUND_SRC_PX);
+  });
+  const atlas={canvas,slots,stamp:groundStamp};
+  groundAtlases.set(layoutId,atlas);
+  return atlas;
+}
+
+// 地面の種類を場所ごとに決める（描画だけで使う）。
+function groundGrid(layout,cols,rows,gh){
+  const grid=[];
+  for(let r=0;r<rows;r++){
+    const line=[];
+    for(let c=0;c<cols;c++){
+      const fx=(c*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/W,fy=(r*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/gh;
+      let id=layout.base;
+      for(const rule of layout.rules){
+        if(fx>=rule.rect[0]&&fx<rule.rect[2]&&fy>=rule.rect[1]&&fy<rule.rect[3]){id=rule.tile;break;}
+      }
+      line.push(id);
+    }
+    grid.push(line);
+  }
+  return grid;
+}
+
+function buildGroundCache(layoutId,layout,gh,D){
+  const cv=document.createElement('canvas');
+  cv.width=Math.ceil(W*D);cv.height=Math.ceil(gh*D);
+  const g=cv.getContext('2d');
+  const atlas=groundAtlasFor(layoutId,layout);
+  const cell=GROUND_DRAW_PX*D;
+  const cols=Math.ceil(W/GROUND_DRAW_PX),rows=Math.ceil(gh/GROUND_DRAW_PX);
+  const grid=groundGrid(layout,cols,rows,gh);
+  const put=(id,v,c,r,flip,overlap)=>{
+    const s=atlas.slots.get(id+':'+v);if(!s)return;
+    const x=c*cell,y=r*cell,w=cell+overlap,h=cell+overlap;
+    g.save();
+    if(flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,0,0,w,h);}
+    else g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,x,y,w,h);
+    g.restore();
+  };
+  // 1. 地面タイル（隣とのすき間が見えないように、わずかに重ねて描く）
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const id=grid[r][c],def=GROUND_TILES[id];
+    const v=Math.floor(groundHash(c,r,1)*def.variants);
+    put(id,v,c,r,groundHash(c,r,2)<.5,.5*D);
+  }
+  // 2. 装飾（地面の上に、場所ごとに決まった確率で置く）
+  layout.decor.forEach((d,i)=>{
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(grid[r][c]!==d.on||groundHash(c,r,10+i)>=d.chance)continue;
+      const v=Math.floor(groundHash(c,r,20+i)*GROUND_TILES[d.tile].variants);
+      put(d.tile,v,c,r,false,0);
+    }
+  });
+  // 3. 境界の縁（隣が違う地面のとき、縁の模様をかぶせる）
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const id=grid[r][c],edge=GROUND_TILES[id].edge;
+    if(!edge)continue;
+    const near=[[c-1,r],[c+1,r],[c,r-1],[c,r+1]].some(([x,y])=>grid[y]?.[x]!==undefined&&grid[y][x]!==id);
+    if(near)put(edge,Math.floor(groundHash(c,r,30)*GROUND_TILES[edge].variants),c,r,false,0);
+  }
+  return cv;
+}
+
+// 地面の配置の名前。ステージの stage.ground があればそれを優先し、なければ章の配置を使う。
+function groundLayoutIdFor(stage){
+  return stage?.ground??campaignChapter(stage)?.id??'default';
+}
+
+// 地面を描く。静的な地面はキャッシュし、毎フレームは1回の描画だけにする。
+function drawGround(stage){
+  const top=zoneTop(),gh=H-top;
+  if(gh<=0)return;
+  const layoutId=groundLayoutIdFor(stage);
+  const layout=GROUND_LAYOUTS[layoutId]??GROUND_LAYOUTS.default;
+  const D=cvs.width/W;
+  const key=[layoutId,W,H,top,D,groundStamp].join('|');
+  if(!groundCache||groundCache.key!==key)groundCache={key,canvas:buildGroundCache(layoutId,layout,gh,D)};
+  ctx.drawImage(groundCache.canvas,0,top,W,gh);
+}

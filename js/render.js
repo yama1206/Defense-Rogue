@@ -63,7 +63,8 @@ function draw(){
     ctx.stroke();
   }
 
-  ctx.fillStyle='rgba(45,83,130,.18)';ctx.fillRect(0,zoneTop(),W,H-zoneTop());
+  // 地面（タイルマップ。地面は見た目だけで、当たり判定は障害物側で行う）
+  drawGround(run.stage);
   ctx.strokeStyle='#53759c';ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(0,zoneTop());ctx.lineTo(W,zoneTop());ctx.stroke();ctx.setLineDash([]);
   for(const w of run.cover){
     ctx.fillStyle=w.hp<=0?'#2b3340':w.temp?'#5a6fe0':'#64718b';
@@ -72,7 +73,6 @@ function draw(){
     ctx.fillStyle=w.temp?'#9baaff':'#8ee8ae';ctx.fillRect(w.x-w.w/2,w.y-w.h/2-5,w.w*Math.max(0,w.hp/w.max),3);
   }
   // 城壁ライン
-  ctx.fillStyle='#1d2a4d';ctx.fillRect(0,WALL(),W,H-WALL());
   ctx.fillStyle='#4b6cb7';ctx.fillRect(0,WALL(),W,3);
 
   // 設備：電撃銃（光の線は発射から少しの間だけ見える）
