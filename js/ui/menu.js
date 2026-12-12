@@ -31,8 +31,7 @@ function renderMenu(){renderMenuStamina();$("upgradeStrip").replaceChildren();
       slot.className='campus-member'+(c?'':' vacancy');slot.dataset.element=c?.element??'';
       if(c){
         const im=skinThumb(c.skin);
-        if(PARTY_MINI_ART[c.skin]){im.src=PARTY_MINI_ART[c.skin];im.classList.add('party-mini');}
-        else{im.src='assets/images/party-mini/'+c.skin+'.webp';im.classList.add('party-face');}
+        im.src='assets/images/party-mini/'+c.skin+'.webp';im.classList.add('party-face');
         if(im.children.length)im.children[0].alt='';
         else im.alt='';
         slot.appendChild(im);
