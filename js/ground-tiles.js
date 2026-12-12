@@ -48,7 +48,7 @@ const GROUND_LAYOUTS={
       {cell:'grass',next:'dirt',tile:'dirtGrassEdge'},
       {cell:'asphalt',next:'concrete',tile:'curbEdge'},
     ],
-    decor:[{tile:'weeds',on:'grass',chance:.12},{tile:'cracks',on:'asphalt',chance:.05},{tile:'roadMark',on:'asphalt',chance:.03}],
+    decor:[{tile:'weeds',on:'grass',chance:.12},{tile:'cracks',on:'asphalt',chance:.05}],
   },
   'chapter-2':{ // 農村地帯
     base:'farmGrass',
@@ -69,7 +69,7 @@ const GROUND_LAYOUTS={
       {tile:'gravel',rect:[.75,.6,1,1]},
       {tile:'yellowZone',rect:[.25,.8,.75,1]},
     ],
-    decor:[{tile:'cracks',on:'dirtyConcrete',chance:.08},{tile:'roadMark',on:'industrialAsphalt',chance:.03}],
+    decor:[{tile:'cracks',on:'dirtyConcrete',chance:.08}],
   },
   default:{base:'asphalt',rules:[],decor:[]},
 };
