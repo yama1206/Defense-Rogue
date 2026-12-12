@@ -22,6 +22,9 @@ const GROUND_TILES={
   industrialAsphalt:{tone:'#2e3136',variants:4,src:['assets/ground/chapter-3/industrial-asphalt-0.webp','assets/ground/chapter-3/industrial-asphalt-1.webp','assets/ground/chapter-3/industrial-asphalt-2.webp','assets/ground/chapter-3/industrial-asphalt-3.webp']},
   steelPlate:{tone:'#6c7680',variants:4,src:['assets/ground/chapter-3/steel-plate-0.webp','assets/ground/chapter-3/steel-plate-1.webp','assets/ground/chapter-3/steel-plate-2.webp','assets/ground/chapter-3/steel-plate-3.webp']},
   yellowZone:{tone:'#55504a',variants:1,stripes:'#e6c229',src:['assets/ground/chapter-3/yellow-zone-0.webp']},
+  roadEdge:{variants:4,boundary:true,src:['assets/ground/boundary/road-edge-0.webp','assets/ground/boundary/road-edge-1.webp','assets/ground/boundary/road-edge-2.webp','assets/ground/boundary/road-edge-3.webp']},
+  dirtGrassEdge:{variants:4,boundary:true,src:['assets/ground/boundary/dirt-grass-edge-0.webp','assets/ground/boundary/dirt-grass-edge-1.webp','assets/ground/boundary/dirt-grass-edge-2.webp','assets/ground/boundary/dirt-grass-edge-3.webp']},
+  curbEdge:{variants:4,boundary:true,src:['assets/ground/boundary/curb-edge-0.webp','assets/ground/boundary/curb-edge-1.webp','assets/ground/boundary/curb-edge-2.webp','assets/ground/boundary/curb-edge-3.webp']},
   weeds:{decor:true,variants:3},
   cracks:{decor:true,variants:3},
   roadMark:{decor:true,variants:2},
@@ -38,6 +41,12 @@ const GROUND_LAYOUTS={
       {tile:'asphalt',rect:[.3,0,.7,1]},
       {tile:'concrete',rect:[0,0,1,.12]},
       {tile:'dirt',rect:[0,.8,.2,1]},
+    ],
+    // 境界：草地と道路・土の境目、道路と歩道（縁石）の境目。模様の上側が相手の地面の方を向く
+    boundaries:[
+      {cell:'grass',next:'asphalt',tile:'roadEdge'},
+      {cell:'grass',next:'dirt',tile:'dirtGrassEdge'},
+      {cell:'asphalt',next:'concrete',tile:'curbEdge'},
     ],
     decor:[{tile:'weeds',on:'grass',chance:.12},{tile:'cracks',on:'asphalt',chance:.05},{tile:'roadMark',on:'asphalt',chance:.03}],
   },
@@ -138,7 +147,7 @@ function groundTileSource(id,v){
 function groundAtlasFor(layoutId,layout){
   const cached=groundAtlases.get(layoutId);
   if(cached&&cached.stamp===groundStamp)return cached;
-  const ids=new Set([layout.base,...layout.rules.map(r=>r.tile),...layout.decor.map(d=>d.tile)]);
+  const ids=new Set([layout.base,...layout.rules.map(r=>r.tile),...layout.decor.map(d=>d.tile),...(layout.boundaries??[]).map(b=>b.tile)]);
   for(const id of [...ids])if(GROUND_TILES[id]?.edge)ids.add(GROUND_TILES[id].edge);
   const entries=[];
   for(const id of ids)for(let v=0;v<GROUND_TILES[id].variants;v++)entries.push([id,v]);
@@ -182,11 +191,12 @@ function buildGroundCache(layoutId,layout,gh,D){
   const cell=GROUND_DRAW_PX*D;
   const cols=Math.ceil(W/GROUND_DRAW_PX),rows=Math.ceil(gh/GROUND_DRAW_PX);
   const grid=groundGrid(layout,cols,rows,gh);
-  const put=(id,v,c,r,flip,overlap)=>{
+  const put=(id,v,c,r,flip,overlap,rot=0)=>{
     const s=atlas.slots.get(id+':'+v);if(!s)return;
     const x=c*cell,y=r*cell,w=cell+overlap,h=cell+overlap;
     g.save();
-    if(flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,0,0,w,h);}
+    if(rot){g.translate(x+cell/2,y+cell/2);g.rotate(rot*Math.PI/2);g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,-cell/2,-cell/2,cell,cell);}
+    else if(flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,0,0,w,h);}
     else g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,x,y,w,h);
     g.restore();
   };
@@ -204,9 +214,18 @@ function buildGroundCache(layoutId,layout,gh,D){
       put(d.tile,v,c,r,false,0);
     }
   });
-  // 3. 境界の縁（隣が違う地面のとき、縁の模様をかぶせる）
+  // 3. 境界（隣が違う地面との境目は、境界用の模様を相手の方向へ向けて置く）
+  const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    const id=grid[r][c],edge=GROUND_TILES[id].edge;
+    const id=grid[r][c];
+    const b=(layout.boundaries??[]).find(b=>b.cell===id&&dirs.some(([dx,dy])=>grid[r+dy]?.[c+dx]===b.next));
+    if(b){
+      const hit=dirs.findIndex(([dx,dy])=>grid[r+dy]?.[c+dx]===b.next);
+      put(b.tile,Math.floor(groundHash(c,r,40)*GROUND_TILES[b.tile].variants),c,r,false,0,hit);
+      continue;
+    }
+    // 境界がない場所は、縁の模様（草の縁）をかぶせる
+    const edge=GROUND_TILES[id].edge;
     if(!edge)continue;
     const near=[[c-1,r],[c+1,r],[c,r-1],[c,r+1]].some(([x,y])=>grid[y]?.[x]!==undefined&&grid[y][x]!==id);
     if(near)put(edge,Math.floor(groundHash(c,r,30)*GROUND_TILES[edge].variants),c,r,false,0);
