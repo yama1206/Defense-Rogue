@@ -1,5 +1,5 @@
 // ---- スマホ操作：移動と照準は別々の指で同時に操作可能 ----
-let dragControl=null,aimControl=null,lastControlSend=0;
+let dragControl=null,lastControlSend=0;
 const STICK_DEAD=6,STICK_RADIUS=38;
 function stickVector(dx,dy){
   const len=Math.hypot(dx,dy);
@@ -30,8 +30,6 @@ function clearMoveStick(send=false){
 }
 function clearBattleTouch(send=false){
   clearMoveStick(send);
-  if(send&&aimControl)sendControl('stop',{cancel:true});
-  aimControl=null;
 }
 function mySlot(){return N.role==='guest'?N.slot:0;}
 function sendControl(kind,extra={}){
@@ -111,11 +109,8 @@ cvs.addEventListener('pointerdown',e=>{
     if(dragControl||controlScheme==='drag')return;
     dragControl={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};
     paintMoveStick();
-  }else{
-    if(aimControl)return;
-    aimControl={id:e.pointerId,...p};
-    sendControl('aim',{...p,held:true});
   }
+  // 画面の上の部分をタップしても何もしない（狙いの操作はなし）
   cvs.setPointerCapture?.(e.pointerId);
 });
 cvs.addEventListener('pointermove',e=>{
@@ -128,22 +123,17 @@ cvs.addEventListener('pointermove',e=>{
     if((dragControl.dx||dragControl.dy)&&!vector.dx&&!vector.dy)sendControl('moveStop');
     Object.assign(dragControl,vector);paintMoveStick();
   }
-  if(aimControl?.id===e.pointerId){
-    aimControl.x=clamp(p.x,0,WW());aimControl.y=clamp(p.y,0,zoneTop()-1);
-  }
 });
 function releasePointer(e){
   if(dragControl?.id===e.pointerId)clearMoveStick(true);
-  if(aimControl?.id===e.pointerId){aimControl=null;sendControl('stop',{cancel:e.type==='pointercancel'||e.type==='lostpointercapture'});}
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])cvs.addEventListener(event,releasePointer);
 function controlPulse(now){
-  if(!run||run.paused||run.over||run.autoMove[mySlot()]){if(dragControl||aimControl)clearBattleTouch();return;}
+  if(!run||run.paused||run.over||run.autoMove[mySlot()]){if(dragControl)clearBattleTouch();return;}
   if(now-lastControlSend<55)return;
   lastControlSend=now;
   refreshFollow();
   if(dragControl&&(dragControl.dx||dragControl.dy))sendControl('move',{dx:dragControl.dx,dy:dragControl.dy});
-  if(aimControl)sendControl('aim',{x:aimControl.x,y:aimControl.y,held:true});
 }
 
 // 削除対象は進行データだけ。音量・フレンド・表示名など他の保存キーには触れない。

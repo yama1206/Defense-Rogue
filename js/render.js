@@ -152,7 +152,6 @@ function draw(){
   drawGolems(run.golems);
 
   for(const b of run.enemyShots){ctx.fillStyle=shotColor(b.element,'#fb735e');ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();}
-  run.aim.forEach((f,i)=>{if(f){ctx.strokeStyle=PLAYER_COLORS[i];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(f.x,f.y,8,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}});
   drawBlastImpacts(run.blastImpacts);
   // ポップアップ
   ctx.font='bold 13px system-ui';ctx.textAlign='center';

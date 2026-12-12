@@ -100,18 +100,10 @@ function applyControl(owner,m){
   }else if(m.kind==='move'&&Number.isFinite(m.dx)&&Number.isFinite(m.dy)){
     const dx=clamp(m.dx,-1,1),dy=clamp(m.dy,-1,1),norm=Math.max(1,Math.hypot(dx,dy));
     run.moves[owner]=Math.hypot(dx,dy)>.001?{dx:dx/norm,dy:dy/norm,t:.30}:null;
-  }else if(m.kind==='aim'&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&m.y<zoneTop()){
-    const point={x:clamp(m.x,0,WW()),y:clamp(m.y,0,zoneTop()-1)};
-    const prev=run.aim[owner],held=m.held===true;
-    run.aim[owner]={...point,t:held?.35:.7,held,spent:held&&prev?.spent===true};
-    run.lastPoint[owner]=point;
-  }else if(m.kind==='stop'&&run.aim[owner]?.held){
-    const f=run.aim[owner];
-    if(f.spent||m.cancel===true)run.aim[owner]=null;
-    else{f.held=false;f.t=.35;}
   }else if(m.kind==='skill'){
     const a=manualUnit(run,owner);
-    if(a)triggerSkill(run,a,run.autoMove[owner]?null:run.lastPoint[owner]);
+    // 狙いの操作はなし。スキルは近くの敵を自動で狙う
+    if(a)triggerSkill(run,a,null);
   }
 }
 let shotStyleTag=null;   // 追加武器を撃つ間だけ、その武器IDを入れる（弾の見た目に使う）
