@@ -39,7 +39,7 @@ function upgradeIconSvg(key){
 function upgradeIconColor(c){
   return c.heal?UPGRADE_ICON_COLORS.heal:c.weapon?UPGRADE_ICON_COLORS.weapon:UPGRADE_ICON_COLORS.stat;
 }
-// レベルは●と○で表示（最大Lv4）。0なら「NEW」
+// レベルは●と○で表示（最大Lv3）。0なら「NEW」
 function upgradePips(lv,max=UPGRADE_MAX_LEVEL){
   return '●'.repeat(Math.min(lv,max))+'○'.repeat(Math.max(0,max-lv));
 }

@@ -49,6 +49,12 @@ function charCardOf(R,slot){
 function applyChar(R,slot){R.charLv??={};R.charLv[slot]=charLvOf(R,slot)+1;}
 // 強化カードの表示データ。固有カード（CHAR_PICK）はキャラから作る。
 function cardOf(R,slot,id){return id===CHAR_PICK?charCardOf(R,slot):CARDS[id];}
+// 武器カードの攻撃力（1発あたり・キャラの強化は含まない）。Lvごとの増え方は追加武器の計算と同じ。Lv0は「なし」。
+function weaponPowerAt(weaponId,lv){
+  const w=EXTRA_WEAPONS[weaponId];
+  if(!w||lv<=0)return 0;
+  return Math.round(w.dmg*(1+.35*(lv-1)));
+}
 function drawUpgradeCards(R,slot=0,random=rnd){
   const pool=CARDS.map((c,i)=>[c,i]).filter(([c,i])=>!c.retired&&!c.heal&&(!c.available||c.available(R,slot))&&(!c.weapon||weaponAvailableFor(R,c.weapon,slot))&&(R.cardLevelsBy?.[slot]?.[i]??0)<UPGRADE_MAX_LEVEL);
   if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL&&charOwnerOf(R,slot))pool.push([charCardOf(R,slot),CHAR_PICK]);

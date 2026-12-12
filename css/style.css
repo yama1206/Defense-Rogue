@@ -102,6 +102,7 @@ canvas{touch-action:none}
 .cu-body>small{margin-top:0;font-size:12px;line-height:1.35}
 .cu-lv{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
 .cu-pips{letter-spacing:2px;color:var(--ic);font-size:12px}
+.cu-power{font-style:normal;font-size:13px;font-weight:700;color:#ffe9a8}
 .cu-chip{display:inline-flex;align-items:center;gap:4px;border-color:var(--ic)}
 .cu-mini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--ic) 45%,#000);border:1px solid var(--ic)}
 #cardOv,#overOv{z-index:3}

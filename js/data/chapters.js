@@ -3,7 +3,7 @@
 const WAVE_OFFSETS=[0,2,4,7,10,13,16,20,24,28];
 const wavePlan=(start,step=1)=>WAVE_OFFSETS.slice(0,RUN_PHASES).map(n=>start+Math.round(n*step));
 // 時間制：1分ごとにフェーズが進み、1回は3フェーズ（約3分）。
-const PHASE_SECONDS=60,CAMPAIGN_PHASE_SECONDS=60,RUN_PHASES=3,CAMPAIGN_PHASES=3,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=4,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
+const PHASE_SECONDS=60,CAMPAIGN_PHASE_SECONDS=60,RUN_PHASES=3,CAMPAIGN_PHASES=3,ENEMY_DENSITY=3,UPGRADE_MAX_LEVEL=3,WEAPON_FIRST_CHANCE=0.6,HEAL_PICK=-1;
 const FREE_WAVES=wavePlan(12);
 const FREE_FIELD={pace:1.35,hp:1,fast:.25,tank:.15};
 const waveTotal=waves=>waves.reduce((sum,n)=>sum+n,0);
