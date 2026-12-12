@@ -389,7 +389,7 @@ function addWeapon(R,slot,id){
 const WEAPON_EVOLUTIONS=[
   {weapon:'DAGGER',partner:'rate',name:'連刃ダガー'},
   {weapon:'SG',partner:'range',name:'広域散弾'},
-  {weapon:'MISSILE',partner:'atk',name:'大型ロケット'},
+  {weapon:'MISSILE',partner:'atk',name:'大型魔法'},
   {weapon:'HG',partner:'rate',name:'速射リボルバー'},
   {weapon:'SMG',partner:'atk',name:'弾幕サブマシンガン'},
   {weapon:'AR',partner:'range',name:'長射程アサルト'},
