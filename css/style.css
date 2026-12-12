@@ -907,3 +907,5 @@ canvas{touch-action:none}
 #menuOv .teacher-row{display:flex;align-items:center;gap:10px;min-width:0}
 #menuOv .teacher-row #teacherName{flex:none}
 #menuOv .teacher-row progress{width:110px;max-width:45%;flex:none}
+#menuOv .teacher-row #teacherLevel{flex:none;white-space:nowrap}
+#menuOv .teacher-row progress{flex:1 1 60px;width:auto;max-width:110px;min-width:40px}
