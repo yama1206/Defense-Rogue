@@ -63,6 +63,20 @@ function drawMissionTarget(){
   ctx.fillText(m.kind==='rescue'?'救出地点':'目的地',p.x,p.y-MISSION_REACH-8);
   ctx.restore();
 }
+// 目的地が画面の外にあるとき、操作キャラの少し先に目的地の方向を矢印で示す
+function drawMissionArrow(){
+  const m=run&&missionObjective(run.stage),p=m&&missionTarget(m),a=run&&manualUnit(run,mySlot());
+  if(!p||!a)return;
+  if(p.x>camera.x+8&&p.x<camera.x+W-8&&p.y>camera.y+8&&p.y<camera.y+H-8)return;
+  const dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy);
+  if(d<=0)return;
+  const ux=dx/d,uy=dy/d;
+  ctx.save();ctx.translate(a.x+ux*120,a.y+uy*120);ctx.rotate(Math.atan2(uy,ux));
+  ctx.fillStyle='#ffe27a';ctx.strokeStyle='#141c2b';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.closePath();
+  ctx.fill();ctx.stroke();
+  ctx.restore();
+}
 function draw(){
   if(run)updateCamera(run);
   const g=ctx.createLinearGradient(0,0,0,H);
@@ -85,8 +99,10 @@ function draw(){
 
   // 地面（タイルマップ。地面は見た目だけで、当たり判定は障害物側で行う）
   drawGround(run.stage);
-  drawSchoolBase();
+  // 救出・探索では学園を描かない（目的地へ向かうのが主役）
+  if(!roamMission())drawSchoolBase();
   drawMissionTarget();
+  drawMissionArrow();
   for(const w of run.cover){
     ctx.fillStyle=w.hp<=0?'#2b3340':w.temp?'#5a6fe0':'#64718b';
     ctx.fillRect(w.x-w.w/2,w.y-w.h/2,w.w,w.h);
