@@ -128,14 +128,14 @@ function renderStudentTraining(){
     const ok=!!bSkipName&&breakStars[bSkipName]?.[el]?.stars===3&&!run&&!N.mode&&!short;
     if(b){b.disabled=!ok;b.textContent=ok?`${displayName(charOf(bSkipName))}の${label}突破をスキップ`:`${label}の突破（星3で解放）`;}
   }
-  $('breakMaterials').textContent=`突破素材：火の結晶 ${breakMaterials.fire}｜水の結晶 ${breakMaterials.water}｜木の結晶 ${breakMaterials.wood}`;
+  $('breakMaterials').textContent=`突破素材：火の結晶 ${breakMaterials.fire}｜水の結晶 ${breakMaterials.water}｜木の結晶 ${breakMaterials.wood}｜経験値の書 ${expBooks}冊`;
   // 星3のキャラ（出撃する人）は、戦闘を省いて強化だけ受け取れる
   const skipName=team[0],skipOk=!!skipName&&drillStars[skipName]?.stars===3&&!run&&!N.mode&&!short;
   $('facilitySkip').disabled=!skipOk;
   $('facilitySkip').textContent=skipOk?`${displayName(charOf(skipName))}をスキップ（強化だけ受け取る）`:
     (skipName&&drillStars[skipName]?.stars===3?'スタミナ不足':'星3のキャラでスキップできます');
   const roster=$('facilityRoster');
-  const key=JSON.stringify([team.map(id=>[id,studentLevels[id],studentXP[id],studentBreaks[id]||0]),breakMaterials]);
+  const key=JSON.stringify([team.map(id=>[id,studentLevels[id],studentXP[id],studentBreaks[id]||0]),breakMaterials,expBooks]);
   if(roster.dataset.key===key)return;
   roster.dataset.key=key;
   roster.replaceChildren(...team.map(id=>{
@@ -151,6 +151,13 @@ function renderStudentTraining(){
     progress.max=atCap?1:levelXP(level);progress.value=maxed?1:atCap?0:xp;
     progress.setAttribute('aria-label',fullDisplayName(c)+'の経験値');
     cell.append(portrait,name,info,progress);
+    // 経験値の書：好きなキャラに 4000 経験値を付与（上限に達したキャラには使えない）
+    const bookBtn=document.createElement('button');
+    bookBtn.type='button';bookBtn.className='btn';
+    bookBtn.textContent=`経験値の書を使う（所持 ${expBooks}）`;
+    bookBtn.disabled=expBooks<1||level>=cap;
+    bookBtn.onclick=()=>{const r=useExpBook(id);if(r){$('limitResult').textContent=`${fullDisplayName(c)}に経験値 ＋${EXP_BOOK_XP} を付与しました。`;renderStudentTraining();}};
+    cell.append(bookBtn);
     // 上限に達したキャラには、属性の突破素材で上限を開放するボタンを出す
     if(atCap&&breaks<BREAK_STEPS){
       const cost=BREAK_COSTS[breaks],have=breakMaterials[c.element]||0;

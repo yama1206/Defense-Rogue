@@ -570,6 +570,9 @@ function creditMission(stage,rating=null){
   const earnedXP=Math.min(TEACHER_CLEAR_XP,999999-teacherXP);
   teacherXP+=earnedXP;
   const earnedCoins=first?CAMPAIGN_CLEAR_COINS:0;
+  // 経験値の書は初回クリアの報酬（繰り返しクリアでは増えない）
+  const expBook=first?1:0;
+  expBooks=Math.min(9999,expBooks+expBook);
   const prior=campaignRatings[stage.id];
   const perfectCoins=rating?.stars===3&&prior?.stars!==3?PERFECT_CLEAR_COINS:0;
   if(rating&&(!prior||rating.stars>prior.stars||rating.stars===prior.stars&&rating.seconds<prior.seconds)){
@@ -580,7 +583,7 @@ function creditMission(stage,rating=null){
   const newBlade=unlockBladeStudent();
   const chapterBonuses=creditCompletedChapters();
   save();
-  return {points,first,coins:earnedCoins,teacherXP:earnedXP,chapterBonuses,newBlade,rating,bestStars,perfectCoins,previousLevel,teacherLevel:teacherProgress().level};
+  return {points,first,coins:earnedCoins,teacherXP:earnedXP,chapterBonuses,newBlade,rating,bestStars,perfectCoins,previousLevel,teacherLevel:teacherProgress().level,expBook};
 }
 const CHALLENGE_LEVEL=10, CHALLENGE_PHASES=Array(RUN_PHASES).fill(0);
 const CHALLENGE_PRIZES=[
@@ -1117,6 +1120,7 @@ try{
     campaignRatings=readCampaignRatings(s.campaignRatings);
     drillStars=readDrillStars(s.drillStars);
     breakStars=readBreakStars(s.breakStars);
+    expBooks=Number.isSafeInteger(Number(s.expBooks))&&Number(s.expBooks)>0?Math.min(9999,Number(s.expBooks)):0;
     const minimumTeacherXP=(campaignSave.cleared-campaignSave.pending.length)*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
     challengeSave=readChallengeSave(s.challenge);
@@ -1139,7 +1143,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

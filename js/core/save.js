@@ -39,7 +39,10 @@ const defBaseOf=c=>(DEF_BY_WEAPON[c.wpn]??5)+(DEF_BY_RARITY[c.rar]??0);
 const defenseOf=(c,trained=1)=>Math.round(defBaseOf(c)*studentGrowth(trained)*10)/10;
 // 20レベルごとに段階が上がり、後半ほど多くの経験値が必要（スターレイル風）
 const BREAK_STEP_LEVELS=20;
-const XP_TIER_BASE=[32,200,520,1050,1800],XP_TIER_STEP=[6,9,14,22,30];
+// レベル1→100までの必要経験値の合計は 600,000
+const XP_TIER_BASE=[209,1370,3570,7200,13280],XP_TIER_STEP=[41,62,96,151,200];
+// 経験値の書：使うと好きなキャラに 4000 経験値を付与する（メインクエストの初回クリアで手に入る）
+const EXP_BOOK_XP=4000;
 const levelXP=lv=>{const i=lv-1,t=Math.min(XP_TIER_BASE.length-1,Math.floor(i/BREAK_STEP_LEVELS));return XP_TIER_BASE[t]+XP_TIER_STEP[t]*(i-t*BREAK_STEP_LEVELS);};
 // レベル突破：20レベルごとに、キャラの属性の突破素材を使って上限を開放する（上限は100）
 const BREAK_STEPS=4;
@@ -47,10 +50,10 @@ const BREAK_COSTS=[5,10,15,20];      // 1回目から順に必要な素材の数
 const BREAK_QUEST_REWARD=3;          // 突破クエストを勝利したときに得る素材の数
 const BREAK_MATERIAL_LABELS={fire:'火の結晶',water:'水の結晶',wood:'木の結晶'};
 const breakCapOf=breaks=>Math.min(STUDENT_LEVEL_MAX,BREAK_STEP_LEVELS*(Math.max(0,Math.min(BREAK_STEPS,breaks))+1));
-let studentBreaks=Object.create(null),breakMaterials={fire:0,water:0,wood:0};
+let studentBreaks=Object.create(null),breakMaterials={fire:0,water:0,wood:0},expBooks=0;
 const breaksOf=id=>Math.max(0,Math.min(BREAK_STEPS,studentBreaks[id]||0));
 const levelCapOf=id=>breakCapOf(breaksOf(id));
-const CAMPAIGN_GROWTH={cost:3,win:18,loss:6},DRILL_GROWTH={cost:7,win:48,loss:16};
+const CAMPAIGN_GROWTH={cost:3,win:18,loss:6},DRILL_GROWTH={cost:7,win:4000,loss:1333};
 const sortieGrowth=stage=>!stage?null:stage.event?EVENT_GROWTH:stage.training?DRILL_GROWTH:CAMPAIGN_GROWTH;
 const sortieCost=stage=>sortieGrowth(stage)?.cost??0;
 function loadStudentLevels(raw,ids){
@@ -135,6 +138,14 @@ function loadBreaks(raw,ids){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
   for(const id of ids){const n=Number(raw[id]);if(Number.isSafeInteger(n)&&n>0)out[id]=Math.min(BREAK_STEPS,n);}
   return out;
+}
+// 経験値の書を1冊使って、好きなキャラに経験値を付与する（上限に達したキャラには使えない）
+function useExpBook(id){
+  if(expBooks<1||!charOf(id)||studentLevelOf(studentLevels[id])>=levelCapOf(id))return null;
+  expBooks--;
+  const result=addStudentXP(id,EXP_BOOK_XP);
+  save();
+  return result;
 }
 function loadBreakMaterials(raw){
   const out={fire:0,water:0,wood:0};
