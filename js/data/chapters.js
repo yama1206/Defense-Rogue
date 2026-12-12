@@ -14,13 +14,14 @@ const phaseCountOf=stage=>stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:R
 const phaseSecondsOf=stage=>phaseCountOf(stage)===CAMPAIGN_PHASES?CAMPAIGN_PHASE_SECONDS:PHASE_SECONDS;
 // 特殊任務の目標（学園の中心からのずれ at:[x,y]、制限時間 limit は秒）。
 // rescue＝生徒が目的地へたどり着く（倒れたら失敗）／explore＝目的地へ行く（時間内）／defend＝制限時間まで防ぐ（侵入は maxBreach まで）
+// 世界を1.5倍（WORLD_SCALE 3）に広げたので、目的地は遠くへ、制限時間は長くした
 const MISSION_OBJECTIVES={
-  '1-2':{kind:'explore',at:[-250,-190],limit:120},
-  '1-4':{kind:'rescue',at:[270,-150],limit:90},
-  '2-2':{kind:'explore',at:[-260,150],limit:120},
+  '1-2':{kind:'explore',at:[-375,-285],limit:180},
+  '1-4':{kind:'rescue',at:[405,-225],limit:150},
+  '2-2':{kind:'explore',at:[-390,225],limit:180},
   '2-4':{kind:'defend',limit:150,maxBreach:6},
-  '3-2':{kind:'explore',at:[250,200],limit:120},
-  '3-4':{kind:'rescue',at:[-280,-120],limit:120},
+  '3-2':{kind:'explore',at:[375,300],limit:180},
+  '3-4':{kind:'rescue',at:[-420,-180],limit:180},
 };
 const missionObjective=stage=>stage&&!stage.event&&!stage.training?(MISSION_OBJECTIVES[stage.id]??null):null;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;
