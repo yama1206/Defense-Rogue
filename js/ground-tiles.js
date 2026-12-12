@@ -7,10 +7,10 @@ const GROUND_DRAW_PX=64;
 // 地面・装飾の種類。variants は同じ地面の模様の数（繰り返し感を減らすため、場所ごとに模様を選ぶ）。
 // src は variants と同じ数の画像パスの配列（任意）。decor は透明な背景の上に描く装飾。edge は隣が違う地面との境界にかぶせる縁。
 const GROUND_TILES={
-  asphalt:{tone:'#3a3f48',variants:3},
-  concrete:{tone:'#8c9096',variants:3,cracks:true},
-  grass:{tone:'#4e7a3a',variants:3,edge:'grassEdge'},
-  dirt:{tone:'#7a5c3c',variants:3},
+  asphalt:{tone:'#3a3f48',variants:4,src:['assets/ground/chapter-1/asphalt-0.webp','assets/ground/chapter-1/asphalt-1.webp','assets/ground/chapter-1/asphalt-2.webp','assets/ground/chapter-1/asphalt-3.webp']},
+  concrete:{tone:'#8c9096',variants:4,cracks:true,src:['assets/ground/chapter-1/concrete-0.webp','assets/ground/chapter-1/concrete-1.webp','assets/ground/chapter-1/concrete-2.webp','assets/ground/chapter-1/concrete-3.webp']},
+  grass:{tone:'#4e7a3a',variants:4,edge:'grassEdge',src:['assets/ground/chapter-1/grass-0.webp','assets/ground/chapter-1/grass-1.webp','assets/ground/chapter-1/grass-2.webp','assets/ground/chapter-1/grass-3.webp']},
+  dirt:{tone:'#7a5c3c',variants:4,src:['assets/ground/chapter-1/dirt-0.webp','assets/ground/chapter-1/dirt-1.webp','assets/ground/chapter-1/dirt-2.webp','assets/ground/chapter-1/dirt-3.webp']},
   plowed:{tone:'#5d4330',variants:2,furrows:true},
   farmRoad:{tone:'#9a8a6a',variants:2},
   gravel:{tone:'#8f8a80',variants:2},
