@@ -125,7 +125,7 @@ function renderStudentTraining(){
   roster.dataset.key=key;
   roster.replaceChildren(...team.map(id=>{
     const c=charOf(id),level=studentLevelOf(studentLevels[id]),xp=studentXP[id]||0;
-    const cell=document.createElement('article'),portrait=gachaPortrait(c);
+    const cell=document.createElement('article'),portrait=partyMiniImg(c);
     const name=document.createElement('strong'),info=document.createElement('small'),progress=document.createElement('progress');
     cell.className='drill-member';cell.dataset.element=c.element;
     name.textContent=displayName(c);
@@ -134,6 +134,12 @@ function renderStudentTraining(){
     progress.setAttribute('aria-label',fullDisplayName(c)+'の経験値');
     cell.append(portrait,name,info,progress);return cell;
   }));
+}
+// 訓練施設の出撃メンバーは、立ち絵ではなくミニキャラを使う（ホームの出撃キャラと同じ絵）。
+function partyMiniImg(c){
+  const im=document.createElement('img');
+  im.src='assets/images/party-mini/'+c.skin+'.webp';im.alt='';im.decoding='async';im.className='drill-mini';
+  return im;
 }
 // 出撃キャラは、ステージを選んだあとに1人だけ選ぶ（編成画面はなし）
 const RARITY_ORDER={SSR:0,SR:1,R:2};

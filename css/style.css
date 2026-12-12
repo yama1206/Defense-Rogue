@@ -814,6 +814,7 @@ canvas{touch-action:none}
 @media(min-width:580px){#facilityRoster{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .drill-member img{width:100%;height:108px;object-fit:contain;object-position:center top;filter:drop-shadow(0 3px 7px #0007)}
 .drill-member strong{font-size:13px;overflow-wrap:anywhere}.drill-member small{color:#beded5;font-size:11px}
+.drill-member img.drill-mini{width:76px;height:76px;justify-self:center;object-position:center}
 .challenge-module{--module-accent:#ccbaff;--module-ink:#23193a;--module-line:#695788;background:radial-gradient(ellipse at 50% 0,#32224c,#101322 67%)}
 #challengeOv .screen-inner{max-width:680px}
 .challenge-hero::before{background-image:linear-gradient(90deg,#160e2cdc,#17102915 90%),linear-gradient(0deg,#18102ae8,transparent 82%),url(assets/campus/challenge.webp)}
