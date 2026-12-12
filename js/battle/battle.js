@@ -355,8 +355,9 @@ function stopAtCover(R,enemy,nextY,dt){
   return true;
 }
 // ---- 範囲魔法・召喚魔法 ----
-const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=20,ZONE_PER_OWNER=5;
-const GOLEM_LIFE=8,GOLEM_MAX_PER_OWNER=5,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
+// 持ち主ごとの数は「1個＋アップグレード3回＝4個」まで（UPGRADE_MAX_LEVEL=3）
+const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=20,ZONE_PER_OWNER=4;
+const GOLEM_LIFE=8,GOLEM_MAX_PER_OWNER=4,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
 // 敵がゴーレムに気づく距離（ごく近いときだけ狙われる）。ゴーレムの体力は、呼び出した人の体力の50%
 const GOLEM_SIGHT=48;
 // 範囲魔法：狙った位置に陣を張る。陣の中の敵へ、一定間隔でダメージを与え続ける
