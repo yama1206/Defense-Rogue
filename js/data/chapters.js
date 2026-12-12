@@ -17,27 +17,26 @@ function waveInterval(stage,phase,players=1){
   return Math.max(.52,(stage.pace*.74+.20-(phase-1)*.029)/(1+.12*(players-1)));
 }
 const CAMPAIGN=[
-  {id:'bridge',title:'夕方の橋番',place:'渡り橋',waves:[8,11],pace:1.40,hp:1.0,fast:.18,tank:.08,color:['#34243b','#42252a'],intro:'先生「魔物を倒すことが課題じゃない。最後の便を通すことだ」\n日が暮れる前に、街へ戻る馬車を向こう岸まで通す。',radio:['しずく「先頭の馬車が渡りました。あと一台です！」'],clear:'しずく「最後の馬車も渡り切りました。……ちゃんと守れましたね」',first:[35],repeat:[8]},
-  {id:'station',title:'連絡所の灯り',place:'旧街道の連絡所',waves:[10,13],pace:1.26,hp:1.13,fast:.35,tank:.09,color:['#152b3b','#193c3b'],intro:'橋を渡った護送隊から連絡が途絶えた。連絡所に明かりを戻し、暗がりで立ち往生した人たちの目印にする。',radio:['ひなた「灯り、点いた！ あとは合図を見つけてもらうだけ！」'],clear:'カナデ「向こうからも灯りが三つ。無事だって、そういう合図です」',first:[45],repeat:[10]},
-  {"id":"waymarker","title":"灯りの道しるべ","place":"街道の曲がり角","waves":[9,12],"pace":1.3,"hp":1.13,"fast":0.28,"tank":0.12,"color":["#222c41","#413447"],"intro":"馬車が暗い街道を迷わず進めるよう、曲がり角の案内灯を守る。","first":[45],"repeat":[10],"clear":"車輪の音が近づいてきた。馬車は道を外れていません。"},
-  {"id":"approach","title":"学園へ続く坂","place":"学園前の坂道","waves":[10,14],"pace":1.23,"hp":1.21,"fast":0.25,"tank":0.2,"color":["#252a44","#382a40"],"intro":"校門へ続く坂の合流点を守り、最後の馬車を学園まで送り届ける。","first":[50],"repeat":[11],"clear":"馬車の灯りが校門の前に着きました。あと少しです。"},
-  {id:'gate',title:'帰校の鐘',place:'学園の正門',waves:[12,14,16],pace:1.20,hp:1.27,fast:.23,tank:.21,color:['#202343','#35263f'],intro:'護送隊が学園に着くまであと少し。実習班は正門の外に残り、全員が中に入るまで道を守る。',radio:['ルナ「右の坂から来ます。門までの道、まだ空けておいて」','しずく「最後の人が入ります。まだ閉めないで、私たちも戻ります」'],clear:'先生「全員帰校。今日の実習は合格だ」\n鐘が鳴る。四人はようやく、いつもの放課後に戻った。',first:[60],repeat:[12]},
-  {"id":"canal","title":"雨の運河","place":"運河の待合所","waves":[10,13],"pace":1.24,"hp":1.45,"fast":0.31,"tank":0.12,"color":["#133d49","#172b49"],"intro":"運河沿いの待合所を守り、雨に濡れた住民を屋根の下へ誘導する。","first":[55],"repeat":[12],"clear":"住民を全員、待合所へ誘導した。"},
-  {"id":"quay","title":"増水した岸辺","place":"運河の荷揚げ場","waves":[10,14],"pace":1.22,"hp":1.5,"fast":0.29,"tank":0.18,"color":["#183c46","#263d51"],"intro":"運河沿いの足場を確保し、水門番を作業場まで通す。","first":[60],"repeat":[13],"clear":"水門番さん、無事に渡れました！ 鍵も濡れてません。"},
-  {"id":"sluice","title":"水門の綱","place":"水門の堤","waves":[11,14,15],"pace":1.19,"hp":1.56,"fast":0.24,"tank":0.27,"color":["#153447","#283951"],"intro":"水門番が古い巻き上げ機を動かす間、堤の作業場を守る。","first":[65],"repeat":[14],"clear":"水門が開き、運河の流れが落ち着いた。"},
-  {"id":"towpath","title":"船を待つ小道","place":"運河沿いの小道","waves":[11,15],"pace":1.18,"hp":1.62,"fast":0.33,"tank":0.17,"color":["#234352","#2d374e"],"intro":"水が引いた運河沿いの小道を守り、船頭と住民を渡し場へ案内する。","first":[70],"repeat":[15],"clear":"船頭さんが船を出せるそうです。あとは対岸の返事を待つだけ。"},
-  {"id":"ferry","title":"対岸への合図","place":"運河の渡し場","waves":[12,15,17],"pace":1.17,"hp":1.68,"fast":0.27,"tank":0.23,"color":["#1b3b57","#253350"],"intro":"渡し場を守り、最後の便が対岸に着くまで住民を見届ける。","first":[75],"repeat":[16],"clear":"すべての渡し船が対岸に着いた。"},
-  {"id":"hillpath","title":"風鳴りの坂","place":"丘の分かれ道","waves":[11,14],"pace":1.16,"hp":1.9,"fast":0.41,"tank":0.12,"color":["#384052","#3d2d48"],"intro":"麓の分かれ道を守り、丘へ向かう修理班を通す。","first":[70],"repeat":[15],"clear":"修理班が丘へ登る道を確保した。"},
-  {"id":"windfence","title":"風よけ柵の畑","place":"丘の畑道","waves":[11,15],"pace":1.14,"hp":1.98,"fast":0.35,"tank":0.18,"color":["#3a4150","#43414d"],"intro":"風よけ柵に沿う畑の道を守り、修理班を中腹への分かれ道まで通す。","first":[75],"repeat":[16],"clear":"修理班はここで先行します。予備の灯具は風車守さんの小屋にあるそうです。"},
-  {"id":"keeper","title":"風車守の小屋","place":"丘の中腹","waves":[12,15,17],"pace":1.13,"hp":2.06,"fast":0.35,"tank":0.2,"color":["#322d51","#4a3a48"],"intro":"丘の中腹で風車守を見つけ、予備の灯具を風車へ運ぶ。","first":[80],"repeat":[17],"clear":"予備の灯具を手に入れた。"},
-  {"id":"ridge","title":"灯具を運ぶ尾根","place":"丘の尾根道","waves":[12,16],"pace":1.11,"hp":2.14,"fast":0.41,"tank":0.15,"color":["#37334f","#513d4a"],"intro":"風の強い尾根道を守り、予備の灯具を風車の修理班に届ける。","first":[86],"repeat":[18],"clear":"灯具を修理班に渡しました。取り付けを始めるそうです。"},
-  {"id":"windmill","title":"丘にともる灯","place":"丘の風車","waves":[13,16,18],"pace":1.11,"hp":2.22,"fast":0.37,"tank":0.2,"color":["#302740","#503448"],"intro":"修理班が新しい灯具を取り付ける間、丘の風車を守る。","first":[95],"repeat":[20],"clear":"風車に灯りが戻り、帰り道が照らされた。"}
-// 敵の攻撃力は章が進むごとに上がる（第1章1.0・第2章1.2・第3章1.4）。各章は5ステージずつ。
+  {id:'1-1',title:'初めての実戦',mission:'迎撃',place:'初めての実戦',facilities:[],waves:[8, 11],pace:1.30,hp:1.00,fast:0.15,tank:0.06,color:['#1f2a44', '#2b3a4f'],intro:'地上の敵だけ。迎撃砲と迎撃銃で操作を覚える。',clear:'最初の迎撃を終えた。',first:[40],repeat:[10]},
+  {id:'1-2',title:'廃墟の住宅街',mission:'探索',place:'廃墟の住宅街',facilities:[],waves:[9, 12],pace:1.30,hp:1.05,fast:0.20,tank:0.08,color:['#23304a', '#2f3a3f'],intro:'敵は少なめ。ここで集めた資材で電撃銃を解放する。',clear:'資材を集めた。電撃銃が使えるようになる。',first:[45],repeat:[12]},
+  {id:'1-3',title:'集まる脅威',mission:'迎撃',place:'集まる脅威',facilities:['electric'],waves:[10, 13],pace:1.32,hp:1.10,fast:0.25,tank:0.10,color:['#252a44', '#33394a'],intro:'電撃銃が使える。地上の敵が増える。',clear:'電撃銃で敵の足を止められた。',first:[50],repeat:[13]},
+  {id:'1-4',title:'小さな生存者',mission:'救出',place:'小さな生存者',facilities:[],waves:[10, 13],pace:1.20,hp:1.15,fast:0.25,tank:0.12,color:['#2a3350', '#2f3a3f'],intro:'設備なし。生徒だけで戦う。倒れたら失敗。',clear:'生存者を救出した。',first:[55],repeat:[14]},
+  {id:'1-5',title:'明日への出発',mission:'大規模迎撃',place:'明日への出発',facilities:['electric'],waves:[11, 14, 16],pace:1.25,hp:1.25,fast:0.30,tank:0.15,color:['#2a2b44', '#3a2f44'],intro:'章の最初の大規模戦。電撃銃で大群を減速させる。',clear:'大群を退けた。第1章の終わり。',first:[60],repeat:[15]},
+  {id:'2-1',title:'農村への道',mission:'迎撃',place:'農村への道',facilities:['electric'],waves:[11, 14],pace:1.20,hp:1.40,fast:0.20,tank:0.12,color:['#2f3a2a', '#3a3f2a'],intro:'地上の敵が中心。経路を確保する。',clear:'農村への道が開いた。',first:[65],repeat:[16]},
+  {id:'2-2',title:'残された収穫',mission:'探索',place:'残された収穫',facilities:['electric'],waves:[10, 13],pace:1.25,hp:1.42,fast:0.25,tank:0.10,color:['#2d3d2c', '#3d3a2a'],intro:'敵は少なめ。ここで集めた資材でバリアを解放する。',clear:'収穫を持ち帰った。バリアが使えるようになる。',first:[70],repeat:[17]},
+  {id:'2-3',title:'畑を荒らす獣',mission:'迎撃',place:'畑を荒らす獣',facilities:['electric', 'barrier'],waves:[11, 15],pace:1.22,hp:1.50,fast:0.30,tank:0.12,color:['#2a3a2e', '#3c3a2a'],intro:'飛行敵が初登場。迎撃銃の見せ場。',clear:'飛行する獣を撃ち落とした。',first:[75],repeat:[18]},
+  {id:'2-4',title:'収穫の日',mission:'防衛',place:'収穫の日',facilities:['electric', 'barrier'],waves:[12, 15, 17],pace:1.20,hp:1.55,fast:0.28,tank:0.15,color:['#33402c', '#3a3a2e'],intro:'バリアが使える。制限時間まで住民と農地を守る。',clear:'住民と農地を守り切った。',first:[80],repeat:[19]},
+  {id:'2-5',title:'大地の咆哮',mission:'大規模迎撃',place:'大地の咆哮',facilities:['electric', 'barrier'],waves:[12, 16],pace:1.18,hp:1.65,fast:0.30,tank:0.22,color:['#2a3424', '#3a2d24'],intro:'大型の変異獣。迎撃砲で耐えて、電撃銃で減速。',clear:'大地の咆哮が止んだ。第2章の終わり。',first:[85],repeat:[20]},
+  {id:'3-1',title:'鉄の街',mission:'迎撃',place:'鉄の街',facilities:['electric', 'barrier'],waves:[12, 16],pace:1.20,hp:1.80,fast:0.25,tank:0.14,color:['#2c2f38', '#3a3832'],intro:'地上の敵。進入経路を確保する。',clear:'進入経路を確保した。',first:[90],repeat:[21]},
+  {id:'3-2',title:'部品調達',mission:'探索',place:'部品調達',facilities:['electric', 'barrier'],waves:[11, 14],pace:1.22,hp:1.82,fast:0.28,tank:0.14,color:['#2e3138', '#3c3a33'],intro:'敵は少なめ。機械部品を回収する。',clear:'機械部品を回収した。',first:[95],repeat:[22]},
+  {id:'3-3',title:'硬殻の群れ',mission:'迎撃',place:'硬殻の群れ',facilities:['electric', 'barrier'],waves:[13, 16],pace:1.18,hp:1.95,fast:0.20,tank:0.30,color:['#2a2e36', '#3a3530'],intro:'硬い敵が中心。迎撃砲の出番で、電撃銃の減速が補助になる。',clear:'硬殻の群れを抑えた。',first:[100],repeat:[23]},
+  {id:'3-4',title:'閉ざされた作業場',mission:'救出',place:'閉ざされた作業場',facilities:[],waves:[12, 15],pace:1.18,hp:2.00,fast:0.25,tank:0.15,color:['#2b2f38', '#3a3832'],intro:'設備なし。生徒だけで戦う。倒れたら失敗。',clear:'作業場の人を救出した。',first:[105],repeat:[24]},
+  {id:'3-5',title:'鋼鉄の脅威',mission:'大規模迎撃',place:'鋼鉄の脅威',facilities:['electric', 'barrier'],waves:[13, 16, 18],pace:1.15,hp:2.15,fast:0.30,tank:0.30,color:['#2a2c33', '#3f3026'],intro:'大型の硬殻変異生物。全設備を使う最終戦。',clear:'鋼鉄の脅威を退けた。',first:[120],repeat:[30]}
 ].map((stage,i)=>({...stage,dmg:i<5?1:i<10?1.2:1.4,waves:wavePlan(Math.round(stage.waves[0]*1.5)).slice(0,CAMPAIGN_PHASES)}));
 const CAMPAIGN_CHAPTERS=[
-  {id:'chapter-1',name:'第1章',title:'初めての現場実習',caption:'今日の授業は、教室の外で始まります。',alt:'夕暮れの実習地と学園の生徒たち',lastStage:'gate',enemyElementRate:0,boss:'rockTortoise'},
-  {id:'chapter-2',name:'第2章',title:'水門の向こう',caption:'雨の運河。向こう岸では、帰りを待つ人がいる。',alt:'雨の運河町と水門、濡れた石畳に映る灯り',lastStage:'ferry',enemyElementRate:.08,boss:'canalCatfish',field:'rain',skins:{fast:'streamLizard',tank:'shellGuard'}},
-  {id:'chapter-3',name:'第3章',title:'風車の灯り',caption:'日が落ちる前に、丘の道しるべを取り戻す。',alt:'夕暮れの空と丘の上の風車',lastStage:'windmill',enemyElementRate:.10,boss:'stormOwl',field:'wind',skins:{fast:'gliderMoth'}}
+  {id:'chapter-1',name:'第1章',title:'初めての実戦',caption:'教室の外で、最初の迎撃が始まります。',alt:'夕暮れの住宅街と学園の生徒たち',lastStage:'1-5',enemyElementRate:0,boss:'rockTortoise'},
+  {id:'chapter-2',name:'第2章',title:'農村への道',caption:'畑と水路の広がる村へ。収穫を守り抜きます。',alt:'農村と畑、水路',lastStage:'2-5',enemyElementRate:.08,boss:'canalCatfish',field:'wind'},
+  {id:'chapter-3',name:'第3章',title:'鉄の街',caption:'錆びた工場の街。部品を集め、最後の戦いへ。',alt:'工業地帯の鉄骨と工場',lastStage:'3-5',enemyElementRate:.10,boss:'stormOwl'}
 ];
 const CHAPTER_COVERS={"chapter-2":"assets/images/chapter-covers/chapter-2.webp","chapter-3":"assets/images/chapter-covers/chapter-3.webp"};
 const DEFAULT_ENEMY_ELEMENT_RATE=.10;
@@ -378,14 +377,11 @@ function rollEnemyElement(stage,roll=rnd()){
 }
 function campaignProgress(v){return Number.isSafeInteger(v)?Math.max(0,Math.min(CAMPAIGN.length,v)):0;}
 function campaignAmount(v){return Number.isSafeInteger(v)&&v>0?Math.min(999999,v):0;}
-const CAMPAIGN_SAVE_LAYOUT=2;
-const LEGACY_CHAPTER_ONE_INSERTS=['waymarker','approach'];
+const CAMPAIGN_SAVE_LAYOUT=3;
 function readCampaignSave(raw){
   const isCurrent=raw?.layout===CAMPAIGN_SAVE_LAYOUT;
-  const prior=isCurrent?campaignProgress(raw?.cleared):Math.min(3,campaignProgress(raw?.cleared));
-  const cleared=!isCurrent&&prior===3?campaignIndex('gate')+1:prior;
-  const pending=LEGACY_CHAPTER_ONE_INSERTS.filter(id=>campaignIndex(id)>=0&&campaignIndex(id)<cleared&&
-    (isCurrent?Array.isArray(raw?.pending)&&raw.pending.includes(id):prior===3));
+  const cleared=isCurrent?campaignProgress(raw?.cleared):0;
+  const pending=isCurrent&&Array.isArray(raw?.pending)?raw.pending.filter(id=>campaignIndex(id)>=0&&campaignIndex(id)<cleared):[];
   return {layout:CAMPAIGN_SAVE_LAYOUT,cleared,pending,academyPoints:campaignAmount(raw?.academyPoints)};
 }
 let campaignSave=readCampaignSave(),teacherXP=0;
@@ -798,59 +794,7 @@ function setStoryPortrait(portrait,actor,kind){
   portrait.dataset.expression=kind;
   if(portrait.src!==src)portrait.src=src;
 }
-const STORY_SCENES={
-  bridge:{
-    intro:{cast:['shizuku','hinata'],lines:[
-      ['teacher','魔物を倒すことが課題じゃない。最後の馬車を、向こう岸まで通すことだ。'],
-      ['hinata','先生、つまり今日は橋番ですね！ ……あれ、もう馬車が見えてます！','reaction'],
-      ['shizuku','御者さん、不安そうでした。私たちがいるって伝わるように、橋の手前で迎えましょう。','concern']
-    ]},radio:[['shizuku','しずくから各員へ。先頭の馬車が渡りました。あと一台です！']],
-    outro:{cast:['shizuku','hinata'],lines:[
-      ['shizuku','最後の馬車も渡り切りました。……ちゃんと守れましたね。','relief'],
-      ['hinata','あっ、向こう岸で手を振ってる！ しずく、こっちも振ろうよ。','reaction'],
-      ['teacher','二人とも、よくやった。次は街道の連絡所だ。護送隊の帰り道はまだ続く。']
-    ]}
-  },
-  station:{
-    intro:{cast:['hinata','kanade'],lines:[
-      ['kanade','先生、橋を渡った護送隊から連絡が途絶えました。暗くなって、道を見失ったみたいです。','concern'],
-      ['hinata','じゃあ、連絡所の灯りをつけよう。見えるところまで、みんなを迎えに行こ！','reaction'],
-      ['teacher','ひなたは灯りを。カナデは街道をお願い。私も一緒に護送隊を探す。']
-    ]},radio:[['hinata','灯り、点いた！ あとは合図を見つけてもらうだけ！','reaction']],
-    outro:{cast:['hinata','kanade'],lines:[
-      ['hinata','遠くで何か光ったよ。ひとつ、ふたつ……三つ？','concern'],
-      ['kanade','三つは「無事」の合図。ちゃんと届いたんだね、ひなたの灯り。','relief'],
-      ['hinata','そっか。……じゃあ、あとは一緒に帰るだけだね！','relief']
-    ]}
-  },
-  gate:{
-    intro:{cast:['luna','shizuku'],lines:[
-      ['luna','先生、護送隊が正門に向かってます。右の坂は死角です。私が見ておきます。','concern'],
-      ['shizuku','私は門のそばにいます。急がなくていいって、みなさんに伝えますね。'],
-      ['luna','最後の一人を迎えたら、私たちも一緒に帰ろう。']
-    ]},radio:[
-      ['luna','右の坂から来ます。門までの道、まだ空けておいて。','concern'],
-      ['shizuku','最後の人が入ります。まだ閉めないで、私たちも戻ります。']
-    ],
-    outro:{cast:['luna','shizuku'],lines:[
-      ['teacher','全員帰校。今日の現場実習は、合格だ。'],
-      ['luna','……鐘が鳴った。いつもの放課後の音だね。','relief'],
-      ['shizuku','はい。でも今日は、いつもより少し、ほっとする音ですね。','relief']
-    ]}
-  },
-  canal:{"intro":{"cast":["shizuku","hinata"],"lines":[["shizuku","濡れた子から中へ。毛布、まだありますか？","concern"],["hinata","あります！ 先生、入口で灯りを振りますね。雨の中でも見えるように。","reaction"]]},"radio":[["shizuku","最後の一人が中に入りました。ここまで敵を近づけなければ大丈夫です。","concern"]],"outro":{"cast":["shizuku","hinata"],"lines":[["hinata","みんな入れました。でも、対岸に家族が待ってるって。"],["shizuku","先生、水門まで行きましょう。水位が下がれば渡し船を出せます。","relief"]]}},
-  sluice:{"intro":{"cast":["kanade","luna"],"lines":[["kanade","先生、綱が水を吸って重くなっています。持ち場を分けて、巻き上げる時間を稼ぎましょう。","concern"],["luna","水面の筋が、流れに逆らって動いてる。……来ます。","concern"]]},"radio":[["kanade","水門が半分まで上がりました。あと少し、この堤を持たせます。"],["luna","作業場の横に回り込もうとしてる。そっちは私が見ます。","concern"]],"outro":{"cast":["kanade","luna"],"lines":[["luna","水の音が変わった。流れ、落ち着いてきたね。","relief"],["kanade","渡し場へ。船を出す前に、対岸へ合図を送ります。"]]}},
-  ferry:{"intro":{"cast":["hinata","luna"],"lines":[["hinata","橋のときは鐘でしたよね。今日は灯りを三回……先生、これで合ってます？"],["luna","うん。向こうが三回返したら、出発できる。"]]},"radio":[["hinata","対岸から返事がきました！ 一便目が出ます。","reaction"],["luna","船は流れの真ん中。今は戻れません。岸は私たちが守ります。","concern"]],"outro":{"cast":["hinata","luna"],"lines":[["hinata","一、二、三！ 見えました、対岸から三回！","reaction"],["luna","最後の船も着きました。先生、実習日誌には『全員無事』で。","relief"],["teacher","よくやった。町の人から、次は丘の道しるべを見てほしいと頼まれた。"]]}},
-  hillpath:{"intro":{"cast":["luna","hinata"],"lines":[["luna","丘の灯りが消えると、下から見る坂道はどれも同じに見えるそうです。"],["hinata","じゃあ途中に目印を置きましょう。先生、まずは修理班を通します！","reaction"]]},"radio":[["hinata","目印のリボン、飛ばされそう！ 次は結び目を二重にします！","reaction"]],"outro":{"cast":["luna","hinata"],"lines":[["luna","修理班は最初の坂を抜けました。リボンも残ってます。","relief"],["hinata","よかった。帰る人にも見つけてもらえますように。","relief"]]}},
-  keeper:{"intro":{"cast":["shizuku","kanade"],"lines":[["shizuku","風車守さん、立たなくて大丈夫です。予備の灯具の場所だけ、教えてください。"],["kanade","先生、灯具は私が運びます。風にあおられるので、先に道を押さえてください。","concern"]]},"radio":[["shizuku","風車守さんは小屋で休めています。灯具を持って、石垣沿いの尾根道へ。"],["kanade","急ぐとガラスが割れます。すみません、あと少しだけ時間をください。","concern"]],"outro":{"cast":["shizuku","kanade"],"lines":[["kanade","ひびもありません。灯具は無事です。","relief"],["shizuku","『風車の灯りが見えれば、今夜もみんな帰ってこられる』って。風車守さんから伝言です。","relief"]]}},
-  windmill:{"intro":{"cast":["kanade","luna"],"lines":[["kanade","先生、灯るまで、誰も持ち場を離れないように伝えてください。","concern"],["luna","風が強いけど、下の道はまだ見えます。日が落ちる前に、ここを守り切りましょう。"],["teacher","坂を上がってきた時のリボン、まだ見えるか？ あそこまで灯りを届けよう。"]]},"radio":[["luna","風車の羽根は固定できたそうです。取り付けは任せましょう。"],["kanade","取り付けが終わりそうです。まだ点けないで。羽根のそばが安全になるまで、もう少し。","concern"]],"outro":{"cast":["kanade","luna"],"lines":[["luna","……点いた。坂を下る人が、灯りを見上げています。","relief"],["kanade","先生、向こうの家にも灯りがつきました。私たちの灯りへの、返事でしょうか。","relief"],["teacher","きっとそうだ。帰ろう。今度は、あの灯りを目印に。"]]}},
-  waymarker:{"intro":{"cast":["hinata","luna"],"lines":[["hinata","先生、曲がり角が真っ暗です。馬車から見えるところに灯りを置きますね。"],["luna","急な坂の手前にも一つ。御者さんが早めに速度を落とせるから。"]]},"radio":[["hinata","一つ目の灯り、馬車から見えました！ 次の曲がり角も照らします。","reaction"]],"outro":{"cast":["hinata","luna"],"lines":[["luna","車輪の音が近づいてきた。馬車は道を外れていません。","relief"],["hinata","じゃあ私たちは先回りして、校門までの坂を見てきます！"]]}},
-  approach:{"intro":{"cast":["kanade","shizuku"],"lines":[["kanade","二つの道がここで合流します。馬車が曲がれるように、真ん中は空けておきましょう。"],["shizuku","歩いてきた方にも馬車に乗ってもらいました。先生、これで全員そろっています。"]]},"radio":[["kanade","馬車が坂を上り始めました。道の真ん中は空けたままで。"]],"outro":{"cast":["kanade","shizuku"],"lines":[["shizuku","馬車の灯りが校門の前に着きました。あと少しです。","relief"],["kanade","門をくぐるまでは実習です。先生、最後の持ち場へ。"]]}},
-  quay:{"intro":{"cast":["kanade","hinata"],"lines":[["kanade","低い石段はもう水の下です。先生、荷揚げ場を回って水門へ向かいましょう。","concern"],["hinata","水門番さん、こっちです！ 手すりのある道を通れます。"]]},"radio":[["kanade","荷揚げ場の出口を確保しました。水門番さん、今のうちに渡ってください。"]],"outro":{"cast":["kanade","hinata"],"lines":[["hinata","水門番さん、無事に渡れました！ 鍵も濡れてません。","relief"],["kanade","これで作業場に入れます。次は巻き上げを手伝いましょう。"]]}},
-  towpath:{"intro":{"cast":["shizuku","luna"],"lines":[["shizuku","待合所のみなさん、船頭さんの後ろへ。急がなくていいですよ。"],["luna","ぬかるみを避けると道幅が狭いです。先生、列が通り切るまで見ておきます。"]]},"radio":[["shizuku","こちら、列の最後尾です。足元を確かめながら進んでいます。もう少し待ってください。"]],"outro":{"cast":["shizuku","luna"],"lines":[["luna","船頭さんが船を出せるそうです。あとは対岸の返事を待つだけ。","relief"],["shizuku","先生、合図に使う灯りを船まで持っていきます。"]]}},
-  windfence:{"intro":{"cast":["hinata","kanade"],"lines":[["hinata","わっ、柵の内側に入るだけで、風が全然違いますね。","reaction"],["kanade","工具箱を持った人から通してください。先生、柵が途切れるところは私が見ます。"]]},"radio":[["hinata","修理班の半分が畑を抜けました。工具箱のふた、風で開かないように押さえて！"]],"outro":{"cast":["hinata","kanade"],"lines":[["kanade","修理班はここで先行します。予備の灯具は風車守さんの小屋にあるそうです。"],["hinata","小屋なら、さっき目印を教えてもらいました。青い屋根です！","relief"]]}},
-  ridge:{"intro":{"cast":["kanade","luna"],"lines":[["kanade","灯具は布で包みました。でも、落としたらもう予備はありません。","concern"],["luna","先生、低い石垣沿いなら風が弱まります。私が先に曲がり角を見ます。"]]},"radio":[["kanade","風車の足元が見えました。箱はまだ無事です。あの石垣まで進みます。"]],"outro":{"cast":["kanade","luna"],"lines":[["kanade","灯具を修理班に渡しました。取り付けを始めるそうです。","relief"],["luna","空の色が変わってきた。先生、暗くなる前に丘を守り切りましょう。"]]}}
-};
+const STORY_SCENES={};
 let storyUI=null;
 const storyLayers=['menuOv','campaignOv','questOv','eventOv','netOv','cardOv','overOv'];
 function openStory(stage,part,done=null,returnTo=null){
