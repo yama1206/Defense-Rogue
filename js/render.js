@@ -46,11 +46,13 @@ function drawControlMarker(x,y,color){
   ctx.fillStyle=color;ctx.fill();
 }
 function draw(){
+  if(run)updateCamera(run);
   const g=ctx.createLinearGradient(0,0,0,H);
   const colors=run?.challenge?CHALLENGE_FIELD.color:run?.stage?.color;
   g.addColorStop(0,colors?.[0]||'#0b1230');g.addColorStop(1,colors?.[1]||'#1a0f2a');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   if(!run)return;
+  ctx.save();ctx.translate(-camera.x,-camera.y);
   const weather=run.stage?.field??campaignChapter(run.stage)?.field;
   if(weather){
     ctx.strokeStyle=weather==='rain'?'rgba(128,203,232,.18)':'rgba(235,202,158,.18)';
@@ -159,6 +161,7 @@ function draw(){
     ctx.fillStyle=p.c;ctx.fillText(p.t,p.x,p.y);
   }
   ctx.globalAlpha=1;
+  ctx.restore();
 }
 
 // 範囲魔法の陣：色のついた円と、回転する印

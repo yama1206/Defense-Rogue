@@ -1,5 +1,17 @@
 // ---- 更新 ----
 // ---- アクション戦闘：ホスト（ソロでは端末自身）が計算 ----
+// ---- 戦場の広さとカメラ（段階1の土台）。今は世界＝画面の大きさで、見た目は変わらない ----
+// 世界を広げるときは WORLD_SCALE_X / WORLD_SCALE_Y を大きくする。戦場の座標は WW()・WH() を使う。
+const WORLD_SCALE_X=1,WORLD_SCALE_Y=1;
+const WW=()=>W*WORLD_SCALE_X,WH=()=>H*WORLD_SCALE_Y;
+const camera={x:0,y:0};
+// 自分の操作キャラを画面の中央に置く（世界の端では止める）
+function updateCamera(R){
+  const a=R?manualUnit(R,mySlot()):null;
+  const maxX=Math.max(0,WW()-W),maxY=Math.max(0,WH()-H);
+  camera.x=a?clamp(a.x-W/2,0,maxX):0;
+  camera.y=a?clamp(a.y-H/2,0,maxY):0;
+}
 function charLvOf(R,s){return R?.charLv?.[s]??1;}
 function charMul(c,lv){return 1+(c.passive.mul-1)*lv;}
 function trait(a,key){
@@ -9,7 +21,7 @@ function trait(a,key){
   return passive*equipMul(a.c.name,key==='dmg'?'atk':key,a.owner)*moveUp;
 }
 function makeCover(){
-  return [0.2,0.5,0.8].map(f=>({x:Math.round(W*f),y:zoneTop(),w:Math.min(72,W*.20),h:14,hp:42,max:42}));
+  return [0.2,0.5,0.8].map(f=>({x:Math.round(WW()*f),y:zoneTop(),w:Math.min(72,WW()*.20),h:14,hp:42,max:42}));
 }
 function unitRange(a,R){
   const S=stOf(R,a.owner);
@@ -62,7 +74,7 @@ function damageEnemy(e,dmg,element){
 }
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function walkTo(a,x,y,dt){
-  x=clamp(x,18,W-18);y=clamp(y,45,WALL()-13);
+  x=clamp(x,18,WW()-18);y=clamp(y,45,WALL()-13);
   const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy)||1;
   const m=Math.min(1,weaponOf(a.c).speed*trait(a,'speed')*dt/len);
   a.x+=dx*m;a.y+=dy*m;
@@ -89,7 +101,7 @@ function applyControl(owner,m){
     const dx=clamp(m.dx,-1,1),dy=clamp(m.dy,-1,1),norm=Math.max(1,Math.hypot(dx,dy));
     run.moves[owner]=Math.hypot(dx,dy)>.001?{dx:dx/norm,dy:dy/norm,t:.30}:null;
   }else if(m.kind==='aim'&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&m.y<zoneTop()){
-    const point={x:clamp(m.x,0,W),y:clamp(m.y,0,zoneTop()-1)};
+    const point={x:clamp(m.x,0,WW()),y:clamp(m.y,0,zoneTop()-1)};
     const prev=run.aim[owner],held=m.held===true;
     run.aim[owner]={...point,t:held?.35:.7,held,spent:held&&prev?.spent===true};
     run.lastPoint[owner]=point;
@@ -141,7 +153,7 @@ function triggerSkill(R,a,point){
     const angle=d>1?Math.atan2(dy,dx):(a.gunAngle??-Math.PI/2);
     if(kind==='bladeStep'){
       const dash=Math.max(0,Math.min(p1,d-(near===pos?26:0)));
-      a.x=clamp(a.x+Math.cos(angle)*dash,18,W-18);a.y=clamp(a.y+Math.sin(angle)*dash,45,WALL()-13);
+      a.x=clamp(a.x+Math.cos(angle)*dash,18,WW()-18);a.y=clamp(a.y+Math.sin(angle)*dash,45,WALL()-13);
       if(a.owner>=0&&manualUnit(R,a.owner)===a)R.moves[a.owner]=null;
       a.guard=Math.max(a.guard,3);a.guardMul=Math.min(a.guardMul,.7);
       bladeSwing(R,a,angle,63,p2,1.08);
@@ -163,7 +175,7 @@ function triggerSkill(R,a,point){
   }
   if(kind==='pierce'||kind==='pierceWide'||kind==='fan'||kind==='triple'){
     const count=kind==='pierce'?1:p1;
-    for(let i=0;i<count;i++)bulletAt(R,a,pos.x,pos.y,{damage:p2,range:Math.hypot(W,H),angle:(i-(count-1)/2)*(kind==='triple'?.13:.18),pierce:kind!=='fan',skill:true,radius:kind==='pierceWide'?12:3});
+    for(let i=0;i<count;i++)bulletAt(R,a,pos.x,pos.y,{damage:p2,range:Math.hypot(WW(),WH()),angle:(i-(count-1)/2)*(kind==='triple'?.13:.18),pierce:kind!=='fan',skill:true,radius:kind==='pierceWide'?12:3});
   }
   pop(a.x,a.y-48,skill.name,'#ffd690');soundEvent(R,'skill',a.owner);
   return true;
@@ -210,7 +222,7 @@ function advanceEnemyBullets(R,dt){
     if(hitG){damageGolem(hitG,b.dmg);soundEvent(R,'hit');return false;}
     if(ally){damageUnit(ally,b.dmg,b.element);soundEvent(R,'hit',ally.owner);return false;}
     b.x+=dx;b.y+=dy;
-    return b.life>0&&b.y<=H+12&&b.x>=-12&&b.x<=W+12;
+    return b.life>0&&b.y<=WH()+12&&b.x>=-12&&b.x<=WW()+12;
   });
 }
 const BLAST_FX_TIME=.36,BLAST_FX_LIMIT=24;
@@ -264,23 +276,23 @@ function advancePlayerBullets(R,dt){
       if(!b.pierce)return false;
     }
     b.x+=dx;b.y+=dy;
-    return b.life>0&&b.y>-40&&b.y<H+30&&b.x>-40&&b.x<W+40;
+    return b.life>0&&b.y>-40&&b.y<WH()+30&&b.x>-40&&b.x<WW()+40;
   });
 }
 
 function bossStopY(e){return Math.max(e.r+18,TY()-136);}
-const bossLanes=()=>[.17,.5,.83].map(f=>W*f);
-const beaconLanes=e=>(e.attackCount%2?[.18,.50,.82]:[.34,.66]).map(f=>W*f);
+const bossLanes=()=>[.17,.5,.83].map(f=>WW()*f);
+const beaconLanes=e=>(e.attackCount%2?[.18,.50,.82]:[.34,.66]).map(f=>WW()*f);
 function beginChapterBoss(R,boss){
   const group=R.online?Math.max(1,N.activeSlots().length):1;
   const hp=boss.hp*(1+.4*(group-1));
-  const e={type:'tank',boss:true,element:boss.element??null,x:W/2,y:0,vy:boss.speed,r:boss.radius,hp,max:hp,
+  const e={type:'tank',boss:true,element:boss.element??null,x:WW()/2,y:0,vy:boss.speed,r:boss.radius,hp,max:hp,
     dmg:boss.damage,iv:boss.interval,atk:1.6,attackCount:0,engaged:false};
   e.y=R.stage?.event?bossStopY(e):Math.max(e.r+16,bossStopY(e)-110);
   if(R.stage?.event)e.atk=.94;
   R.bossStarted=true;
   R.enemies.unshift(e);
-  pop(W/2,e.y-35,boss.name+' 出現','#ffe1a4');
+  pop(WW()/2,e.y-35,boss.name+' 出現','#ffe1a4');
   soundEvent(R,'card');
 }
 function updateChapterBoss(R,e,alive,dt){
@@ -289,7 +301,7 @@ function updateChapterBoss(R,e,alive,dt){
   e.y=Math.min(stop,e.y+e.vy*dt*(e.slow>0?.4:1));
   const boss=stageBoss(R.stage);
   const owl=boss?.pattern==='feathers',paper=boss?.pattern==='paper';
-  e.x=clamp(e.x+Math.sin(R.t*(paper?1.7:owl?1.35:.7))*(paper?86:owl?72:21)*dt,e.r+5,W-e.r-5);
+  e.x=clamp(e.x+Math.sin(R.t*(paper?1.7:owl?1.35:.7))*(paper?86:owl?72:21)*dt,e.r+5,WW()-e.r-5);
   if(e.y<stop){e.engaged=false;return;}
   const golemNear=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
   const target=golemNear??nearest(alive.filter(a=>a.hp>0),e.x,e.y);
@@ -395,7 +407,7 @@ function castSummon(R,a,p,damage){
   while(mine.length>=count){const old=mine.shift();golems.splice(golems.indexOf(old),1);}
   // ゴーレムの体力は呼び出した人の最大HPの50%、攻撃力は100%
   const hp=Math.max(1,Math.round(a.maxHp*.5));
-  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE*(stOf(R,a.owner).durMul??1),hp,maxHp:hp,golem:true,tick:0,dmg:damage,element:a.c.element,owner:a.owner});
+  golems.push({x:clamp(p.x,18,WW()-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE*(stOf(R,a.owner).durMul??1),hp,maxHp:hp,golem:true,tick:0,dmg:damage,element:a.c.element,owner:a.owner});
   pop(p.x,p.y-20,'召喚','#f5d58a');
   soundEvent(R,'SUMMON',a.owner);
 }
@@ -556,7 +568,7 @@ function updateRevive(R,dt){
 // ---- 設備：電撃銃・バリア（研究で解放）。ステージの facilities に書かれた設備だけが動く ----
 const ELECTRIC_GUN={cd:1.4,range:260,dmg:12,slow:1.5,zapLife:.18};
 const BARRIER_TUNE={cd:30,life:8,hp:40,w:92,h:12};
-function electricGunPos(){return{x:W/2,y:WALL()-8};}
+function electricGunPos(){return{x:WW()/2,y:WALL()-8};}
 function updateFacilities(R,dt){
   R.facilities??=new Set(R.stage?.facilities??[]);
   R.zaps=(R.zaps??[]).filter(z=>(z.t-=dt)>0);
@@ -578,7 +590,7 @@ function updateFacilities(R,dt){
     const active=R.cover.some(w=>w.barrier&&w.hp>0&&w.t>0);
     if(R.barrierCd<=0&&!active){
       R.barrierCd=BARRIER_TUNE.cd;
-      R.cover.push({x:W/2,y:WALL()-30,w:BARRIER_TUNE.w,h:BARRIER_TUNE.h,hp:BARRIER_TUNE.hp,max:BARRIER_TUNE.hp,temp:true,t:BARRIER_TUNE.life,owner:null,barrier:true});
+      R.cover.push({x:WW()/2,y:WALL()-30,w:BARRIER_TUNE.w,h:BARRIER_TUNE.h,hp:BARRIER_TUNE.hp,max:BARRIER_TUNE.hp,temp:true,t:BARRIER_TUNE.life,owner:null,barrier:true});
     }
   }
 }
@@ -605,7 +617,7 @@ function update(dt){
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
     const tankShare=stage.tank+late*(R.challenge ? .022 : .009);
     const sc=(1+(R.challenge ? .19 : .105)*step)*(1+.025*late)*stage.hp*(1+.13*(groupSize-1));
-    const gutter=14,lane=(W-gutter*2)/n;
+    const gutter=14,lane=(WW()-gutter*2)/n;
     for(let i=0;i<n;i++){
       const r=rnd(),type=r<tankShare?'tank':r<tankShare+stage.fast?'fast':'normal';
       const T={normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}}[type];
@@ -634,7 +646,7 @@ function update(dt){
       const p=R.moves[a.owner];
       if(p){
         const elapsed=Math.min(dt,Math.max(0,p.t)),speed=weaponOf(a.c).speed*trait(a,'speed');
-        a.x=clamp(a.x+p.dx*speed*elapsed,18,W-18);a.y=clamp(a.y+p.dy*speed*elapsed,45,WALL()-13);
+        a.x=clamp(a.x+p.dx*speed*elapsed,18,WW()-18);a.y=clamp(a.y+p.dy*speed*elapsed,45,WALL()-13);
         p.t-=dt;if(p.t<=0)R.moves[a.owner]=null;
       }
     }
@@ -649,7 +661,7 @@ function update(dt){
     if(e.boss){updateChapterBoss(R,e,alive,dt);continue;}
     const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
     const beh=monsterBehavior(e.mon);
-    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1))*dt,10,W-10);
+    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1))*dt,10,WW()-10);
     const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
     const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.abs(a.y-e.y)<ENGAGE&&Math.abs(a.x-e.x)<105),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);

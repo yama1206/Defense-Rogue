@@ -45,7 +45,7 @@ function fightUI(on){
   if(on)renderBattleAuto();
   if(!on){clearBattleTouch();openSoundPanel(false);$('upgradeStrip').replaceChildren();}
 }
-function worldPoint(e){return{x:(e.clientX-viewX)/viewScale,y:(e.clientY-viewY)/viewScale};}
+function worldPoint(e){return{x:(e.clientX-viewX)/viewScale+camera.x,y:(e.clientY-viewY)/viewScale+camera.y};}
 function renderBattleAuto(){
   const slot=mySlot(),moving=!!run?.autoMove[slot],skills=!!run?.autoSkill[slot];
   for(const [id,flag] of [['auto',moving],['skillAuto',skills]]){
@@ -101,7 +101,7 @@ $('pullLimitedBtn').onclick=()=>pull(true);
 cvs.addEventListener('pointerdown',e=>{
   if(!run||run.paused||run.over||run.autoMove[mySlot()]||(e.pointerType==='mouse'&&e.button!==0))return;
   const a=manualUnit(run,mySlot()),p=worldPoint(e);
-  if(!a||p.x<0||p.x>W||p.y<0||p.y>H)return;
+  if(!a||p.x<0||p.x>WW()||p.y<0||p.y>WH())return;
   if(controlScheme==='drag'&&Math.hypot(p.x-a.x,p.y-a.y)<=DRAG_GRAB_R){
     if(dragControl)return;
     dragControl={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,follow:true,px:p.x,py:p.y};
@@ -129,7 +129,7 @@ cvs.addEventListener('pointermove',e=>{
     Object.assign(dragControl,vector);paintMoveStick();
   }
   if(aimControl?.id===e.pointerId){
-    aimControl.x=clamp(p.x,0,W);aimControl.y=clamp(p.y,0,zoneTop()-1);
+    aimControl.x=clamp(p.x,0,WW());aimControl.y=clamp(p.y,0,zoneTop()-1);
   }
 });
 function releasePointer(e){
