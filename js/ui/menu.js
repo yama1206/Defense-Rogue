@@ -108,69 +108,112 @@ function raiseLimit(id){
   AUDIO.fx('coin');
   return true;
 }
+// ---- 育成クエスト：上から「スタミナと編成」「経験値クエスト」「突破素材クエスト」「装備依頼」----
+// 描画は中身が変わったときだけ作り直す（5秒ごとの更新で画像がちらつかないように）
+function renderOnce(el,key,build){
+  if(el.dataset.key===key)return;
+  el.dataset.key=key;
+  el.replaceChildren(...build());
+}
+// 育成画面の枠は、立ち絵ではなく小さいミニキャラを使う（スマホでも枠からはみ出さない）
+function miniArt(c){
+  const im=document.createElement('img');
+  im.alt='';im.decoding='async';im.loading='lazy';
+  im.src='assets/images/party-mini/'+c.skin+'.webp';
+  return im;
+}
+function studentStateText(id){
+  const level=studentLevelOf(studentLevels[id]),xp=studentXP[id]||0,cap=levelCapOf(id),breaks=breaksOf(id);
+  if(level>=STUDENT_LEVEL_MAX)return 'Lv.100 · 最大';
+  if(level>=cap&&breaks<BREAK_STEPS)return `Lv.${level} / ${cap} · 突破待ち`;
+  return `Lv.${level} / ${cap} · ${xp} / ${levelXP(level)} XP`;
+}
+function stateKey(team){
+  return JSON.stringify(team.map(id=>[id,studentLevels[id],studentXP[id],studentBreaks[id]||0,drillStars[id]?.stars||0]));
+}
 function renderStudentTraining(){
   renderGearQuest();
   const {amount,nextIn}=staminaStatus();
   $('trainingStamina').textContent=`${staminaLabel()}`;
   $('trainingStaminaBar').max=STAMINA_CAP;$('trainingStaminaBar').value=amount;
   $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 1分で1回復';
+  const team=netParty(party),short=amount<DRILL_GROWTH.cost,lead=team[0];
+
+  // 上段：スタミナと編成
+  renderOnce($('facilityRoster'),stateKey(team),()=>{
+    if(!team.length){
+      const e=document.createElement('div');e.className='party-card vacancy';e.textContent='＋ 出撃キャラが未選択です';
+      return [e];
+    }
+    return team.map(id=>{
+      const c=charOf(id),cell=document.createElement('div'),name=document.createElement('strong'),info=document.createElement('small');
+      cell.className='party-card';cell.dataset.element=c.element;
+      name.textContent=displayName(c)+(drillStars[id]?.stars?'　'+starsText(drillStars[id].stars):'');
+      info.textContent=studentStateText(id);
+      cell.append(miniArt(c),(()=>{const t=document.createElement('div');t.className='party-body';t.append(name,info);return t;})());
+      return cell;
+    });
+  });
+
+  // 経験値クエスト：演習（スタミナ・編成条件）と、経験値の書
   $('drillCost').textContent=`消費スタミナ ${DRILL_GROWTH.cost}`;
   $('drillXP').textContent=`クリア経験値 ＋${DRILL_GROWTH.win} / 人`;
-  const team=netParty(party),short=amount<DRILL_GROWTH.cost;
   $('facilitySolo').disabled=$('facilityHost').disabled=short||!team.length;
   $('facilitySolo').textContent=short?'スタミナ不足':'1人で演習';
-  // 突破クエスト（属性ごと）は、演習と同じスタミナ・編成条件
-  for(const el of ['fire','water','wood']){const b=$('breakQuest'+el[0].toUpperCase()+el.slice(1));if(b)b.disabled=short||!team.length;}
-  // 突破スキップは、出撃する人が星3（その属性の突破クエストで）のときだけ
-  const bSkipName=team[0];
-  for(const el of ['fire','water','wood']){
-    const b=$('breakSkip'+el[0].toUpperCase()+el.slice(1)),label=BREAK_LABELS[el];
-    const ok=!!bSkipName&&breakStars[bSkipName]?.[el]?.stars===3&&!run&&!N.mode&&!short;
-    if(b){b.disabled=!ok;b.textContent=ok?`${displayName(charOf(bSkipName))}の${label}突破をスキップ`:`${label}の突破（星3で解放）`;}
-  }
-  $('breakMaterials').textContent=`突破素材：火の結晶 ${breakMaterials.fire}｜水の結晶 ${breakMaterials.water}｜木の結晶 ${breakMaterials.wood}｜経験値の書 ${expBooks}冊`;
-  // 星3のキャラ（出撃する人）は、戦闘を省いて強化だけ受け取れる
-  const skipName=team[0],skipOk=!!skipName&&drillStars[skipName]?.stars===3&&!run&&!N.mode&&!short;
+  const skipOk=!!lead&&drillStars[lead]?.stars===3&&!run&&!N.mode&&!short;
   $('facilitySkip').disabled=!skipOk;
-  $('facilitySkip').textContent=skipOk?`${displayName(charOf(skipName))}をスキップ（強化だけ受け取る）`:
-    (skipName&&drillStars[skipName]?.stars===3?'スタミナ不足':'星3のキャラでスキップできます');
-  const roster=$('facilityRoster');
-  const key=JSON.stringify([team.map(id=>[id,studentLevels[id],studentXP[id],studentBreaks[id]||0]),breakMaterials,expBooks]);
-  if(roster.dataset.key===key)return;
-  roster.dataset.key=key;
-  roster.replaceChildren(...team.map(id=>{
-    const c=charOf(id),level=studentLevelOf(studentLevels[id]),xp=studentXP[id]||0;
-    const cell=document.createElement('article'),portrait=gachaPortrait(c);
-    const name=document.createElement('strong'),info=document.createElement('small'),progress=document.createElement('progress');
-    cell.className='drill-member';cell.dataset.element=c.element;
-    name.textContent=displayName(c)+(drillStars[id]?.stars?'　'+starsText(drillStars[id].stars):'');
-    const cap=levelCapOf(id),breaks=breaksOf(id),atCap=level>=cap,maxed=level>=STUDENT_LEVEL_MAX;
-    if(maxed)info.textContent='Lv.100 · 最大';
-    else if(atCap&&breaks<BREAK_STEPS)info.textContent=`Lv.${level} / ${cap} · 突破待ち`;
-    else info.textContent=`Lv.${level} / ${cap} · ${xp} / ${levelXP(level)} XP`;
+  $('facilitySkip').textContent=skipOk?`${displayName(charOf(lead))}をスキップ（強化だけ受け取る）`:
+    (lead&&drillStars[lead]?.stars===3?'スタミナ不足':'星3のキャラでスキップできます');
+  $('expBookInfo').textContent=`経験値の書：所持 ${expBooks}冊（使うと好きなキャラに経験値 ＋${EXP_BOOK_XP}）`;
+  renderOnce($('expMemberList'),JSON.stringify([stateKey(team),expBooks]),()=>team.map(id=>{
+    const c=charOf(id),level=studentLevelOf(studentLevels[id]),xp=studentXP[id]||0,cap=levelCapOf(id),atCap=level>=cap,maxed=level>=STUDENT_LEVEL_MAX;
+    const row=document.createElement('div'),body=document.createElement('div'),name=document.createElement('strong'),info=document.createElement('small'),progress=document.createElement('progress'),btn=document.createElement('button');
+    row.className='member-row';row.dataset.element=c.element;body.className='party-body';
+    name.textContent=displayName(c);
+    info.textContent=studentStateText(id);
     progress.max=atCap?1:levelXP(level);progress.value=maxed?1:atCap?0:xp;
     progress.setAttribute('aria-label',fullDisplayName(c)+'の経験値');
-    cell.append(portrait,name,info,progress);
-    // 経験値の書：好きなキャラに 4000 経験値を付与（上限に達したキャラには使えない）
-    const bookBtn=document.createElement('button');
-    bookBtn.type='button';bookBtn.className='btn';
-    bookBtn.textContent=`経験値の書を使う（所持 ${expBooks}）`;
-    bookBtn.disabled=expBooks<1||level>=cap;
-    bookBtn.onclick=()=>{const r=useExpBook(id);if(r){$('limitResult').textContent=`${fullDisplayName(c)}に経験値 ＋${EXP_BOOK_XP} を付与しました。`;renderStudentTraining();}};
-    cell.append(bookBtn);
-    // 上限に達したキャラには、属性の突破素材で上限を開放するボタンを出す
-    if(atCap&&breaks<BREAK_STEPS){
-      const cost=BREAK_COSTS[breaks],have=breakMaterials[c.element]||0;
-      const btn=document.createElement('button');
+    body.append(name,info,progress);
+    btn.type='button';btn.className='btn';
+    btn.textContent=`経験値の書を使う（所持 ${expBooks}）`;
+    btn.disabled=expBooks<1||level>=cap;
+    btn.onclick=()=>{const r=useExpBook(id);if(r){$('expResult').textContent=`${fullDisplayName(c)}に経験値 ＋${EXP_BOOK_XP} を付与しました。`;renderStudentTraining();}};
+    row.append(miniArt(c),body,btn);
+    return row;
+  }));
+
+  // 突破素材クエスト（属性ごと）：演習と同じスタミナ・編成条件
+  $('breakMaterials').textContent=`突破素材：火の結晶 ${breakMaterials.fire}｜水の結晶 ${breakMaterials.water}｜木の結晶 ${breakMaterials.wood}`;
+  for(const el of ['fire','water','wood']){
+    const cap=el[0].toUpperCase()+el.slice(1),label=BREAK_LABELS[el];
+    const boss=$('breakQuest'+cap),skip=$('breakSkip'+cap);
+    if(boss)boss.disabled=short||!team.length;
+    // 突破スキップは、出撃する人が星3（その属性の突破クエストで）のときだけ
+    const ok=!!lead&&breakStars[lead]?.[el]?.stars===3&&!run&&!N.mode&&!short;
+    if(skip){skip.disabled=!ok;skip.textContent=ok?`${displayName(charOf(lead))}の${label}突破をスキップ`:`${label}の突破（星3で解放）`;}
+  }
+  renderOnce($('breakMemberList'),JSON.stringify([stateKey(team),breakMaterials]),()=>team.map(id=>{
+    const c=charOf(id),level=studentLevelOf(studentLevels[id]),cap=levelCapOf(id),breaks=breaksOf(id),atCap=level>=cap,maxed=level>=STUDENT_LEVEL_MAX;
+    const row=document.createElement('div'),body=document.createElement('div'),name=document.createElement('strong'),info=document.createElement('small');
+    row.className='member-row';row.dataset.element=c.element;body.className='party-body';
+    name.textContent=displayName(c);
+    if(maxed)info.textContent='育成済み（Lv.100）';
+    else if(atCap&&breaks<BREAK_STEPS)info.textContent=`Lv.${cap}で上限 · ${BREAK_MATERIAL_LABELS[c.element]}の突破素材で上限を開放`;
+    else info.textContent=`Lv.${level} / ${cap} · 上限のLv.${cap}に育つと突破できます`;
+    body.append(name,info);
+    row.append(miniArt(c),body);
+    if(atCap&&!maxed&&breaks<BREAK_STEPS){
+      const cost=BREAK_COSTS[breaks],have=breakMaterials[c.element]||0,btn=document.createElement('button');
       btn.type='button';btn.className='btn';
       btn.textContent=`レベル突破（${BREAK_MATERIAL_LABELS[c.element]} ${have}/${cost}）`;
       btn.disabled=!canBreakStudent(id);
-      btn.onclick=()=>{if(breakStudent(id)){$('limitResult').textContent=`${fullDisplayName(c)}がレベル突破し、上限がLv.${levelCapOf(id)}になりました。`;renderStudentTraining();}};
-      cell.append(btn);
+      btn.onclick=()=>{if(breakStudent(id)){$('breakResult').textContent=`${fullDisplayName(c)}がレベル突破し、上限がLv.${levelCapOf(id)}になりました。`;renderStudentTraining();}};
+      row.append(btn);
     }
-    return cell;
+    return row;
   }));
 }
+$('facilityParty').onclick=()=>askSortieMember(()=>renderStudentTraining(),true);
 // 出撃キャラは、ステージを選んだあとに1人だけ選ぶ（編成画面はなし）
 const RARITY_ORDER={SSR:0,SR:1,R:2};
 let pickNext=null;
