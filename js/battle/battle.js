@@ -352,9 +352,9 @@ function stopAtCover(R,enemy,nextY,dt){
 }
 // ---- 範囲魔法・召喚魔法 ----
 const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=10;
-const GOLEM_LIFE=8,GOLEM_MAX_PER_OWNER=3,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
-// ゴーレムの体力と、敵がゴーレムに気づく距離（ごく近いときだけ狙われる）
-const GOLEM_HP=60,GOLEM_SIGHT=48;
+const GOLEM_LIFE=8,GOLEM_MAX_PER_OWNER=5,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
+// 敵がゴーレムに気づく距離（ごく近いときだけ狙われる）。ゴーレムの体力は、呼び出した人の体力の50%
+const GOLEM_SIGHT=48;
 // 範囲魔法：狙った位置に陣を張る。陣の中の敵へ、一定間隔でダメージを与え続ける
 function castZone(R,a,p,damage){
   a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
@@ -378,9 +378,14 @@ function updateZones(R,dt){
 function castSummon(R,a,p,damage){
   a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
   const golems=(R.golems??=[]);
+  // 出る数：アップグレード前は1体。武器を重ねる（進化版も含む）たびに1体ずつ増える（最大GOLEM_MAX_PER_OWNER体）
+  const picks=(R.weaponLevels?.[a.owner]?.[a.c.wpn]??0)+(R.weaponLevels?.[a.owner]?.[a.c.wpn+'+']??0);
+  const count=Math.min(GOLEM_MAX_PER_OWNER,1+picks);
   const mine=golems.filter(g=>g.owner===a.owner);
-  if(mine.length>=GOLEM_MAX_PER_OWNER)golems.splice(golems.indexOf(mine[0]),1);
-  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE,hp:GOLEM_HP,maxHp:GOLEM_HP,golem:true,tick:0,dmg:damage*.8,element:a.c.element,owner:a.owner});
+  while(mine.length>=count){const old=mine.shift();golems.splice(golems.indexOf(old),1);}
+  // ゴーレムの体力は呼び出した人の最大HPの50%、攻撃力は100%
+  const hp=Math.max(1,Math.round(a.maxHp*.5));
+  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE,hp,maxHp:hp,golem:true,tick:0,dmg:damage,element:a.c.element,owner:a.owner});
   pop(p.x,p.y-20,'召喚','#f5d58a');
   soundEvent(R,'SUMMON',a.owner);
 }
