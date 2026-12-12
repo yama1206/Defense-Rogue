@@ -226,7 +226,48 @@ const eventStage=id=>EVENT_STAGES.find(stage=>stage.id===id);
 const coopStage=id=>id===TRAINING_DRILL.id?TRAINING_DRILL:campaignStage(id)??eventStage(id);
 const coopStageIndex=stage=>stage.event?stage.index:campaignIndex(stage.id);
 function creditStageWin(stage,rating=null){
-  return stage?.event?creditEvent(stage):stage?.training?{training:true}:creditMission(stage,rating);
+  return stage?.event?creditEvent(stage):stage?.training?creditDrill(rating):creditMission(stage,rating);
+}
+// ---- 訓練施設の星（キャラごとに保存）----
+// 星3の条件はキャンペーンと同じ：クリア（★1）・戦闘不能0人（★＋1）・防衛線の突破0体（★＋1）。
+let drillStars=Object.create(null);
+function drillRating(seconds,down,breaches){
+  if(!Number.isSafeInteger(seconds)||seconds<0||seconds>86400||!Number.isSafeInteger(down)||down<0||down>COOP_SLOTS*MAX_PARTY||
+    !Number.isSafeInteger(breaches)||breaches<0)return null;
+  const checks=[true,down===0,breaches===0];
+  return {stars:checks.filter(Boolean).length,seconds,down,breaches,target:0,checks};
+}
+// 訓練の勝利で、出撃したキャラの星を更新する（良くなったときだけ保存）。
+function creditDrill(rating){
+  const slot=run?.online?mySlot():0;
+  const names=[...new Set((run?.allies??[]).filter(a=>a.owner===slot&&a.c?.name).map(a=>a.c.name))];
+  let bestStars=0;
+  for(const name of names){
+    const prior=drillStars[name];
+    if(rating&&(!prior||rating.stars>prior.stars||rating.stars===prior.stars&&rating.seconds<prior.seconds))
+      drillStars[name]={stars:rating.stars,seconds:rating.seconds,down:rating.down,breaches:rating.breaches};
+    bestStars=Math.max(bestStars,drillStars[name]?.stars??0);
+  }
+  save();
+  return {training:true,rating,bestStars,perfectCoins:0};
+}
+function readDrillStars(raw){
+  const out=Object.create(null);
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const [name,r] of Object.entries(raw)){
+    if(!charOf(name))continue;
+    const v=drillRating(r?.seconds,r?.down,r?.breaches);
+    if(v&&Number.isSafeInteger(r.stars)&&r.stars>=1&&r.stars<=3)out[name]={stars:r.stars,seconds:r.seconds,down:r.down,breaches:r.breaches};
+  }
+  return out;
+}
+// 星3のキャラは、戦闘を省いて強化（経験値）だけ受け取れる。スタミナは通常どおり使う。
+function skipDrill(name){
+  if(run||N.mode||drillStars[name]?.stars!==3)return null;
+  if(!spendSortieStamina(TRAINING_DRILL))return null;
+  const result=addStudentXP(name,DRILL_GROWTH.win);
+  save();
+  return result;
 }
 function showFacility(){
   if(run||N.mode)return;
@@ -441,7 +482,7 @@ function renderCampaignReport(stage,loot){
   const panel=$('campaignReport'),r=loot?.rating;
   panel.hidden=!r;
   if(!r)return;
-  $('reportStage').textContent=missionNumber(stage)+' '+stage.title;
+  $('reportStage').textContent=(stage.training?'':missionNumber(stage)+' ')+stage.title;
   $('reportStars').textContent=starsText(r.stars);
   $('reportStars').setAttribute('aria-label','星'+r.stars+'つ（3つ満点）');
   const checks=$('reportChecks');checks.replaceChildren();
@@ -452,7 +493,7 @@ function renderCampaignReport(stage,loot){
     row.append(info,state);checks.appendChild(row);
   }
   $('reportBest').textContent='最高評価：'+starsText(loot.bestStars);
-  $('reportPerfect').textContent=loot.perfectCoins?'初の★3達成！ 追加コイン ＋'+numJP(loot.perfectCoins):loot.bestStars===3?'★3の追加報酬は受取済み':'初めて★3を取ると追加コイン ＋'+numJP(PERFECT_CLEAR_COINS);
+  $('reportPerfect').textContent=stage.training?'':loot.perfectCoins?'初の★3達成！ 追加コイン ＋'+numJP(loot.perfectCoins):loot.bestStars===3?'★3の追加報酬は受取済み':'初めて★3を取ると追加コイン ＋'+numJP(PERFECT_CLEAR_COINS);
 }
 function creditMission(stage,rating=null){
   const index=campaignIndex(stage?.id);
@@ -801,7 +842,8 @@ function afterCampaign(runResult){
 function finishMission(){
   if(!run?.stage||run.over)return;
   run.won=true;run.over=true;
-  const r=campaignRating(run.stage,Math.max(0,Math.ceil(run.t-1e-8)),run.allies.filter(a=>a.dead||a.hp<=0).length,run.breachCount);
+  const seconds=Math.max(0,Math.ceil(run.t-1e-8)),down=run.allies.filter(a=>a.dead||a.hp<=0).length;
+  const r=run.stage?.training?drillRating(seconds,down,run.breachCount):campaignRating(run.stage,seconds,down,run.breachCount);
   run.reward=creditStageWin(run.stage,r);
   if(run.online&&!run.stage.training){
     const key=run.stage.event?'eventProgress':'progress',i=coopStageIndex(run.stage);
@@ -1007,6 +1049,7 @@ try{
     trainingStamina=readStamina(s.trainingStamina);
     campaignSave=readCampaignSave(s.campaign);
     campaignRatings=readCampaignRatings(s.campaignRatings);
+    drillStars=readDrillStars(s.drillStars);
     const minimumTeacherXP=(campaignSave.cleared-campaignSave.pending.length)*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
     challengeSave=readChallengeSave(s.challenge);
@@ -1029,7 +1072,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

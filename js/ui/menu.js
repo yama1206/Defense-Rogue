@@ -119,6 +119,11 @@ function renderStudentTraining(){
   const team=netParty(party),short=amount<DRILL_GROWTH.cost;
   $('facilitySolo').disabled=$('facilityHost').disabled=short||!team.length;
   $('facilitySolo').textContent=short?'スタミナ不足':'1人で演習';
+  // 星3のキャラ（出撃する人）は、戦闘を省いて強化だけ受け取れる
+  const skipName=team[0],skipOk=!!skipName&&drillStars[skipName]?.stars===3&&!run&&!N.mode&&!short;
+  $('facilitySkip').disabled=!skipOk;
+  $('facilitySkip').textContent=skipOk?`${displayName(charOf(skipName))}をスキップ（強化だけ受け取る）`:
+    (skipName&&drillStars[skipName]?.stars===3?'スタミナ不足':'星3のキャラでスキップできます');
   const roster=$('facilityRoster');
   const key=JSON.stringify(team.map(id=>[id,studentLevels[id],studentXP[id]]));
   if(roster.dataset.key===key)return;
@@ -128,7 +133,7 @@ function renderStudentTraining(){
     const cell=document.createElement('article'),portrait=gachaPortrait(c);
     const name=document.createElement('strong'),info=document.createElement('small'),progress=document.createElement('progress');
     cell.className='drill-member';cell.dataset.element=c.element;
-    name.textContent=displayName(c);
+    name.textContent=displayName(c)+(drillStars[id]?.stars?'　'+starsText(drillStars[id].stars):'');
     info.textContent=level===STUDENT_LEVEL_MAX?`Lv.${level} · 最大`:`Lv.${level} · ${xp} / ${levelXP(level)} XP`;
     progress.max=levelXP(level);progress.value=level===STUDENT_LEVEL_MAX?progress.max:xp;
     progress.setAttribute('aria-label',fullDisplayName(c)+'の経験値');

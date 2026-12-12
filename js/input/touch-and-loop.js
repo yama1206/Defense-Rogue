@@ -303,6 +303,12 @@ $('retryBtn').onclick=()=>{
 $('facilityBtn').onclick=showFacility;
 $('facilityBack').onclick=()=>{$('facilityOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();$('facilityBtn').focus?.();};
 $('facilitySolo').onclick=()=>askSortieMember(startFacility);
+$('facilitySkip').onclick=()=>{
+  const name=netParty(party)[0],r=skipDrill(name);
+  if(!r){$('drillSkipResult').textContent='スキップできませんでした。';return;}
+  $('drillSkipResult').textContent=`${displayName(charOf(name))}：戦闘をスキップして強化経験値 ＋${DRILL_GROWTH.win}`;
+  renderStudentTraining();
+};
 $('facilityHost').onclick=()=>{if(run||N.mode||staminaStatus().amount<DRILL_GROWTH.cost)return;askSortieMember(()=>{N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();N.createRoom();});};
 $('facilityJoin').onclick=()=>{if(run||N.mode)return;N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();};
 $('hostBtn').onclick=()=>N.createRoom();

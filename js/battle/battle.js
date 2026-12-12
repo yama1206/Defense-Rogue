@@ -445,7 +445,7 @@ function tickExtraWeapons(R,dt){
 }
 const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 // 敵の降りてくる速さ（全体の体感を落ち着かせる倍率）
-const ENEMY_SPEED_MUL=.8;
+const ENEMY_SPEED_MUL=.68;
 function update(dt){
   const R=run;
   R.t+=dt;
