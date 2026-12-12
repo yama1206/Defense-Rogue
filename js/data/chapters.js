@@ -356,6 +356,10 @@ function renderAchievements(){
   const reached=a=>values.get(a.group)>=a.count;
   const ready=ACHIEVEMENTS.filter(a=>reached(a)&&!claimedAchievements.has(a.id)).length;
   $('achievementsHint').textContent=ready?`未受取の報酬 ${ready}件`:'実績を確認する';
+  // 受け取れる報酬があるときは、学園からの手紙と同じように数の印を付けて、ボタンを光らせる
+  $('achievementsBtn').dataset.reward=String(ready>0);
+  $('achievementBadge').hidden=!ready;
+  $('achievementBadge').textContent=ready>99?'99+':String(ready);
   if(!$('achievementsOv').classList.contains('show'))return;
   const achieved=ACHIEVEMENTS.filter(reached).length;
   $('achievementTotal').textContent=`実績達成 ${achieved} / ${ACHIEVEMENTS.length}`;

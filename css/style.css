@@ -735,6 +735,12 @@ canvas{touch-action:none}
 #menuOv .campus-mail{--accent:#efc68b}
 .campus-mail .campus-icon{position:relative}
 #mailBadge[hidden],#mailOv [hidden]{display:none!important}
+/* アチーブメント：受け取れる報酬があるときは、手紙と同じ数の印を付けて枠を光らせる */
+#achievementsBtn{position:relative}
+#achievementBadge[hidden]{display:none!important}
+#achievementBadge{position:absolute;top:-6px;right:-6px;z-index:1;min-width:16px;height:16px;padding-inline:3px;display:grid;place-items:center;background:#ffe0a0;color:#302011;border:1px solid #352517;border-radius:12px;font-size:10px;font-weight:900}
+#menuOv #achievementsBtn[data-reward="true"]{border-color:#efc68b;animation:rewardGlow 1.6s ease-in-out infinite}
+@keyframes rewardGlow{0%,100%{box-shadow:0 0 0 1px #efc68b,0 0 10px #efc68b66}50%{box-shadow:0 0 0 2px #ffe0a0,0 0 22px #ffe0a0cc}}
 #mailBadge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding-inline:3px;display:grid;place-items:center;background:#ffe0a0;color:#302011;border:1px solid #352517;border-radius:12px;font-size:10px;font-weight:900}
 #mailOv .screen-inner{max-width:660px;display:grid;gap:12px}
 #mailOv .screen-header{margin-bottom:0}
