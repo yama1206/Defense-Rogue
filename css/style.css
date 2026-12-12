@@ -836,6 +836,9 @@ canvas{touch-action:none}
 .module-actions.stacked button{min-height:42px}
 .xp-quest-panel .module-actions,.break-quest-panel .module-actions{margin:0}
 #facilitySkip.wide{width:100%}
+.skip-picker{display:grid;gap:8px}
+.skip-picker label{color:#cfe8dc;font-size:13px}
+.skip-picker input[type=range]{width:100%;height:28px;accent-color:#9fd9bd}
 .drill-hero{min-height:0;align-items:start}
 /* 育成クエストの折りたたみ：最初は閉じていて、開くと詳細が見える */
 .quest-fold{background:#101f2cea;border:1px solid var(--module-line);border-radius:13px;padding:0 14px;min-width:0}

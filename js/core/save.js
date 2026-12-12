@@ -157,7 +157,11 @@ function creditSortie(R){
   if(!rule||R.growthReward)return;
   const slot=R.online?mySlot():0;
   const participants=[...new Set(R.allies.filter(a=>a.owner===slot&&owned.includes(a.c.name)).map(a=>a.c.name))];
-  R.growthReward=participants.map(id=>addStudentXP(id,R.won?rule.win:rule.loss));
+  if(R.stage?.id===TRAINING_DRILL.id){
+    // 基礎迎撃演習の勝利は、経験値の書を参加者の人数ぶん（1人1冊）。上限に達したキャラがいても挑める
+    R.drillBooks=R.won?participants.length:0;
+    expBooks=Math.min(9999,expBooks+R.drillBooks);
+  }else R.growthReward=participants.map(id=>addStudentXP(id,R.won?rule.win:rule.loss));
   // 突破クエストの勝利で、その属性の突破素材が手に入る
   if(R.won&&R.stage?.breakthrough&&BREAK_MATERIAL_LABELS[R.stage.element]){
     breakMaterials[R.stage.element]=(breakMaterials[R.stage.element]||0)+BREAK_QUEST_REWARD;

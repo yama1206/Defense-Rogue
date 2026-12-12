@@ -674,7 +674,8 @@ function showResult(){
   $('overGrowth').textContent=(run.growthReward||[]).map(a=>`${displayName(charOf(a.id))}：`+
     (a.gain?`経験値 ＋${a.gain}${a.level>a.before?`　Lv.${a.before} → Lv.${a.level}`:''}`:'上限到達')).join('\n')+
     (run.breakReward?`\n${BREAK_MATERIAL_LABELS[run.breakReward.element]} ＋${run.breakReward.amount}`:'')+
-    (run.reward?.expBook?'\n経験値の書 ＋1':'');
+    (run.reward?.expBook?'\n経験値の書 ＋1':'')+
+    (run.drillBooks?`\n経験値の書 ＋${run.drillBooks}`:'');
   $('overTeacher').textContent=loot&&!loot.training&&!loot.event?`先生経験値 ＋${loot.teacherXP}`+
     (loot.teacherLevel>loot.previousLevel?`　｜　先生 Lv.${loot.previousLevel} → Lv.${loot.teacherLevel}`:''):'';
   $('overTxt').textContent=q?'':`到達フェーズ ${run.phase}｜撃破数 ${run.total}`+

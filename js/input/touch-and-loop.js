@@ -313,14 +313,12 @@ for(const el of ['fire','water','wood'])$('breakSkip'+el[0].toUpperCase()+el.sli
 // 突破クエスト（属性ごと）
 for(const el of ['fire','water','wood'])$('breakQuest'+el[0].toUpperCase()+el.slice(1)).onclick=()=>askSortieMember(()=>startBreakQuest(el));
 $('facilitySkip').onclick=()=>{
-  const name=netParty(party)[0];
-  if(!drillGrowsSomeone(netParty(party))){$('drillSkipResult').textContent=DRILL_FULL_MSG;return;}
-  const r=skipDrill(name);
+  const name=netParty(party)[0],n=Math.max(1,Number($('drillSkipCount').value)||1),r=skipDrill(name,n);
   if(!r){$('drillSkipResult').textContent='スキップできませんでした。';return;}
-  $('drillSkipResult').textContent=`${displayName(charOf(name))}：戦闘をスキップして強化経験値 ＋${DRILL_GROWTH.win}`;
+  $('drillSkipResult').textContent=`${displayName(charOf(name))}：戦闘をスキップして経験値の書 ＋${r.books}`+(r.books<n?'（スタミナが足りず途中まで）':'');
   renderStudentTraining();
 };
-$('facilityHost').onclick=()=>{if(run||N.mode||staminaStatus().amount<DRILL_GROWTH.cost)return;if(!drillGrowsSomeone(netParty(party))){$('drillSkipResult').textContent=DRILL_FULL_MSG;return;}askSortieMember(()=>{N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();N.createRoom();});};
+$('facilityHost').onclick=()=>{if(run||N.mode||staminaStatus().amount<DRILL_GROWTH.cost)return;askSortieMember(()=>{N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();N.createRoom();});};
 $('facilityJoin').onclick=()=>{if(run||N.mode)return;N.origin='facility';N.challenge=false;N.mission=TRAINING_DRILL.id;N.show();};
 $('hostBtn').onclick=()=>N.createRoom();
 $('joinBtn').onclick=()=>N.join($('joinIn').value.trim());

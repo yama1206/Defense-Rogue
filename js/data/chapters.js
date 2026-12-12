@@ -300,12 +300,18 @@ function readDrillStars(raw){
   return out;
 }
 // 星3のキャラは、戦闘を省いて強化（経験値）だけ受け取れる。スタミナは通常どおり使う。
-function skipDrill(name){
+// 星3のキャラは、戦闘を省いて経験値の書を選んだ回数ぶん受け取れる（1回ごとにスタミナを使う）
+function skipDrill(name,count=1){
   if(run||N.mode||drillStars[name]?.stars!==3)return null;
-  if(!spendSortieStamina(TRAINING_DRILL))return null;
-  const result=addStudentXP(name,DRILL_GROWTH.win);
+  let done=0;
+  for(let i=0;i<count;i++){
+    if(!spendSortieStamina(TRAINING_DRILL))break;
+    done++;
+  }
+  if(!done)return null;
+  expBooks=Math.min(9999,expBooks+done);
   save();
-  return result;
+  return {books:done};
 }
 // 突破クエストで星3を取ったキャラは、戦闘を省いて勝利時と同じ報酬（結晶・経験値）を受け取れる。スタミナは通常どおり使う。
 function skipBreak(name,element){
@@ -330,10 +336,7 @@ function afterFacility(){
 }
 function startFacility(){
   const team=netParty(party);
-  if(run||N.mode||!team.length)return;
-  // 上限のキャラだけでは経験値が上がらないので、スタミナを使わずに止める
-  if(!drillGrowsSomeone(team)){$('drillSkipResult').textContent=DRILL_FULL_MSG;return;}
-  if(!spendSortieStamina(TRAINING_DRILL))return;
+  if(run||N.mode||!team.length||!spendSortieStamina(TRAINING_DRILL))return;
   reseed('training-basic-drill');
   run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,TRAINING_DRILL);
   $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して育成クエストへ';$('campRetreat').hidden=false;
