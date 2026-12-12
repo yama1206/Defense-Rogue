@@ -428,14 +428,37 @@ function openChestReport(R,items){
   showChestReport(R);
   if(R.online)N.snapshot();
 }
+// 宝箱の演出：箱が揺れて開き、火花と光が飛び、強化が1つずつ飛び出してLvが跳ねる。
+const CHEST_OPEN_AT=1.5,CHEST_FLASH_AT=1.9,CHEST_ITEM_GAP=.32;
 function showChestReport(R){
   const r=R.chestReport;if(!r)return;
-  $('chestTitle').textContent=`フェーズ ${r.phase} 終了`;
+  $('chestTitle').textContent=`フェーズ ${r.phase} 終了｜宝箱オープン！`;
+  const sparks=$('chestSparks');sparks.replaceChildren();
+  for(let i=0;i<28;i++){
+    const s=document.createElement('span');s.className='chest-spark';
+    const a=Math.random()*Math.PI*2,dist=90+Math.random()*120;
+    s.style.setProperty('--x',`${Math.cos(a)*dist}px`);s.style.setProperty('--y',`${Math.sin(a)*dist-30}px`);
+    s.style.animationDelay=`${CHEST_FLASH_AT+Math.random()*.15}s`;
+    sparks.appendChild(s);
+  }
   const list=$('chestList');list.replaceChildren();
-  if(!r.items.length){const li=document.createElement('li');li.textContent='強化できるものがありませんでした';list.appendChild(li);}
-  for(const it of r.items){const li=document.createElement('li');li.textContent=`${it.who}：${it.name}　Lv.${it.from} → ${it.to}`;list.appendChild(li);}
+  const items=r.items.length?r.items:[{who:'',name:'強化できるものがありませんでした',from:null,to:null}];
+  items.forEach((it,i)=>{
+    const li=document.createElement('li');
+    li.style.animationDelay=`${CHEST_FLASH_AT+i*CHEST_ITEM_GAP}s`;
+    if(it.from===null)li.textContent=it.name;
+    else{
+      const lv=document.createElement('span');lv.className='lvup';lv.textContent=`Lv.${it.from} → ${it.to}`;
+      lv.style.animationDelay=`${CHEST_FLASH_AT+i*CHEST_ITEM_GAP+.3}s`;
+      li.append(`${it.who}：${it.name}　`,lv);
+    }
+    list.appendChild(li);
+  });
   const host=!R.online||N.role==='host';
-  $('chestNext').hidden=!host;$('chestWait').hidden=host;
+  const btnAt=CHEST_FLASH_AT+items.length*CHEST_ITEM_GAP+.4;
+  const next=$('chestNext');next.hidden=!host;$('chestWait').hidden=host;
+  next.classList.remove('fade-late');void next.offsetWidth;next.style.animationDelay=`${btnAt}s`;next.classList.add('fade-late');
+  $('chestOv').classList.remove('show');void $('chestOv').offsetWidth;
   $('chestOv').classList.add('show');
 }
 function closeChestReport(){

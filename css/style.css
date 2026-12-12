@@ -103,9 +103,26 @@ canvas{touch-action:none}
 .cu-lv{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
 .cu-pips{letter-spacing:2px;color:var(--ic);font-size:12px}
 .cu-power{font-style:normal;font-size:13px;font-weight:700;color:#ffe9a8}
-#chestOv{z-index:3}
+#chestOv{z-index:3;overflow:hidden}
+.chest-stage{position:relative;width:140px;height:130px;margin:0 auto}
+.chest-box{position:absolute;left:22px;top:44px;width:96px;height:76px;animation:chestShake .12s linear .5s 6}
+.chest-body{position:absolute;left:0;right:0;bottom:0;height:52px;border-radius:8px;background:linear-gradient(#c27a32,#6b3f14);border:3px solid #ffd36b;box-shadow:0 0 0 2px #3a1f08,0 0 18px #ffd36b88}
+.chest-lid{position:absolute;left:0;right:0;top:0;height:30px;border-radius:14px 14px 4px 4px;background:linear-gradient(#f0b55a,#8a5216);border:3px solid #ffd36b;transform-origin:left bottom;animation:chestLid .5s cubic-bezier(.2,1.2,.4,1) 1.5s forwards}
+.chest-flash{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0%,#ffe08a99 28%,#ffd36b33 50%,transparent 70%);opacity:0;transform:scale(.3);animation:chestFlash .7s ease-out 1.9s forwards;pointer-events:none}
+#chestSparks{position:absolute;left:70px;top:80px;width:0;height:0}
+.chest-spark{position:absolute;left:0;top:0;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ffd86b;box-shadow:0 0 8px #ffd86b;opacity:0;animation:chestSpark .9s ease-out forwards}
 .chest-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px;min-width:min(90vw,360px)}
-.chest-list li{background:#1b2b52;border:1px solid #4b6cb7;border-radius:10px;padding:8px 12px}
+.chest-list li{background:#1b2b52;border:1px solid #4b6cb7;border-radius:10px;padding:8px 12px;opacity:0;transform:translateX(-30px) scale(.9);animation:chestItem .45s cubic-bezier(.2,1.5,.4,1) forwards}
+.chest-list li .lvup{display:inline-block;color:#ffd86b;font-weight:700;opacity:0;animation:chestLvUp .6s ease-out forwards}
+.fade-late{opacity:0;animation:chestFade .4s ease forwards}
+@keyframes chestShake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-2deg)}50%{transform:translate(3px,-1px) rotate(2deg)}75%{transform:translate(-2px,0) rotate(-1deg)}100%{transform:none}}
+@keyframes chestLid{to{transform:rotate(-120deg)}}
+@keyframes chestFlash{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+@keyframes chestSpark{0%{opacity:1;transform:translate(0,0) scale(1.2)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.2)}}
+@keyframes chestItem{to{opacity:1;transform:none}}
+@keyframes chestLvUp{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1.6);color:#fff}100%{opacity:1;transform:scale(1)}}
+@keyframes chestFade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.chest-box,.chest-lid,.chest-flash,.chest-spark,.chest-list li,.chest-list li .lvup,.fade-late{animation:none!important;opacity:1;transform:none}.chest-spark,.chest-flash{display:none}}
 .cu-chip{display:inline-flex;align-items:center;gap:4px;border-color:var(--ic)}
 .cu-mini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--ic) 45%,#000);border:1px solid var(--ic)}
 #cardOv,#overOv{z-index:3}
