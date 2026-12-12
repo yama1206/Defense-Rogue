@@ -435,7 +435,7 @@ function update(dt){
       const element=rollEnemyElement(R.stage);
       const skin=chapter?.skins?.[type],factor=skin==='shellGuard'?1.12:1;
       const x=gutter+(i+.15+.7*rnd())*lane;
-      const mon=pickMonster(R,type,x),beh=monsterBehavior(mon);
+      const mon=pickMonster(R,type),beh=monsterBehavior(mon);
       const hpMul=beh?.hpMul??1;
       R.enemies.push({type,element,mon,x,y:-20-rnd()*9,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04)),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
     }

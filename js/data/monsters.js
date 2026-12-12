@@ -71,20 +71,23 @@ const MONSTERS=[
   {id:50,name:'虚空門',tier:'大ボス',group:'精霊',move:'瞬間移動',attack:'瞬間移動・モンスター召喚',base:'tank',behavior:'fan',art:'assets/monsters/50-kokuukumon.webp'},
 ];
 
-// 出現先の割り当て（クエストの種類ごと）。id は上の MONSTERS の id。
+// 雑魚の絵の割り当て（クエストごと）。id は上の MONSTERS の id。
+// zako：雑魚（一般・速い型）の絵。そのクエストの雑魚はすべてこの1種類に統一し、ヴァンパイアサバイバーのように同じ絵が固まって出る。
+// tank：硬い型の絵（クエストごとに1種類）。
+// 中ボス・大型（大ボス／中ボス）は、ボス専用に取っておくため雑魚には割り当てない。
 const MONSTER_QUESTS={
   // キャンペーン 第1章（陸路：橋・街道・学園前の坂・正門）
-  'campaign-chapter-1':{normal:[1,3,4,5,6,7,8,9,19,20],elite:[2,22,23],mid:[13],boss:[40]},
+  'campaign-chapter-1':{zako:3,tank:2},
   // キャンペーン 第2章（運河・水門・渡し場）
-  'campaign-chapter-2':{normal:[10,11,12,14,21,27,28,29,30],elite:[15,18,17,32],mid:[31,16],boss:[44]},
+  'campaign-chapter-2':{zako:30,tank:32},
   // キャンペーン 第3章（丘・風車）
-  'campaign-chapter-3':{normal:[33,34,35,36,38,46],elite:[37,39,42,43,47,48,25,24],mid:[26,41,45,49],boss:[50]},
-  // イベント「灯りの帰り道」（上級と中ボス中心）
-  'event':{normal:[],elite:[17,23,24,47,48],mid:[16,41,49],boss:[40]},
-  // 訓練施設（基礎迎撃演習）は一般のみ・やさしめ
-  'training':{normal:[5,6,8]},
-  // チャレンジ（月替わり）は大ボスと上級
-  'challenge':{normal:[],elite:[2,22,37,39],mid:[],boss:[40,44,50]},
+  'campaign-chapter-3':{zako:33,tank:25},
+  // イベント「灯りの帰り道」
+  'event':{zako:23,tank:47},
+  // 訓練施設（基礎迎撃演習）はやさしめ
+  'training':{zako:6,tank:7},
+  // チャレンジ（月替わり）
+  'challenge':{zako:22,tank:37},
 };
 
 const monsterArtOf=id=>MONSTERS[id-1].art;
@@ -103,12 +106,12 @@ function monsterSprite(id){
   if(!img){img=new Image();img.src=m.art;monsterImages.set(id,img);}
   return img.complete&&img.naturalWidth>0?img:null;
 }
-function pickMonster(R,type,x){
+// 大型（中ボス・大ボス）は雑魚に使わない。
+const isBigMonster=id=>{const t=MONSTERS[id-1]?.tier;return t==='中ボス'||t==='大ボス';};
+// 敵1体の絵。クエストの雑魚の絵に統一する（硬い型だけ tank の絵）。
+function pickMonster(R,type){
   const key=R.challenge?'challenge':R.stage?.event?'event':R.stage?.training?'training':'campaign-'+(campaignChapter(R.stage)?.id??'chapter-1');
   const q=MONSTER_QUESTS[key]??{};
-  const ids=Object.values(q).flat();
-  const same=ids.filter(id=>MONSTERS[id-1]?.base===type);
-  const pool=same.length?same:ids;
-  if(!pool.length)return 0;
-  return pool[Math.floor(Math.abs(x)*7)%pool.length];
+  const id=type==='tank'?(q.tank??q.zako):q.zako;
+  return id&&!isBigMonster(id)?id:0;
 }
