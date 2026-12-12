@@ -929,11 +929,12 @@ function renderMenuStamina(){
     const wallet=document.querySelector('.campus-wallet');
     if(!wallet)return;
     box=document.createElement('div');box.id='menuStamina';box.className='campus-wallet';
+    box.innerHTML='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 6 13h5l-1 8 7-10h-5l1-8Z"/></svg><span><small>スタミナ</small><span class="stamina-row"></span></span>';
     wallet.after(box);
   }
   const s=staminaStatus();
-  const normal=document.createElement('span'),extra=document.createElement('span');
+  const normal=document.createElement('b'),extra=document.createElement('b');
   normal.textContent=`通常 ${s.normal}/${STAMINA_MAX}`;
   extra.textContent=`追加 ${s.extra}/${STAMINA_OVER_ADD}`;
-  box.replaceChildren(normal,extra);
+  box.querySelector('.stamina-row').replaceChildren(normal,extra);
 }
