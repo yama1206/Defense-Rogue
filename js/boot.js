@@ -62,7 +62,7 @@ function resize(){
   ctx.setTransform(d*viewScale,0,0,d*viewScale,viewX*d,viewY*d);
 }
 resize();
-const TY=()=>H-112, WALL=()=>H-65, zoneTop=()=>Math.min(TY()-64,Math.max(H*.52,H-275)+40);
+const TY=()=>WH()-112, WALL=()=>WH()-65, zoneTop=()=>Math.min(TY()-64,Math.max(WH()*.52,WH()-275)+40);
 const SPACING=90;   // 味方の初期配置の間隔
 const ENGAGE=170;   // 敵が味方の上で足止めされる距離
 const MAX_PARTY=4, COOP_SLOTS=4, CPU_OWNER=-1, SKILL_COOLDOWN=20;

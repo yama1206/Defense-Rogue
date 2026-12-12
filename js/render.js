@@ -75,7 +75,7 @@ function draw(){
     ctx.fillStyle=w.temp?'#9baaff':'#8ee8ae';ctx.fillRect(w.x-w.w/2,w.y-w.h/2-5,w.w*Math.max(0,w.hp/w.max),3);
   }
   // 城壁ライン
-  ctx.fillStyle='#4b6cb7';ctx.fillRect(0,WALL(),W,3);
+  ctx.fillStyle='#4b6cb7';ctx.fillRect(0,WALL(),WW(),3);
 
   // 設備：電撃銃（光の線は発射から少しの間だけ見える）
   if(run.facilities?.has('electric')){const g=electricGunPos();ctx.fillStyle='#ffe066';ctx.beginPath();ctx.arc(g.x,g.y,9,0,Math.PI*2);ctx.fill();}

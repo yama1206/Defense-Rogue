@@ -4,7 +4,7 @@ function nearest(list,x,y){
   for(const e of list){const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;best=e;}}
   return best;
 }
-function avgX(list){return list.length?list.reduce((s,a)=>s+a.x,0)/list.length:W/2;}
+function avgX(list){return list.length?list.reduce((s,a)=>s+a.x,0)/list.length:WW()/2;}
 
 // 距離・突破の近さ・耐久はおおむね0〜1。大きい重みほど優先。
 const AI_WEIGHTS={
@@ -71,17 +71,17 @@ function moveAlly(a,dt,alive,R){
   if(a.hp/a.maxHp<0.3){
     // 瀕死：画面端へ退避（速度は落ちる）
     const ne=nearest(enemies,a.x,TY());
-    if(ne)tx=ne.x<W/2?W-30:30;
+    if(ne)tx=ne.x<WW()/2?WW()-30:30;
     spd*=0.6;
   }else{
     switch(a.c.wpn){
       case 'SUMMON': {const e=nearest(free,a.x,TY());if(e)tx=e.x;break;}
       case 'ZONE':{let e=null;for(const f of free)if(!e||f.y>e.y)e=f;if(e)tx=e.x;else tx=avgX(alive);break;}
       case 'AR': tx=avgX(alive);break;
-      case 'SR': {const e=nearest(enemies,a.x,TY());if(e)tx=e.x<W/2?W-40:40;break;}
+      case 'SR': {const e=nearest(enemies,a.x,TY());if(e)tx=e.x<WW()/2?WW()-40:40;break;}
     }
   }
   const step=spd*trait(a,'speed')*dt;
-  a.x=clamp(a.x+clamp(tx-a.x,-step,step),18,W-18);
+  a.x=clamp(a.x+clamp(tx-a.x,-step,step),18,WW()-18);
 }
 

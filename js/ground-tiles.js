@@ -78,7 +78,7 @@ const groundAtlases=new Map();   // 配置ごとのアトラス（素材を1枚�
 const groundImages=new Map();    // 画像パス → 読み込み済みの画像（同じ画像は1回だけ読む）
 const groundPlaceholders=new Map(); // 仮素材（同じ模様は1回だけ作る）
 let groundStamp=0;               // 画像が読み込まれたら増やし、キャッシュを作り直す
-let groundCache=null;            // 静的な地面の描画結果（毎フレーム作り直さない）
+let groundCache=null;            // 地面の並べ方（世界全体の一覧）。世界の大きさが変わったときだけ作り直す
 
 function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function seededRnd(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
@@ -171,7 +171,7 @@ function groundGrid(layout,cols,rows,gh){
   for(let r=0;r<rows;r++){
     const line=[];
     for(let c=0;c<cols;c++){
-      const fx=(c*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/W,fy=(r*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/gh;
+      const fx=(c*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/WW(),fy=(r*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/gh;
       let id=layout.base;
       for(const rule of layout.rules){
         if(fx>=rule.rect[0]&&fx<rule.rect[2]&&fy>=rule.rect[1]&&fy<rule.rect[3]){id=rule.tile;break;}
@@ -183,35 +183,23 @@ function groundGrid(layout,cols,rows,gh){
   return grid;
 }
 
-function buildGroundCache(layoutId,layout,gh,D){
-  const cv=document.createElement('canvas');
-  cv.width=Math.ceil(W*D);cv.height=Math.ceil(gh*D);
-  const g=cv.getContext('2d');
-  const atlas=groundAtlasFor(layoutId,layout);
-  const cell=GROUND_DRAW_PX*D;
-  const cols=Math.ceil(W/GROUND_DRAW_PX),rows=Math.ceil(gh/GROUND_DRAW_PX);
-  const grid=groundGrid(layout,cols,rows,gh);
-  const put=(id,v,c,r,flip,overlap,rot=0)=>{
-    const s=atlas.slots.get(id+':'+v);if(!s)return;
-    const x=c*cell,y=r*cell,w=cell+overlap,h=cell+overlap;
-    g.save();
-    if(rot){g.translate(x+cell/2,y+cell/2);g.rotate(rot*Math.PI/2);g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,-cell/2,-cell/2,cell,cell);}
-    else if(flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,0,0,w,h);}
-    else g.drawImage(atlas.canvas,s.x,s.y,GROUND_SRC_PX,GROUND_SRC_PX,x,y,w,h);
-    g.restore();
-  };
-  // 1. 地面タイル（隣とのすき間が見えないように、わずかに重ねて描く）
+// 地面の並べ方（世界全体の一覧）を一度だけ作る。描画は毎フレーム、見えている分だけ行う。
+function buildGroundOps(layoutId,layout,top){
+  const gh=WH()-top;
+  const cols=Math.ceil(WW()/GROUND_DRAW_PX),rows=Math.ceil(gh/GROUND_DRAW_PX);
+  const size=GROUND_DRAW_PX,grid=groundGrid(layout,cols,rows,gh);
+  const ops=[];
+  const add=(id,v,c,r,flip,rot,overlap)=>ops.push({id,v,x:c*size,y:top+r*size,size:size+overlap,flip,rot});
+  // 1. 地面タイル（隣とのすき間が見えないように、わずかに重ねる）
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     const id=grid[r][c],def=GROUND_TILES[id];
-    const v=Math.floor(groundHash(c,r,1)*def.variants);
-    put(id,v,c,r,groundHash(c,r,2)<.5,.5*D);
+    add(id,Math.floor(groundHash(c,r,1)*def.variants),c,r,groundHash(c,r,2)<.5,0,.5);
   }
   // 2. 装飾（地面の上に、場所ごとに決まった確率で置く）
   layout.decor.forEach((d,i)=>{
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
       if(grid[r][c]!==d.on||groundHash(c,r,10+i)>=d.chance)continue;
-      const v=Math.floor(groundHash(c,r,20+i)*GROUND_TILES[d.tile].variants);
-      put(d.tile,v,c,r,false,0);
+      add(d.tile,Math.floor(groundHash(c,r,20+i)*GROUND_TILES[d.tile].variants),c,r,false,0,0);
     }
   });
   // 3. 境界（隣が違う地面との境目は、境界用の模様を相手の方向へ向けて置く）
@@ -221,16 +209,16 @@ function buildGroundCache(layoutId,layout,gh,D){
     const b=(layout.boundaries??[]).find(b=>b.cell===id&&dirs.some(([dx,dy])=>grid[r+dy]?.[c+dx]===b.next));
     if(b){
       const hit=dirs.findIndex(([dx,dy])=>grid[r+dy]?.[c+dx]===b.next);
-      put(b.tile,Math.floor(groundHash(c,r,40)*GROUND_TILES[b.tile].variants),c,r,false,0,hit);
+      add(b.tile,Math.floor(groundHash(c,r,40)*GROUND_TILES[b.tile].variants),c,r,false,hit,0);
       continue;
     }
     // 境界がない場所は、縁の模様（草の縁）をかぶせる
     const edge=GROUND_TILES[id].edge;
     if(!edge)continue;
     const near=[[c-1,r],[c+1,r],[c,r-1],[c,r+1]].some(([x,y])=>grid[y]?.[x]!==undefined&&grid[y][x]!==id);
-    if(near)put(edge,Math.floor(groundHash(c,r,30)*GROUND_TILES[edge].variants),c,r,false,0);
+    if(near)add(edge,Math.floor(groundHash(c,r,30)*GROUND_TILES[edge].variants),c,r,false,0,0);
   }
-  return cv;
+  return ops;
 }
 
 // 地面の配置の名前。ステージの stage.ground があればそれを優先し、なければ章の配置を使う。
@@ -238,14 +226,21 @@ function groundLayoutIdFor(stage){
   return stage?.ground??campaignChapter(stage)?.id??'default';
 }
 
-// 地面を描く。静的な地面はキャッシュし、毎フレームは1回の描画だけにする。
+// 地面を描く。並べ方は一度だけ作り、今の画面に見えている分だけ描く（画面の外は省く）。
 function drawGround(stage){
-  const top=zoneTop(),gh=H-top;
-  if(gh<=0)return;
+  const top=zoneTop();
+  if(WH()-top<=0)return;
   const layoutId=groundLayoutIdFor(stage);
   const layout=GROUND_LAYOUTS[layoutId]??GROUND_LAYOUTS.default;
-  const D=cvs.width/W;
-  const key=[layoutId,W,H,top,D,groundStamp].join('|');
-  if(!groundCache||groundCache.key!==key)groundCache={key,canvas:buildGroundCache(layoutId,layout,gh,D)};
-  ctx.drawImage(groundCache.canvas,0,top,W,gh);
+  const key=[layoutId,WW(),WH(),top,groundStamp].join('|');
+  if(!groundCache||groundCache.key!==key)groundCache={key,ops:buildGroundOps(layoutId,layout,top),atlas:groundAtlasFor(layoutId,layout)};
+  const {ops,atlas}=groundCache;
+  const P=GROUND_SRC_PX;
+  for(const o of ops){
+    if(o.x+o.size<camera.x||o.x>camera.x+W||o.y+o.size<camera.y||o.y>camera.y+H)continue;
+    const s=atlas.slots.get(o.id+':'+o.v);if(!s)continue;
+    if(o.rot){ctx.save();ctx.translate(o.x+o.size/2,o.y+o.size/2);ctx.rotate(o.rot*Math.PI/2);ctx.drawImage(atlas.canvas,s.x,s.y,P,P,-o.size/2,-o.size/2,o.size,o.size);ctx.restore();}
+    else if(o.flip){ctx.save();ctx.translate(o.x+o.size,o.y);ctx.scale(-1,1);ctx.drawImage(atlas.canvas,s.x,s.y,P,P,0,0,o.size,o.size);ctx.restore();}
+    else ctx.drawImage(atlas.canvas,s.x,s.y,P,P,o.x,o.y,o.size,o.size);
+  }
 }

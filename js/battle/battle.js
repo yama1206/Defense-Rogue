@@ -2,7 +2,7 @@
 // ---- アクション戦闘：ホスト（ソロでは端末自身）が計算 ----
 // ---- 戦場の広さとカメラ（段階1の土台）。今は世界＝画面の大きさで、見た目は変わらない ----
 // 世界を広げるときは WORLD_SCALE_X / WORLD_SCALE_Y を大きくする。戦場の座標は WW()・WH() を使う。
-const WORLD_SCALE_X=1,WORLD_SCALE_Y=1;
+const WORLD_SCALE_X=2,WORLD_SCALE_Y=2;
 const WW=()=>W*WORLD_SCALE_X,WH=()=>H*WORLD_SCALE_Y;
 const camera={x:0,y:0};
 // 自分の操作キャラを画面の中央に置く（世界の端では止める）
