@@ -587,7 +587,7 @@ function showCampaign(){
 function renderCampaignStamina(){
   const {amount,nextIn}=staminaStatus();
   $('campaignStock').textContent=`${staminaLabel()}`+
-    (nextIn?`（次の回復まで約${Math.ceil(nextIn/60000)}分）`:'')+` ｜ 学園ポイント ${campaignSave.academyPoints}`;
+    (nextIn?`（次の回復まで約${Math.ceil(nextIn/60000)}分）`:'');
   const short=amount<CAMPAIGN_GROWTH.cost;
   $('missionSolo').disabled=$('missionHost').disabled=short;
   $('missionSolo').textContent=short?'スタミナ不足':`ソロで出撃 · スタミナ ${CAMPAIGN_GROWTH.cost}`;

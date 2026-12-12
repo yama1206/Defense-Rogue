@@ -909,3 +909,9 @@ canvas{touch-action:none}
 #menuOv .teacher-row progress{width:110px;max-width:45%;flex:none}
 #menuOv .teacher-row #teacherLevel{flex:none;white-space:nowrap}
 #menuOv .teacher-row progress{flex:1 1 60px;width:auto;max-width:110px;min-width:40px}
+
+/* v0.7.98 戻るボタンは戦闘以外どの画面でも右下に固定 */
+#menuOv .float-back,.ov .float-back,#campaignBack.float-back{position:fixed;left:auto;top:auto;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:30;min-width:0;width:auto;margin:0;padding:10px 20px;box-shadow:0 4px 14px #0009}
+.ov:has(.float-back){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}
+/* メインクエスト画面：先生Lvと詳細・出撃ボタンは隠す（クエストを押すとポップアップで出る） */
+#campaignTeacher,#campaignOv #missionDetails,#campaignOv #missionSolo,#campaignOv #missionHost,#campaignOv #missionJoin{display:none!important}

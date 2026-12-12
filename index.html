@@ -6,7 +6,7 @@
 <title>迎撃学園</title>
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.97">
+<link rel="stylesheet" href="css/style.css?v=0.7.98">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -36,7 +36,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.97</span>
+  <span class="title-version">v0.7.98</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -144,7 +144,7 @@
 
 <section id="eventOv" class="ov app-screen campus-module event-module" aria-labelledby="eventTitle">
   <div class="screen-inner">
-    <header class="screen-header module-header"><button class="chip" id="eventBack" type="button">戻る</button><h2 id="eventTitle" tabindex="-1">期間限定クエスト</h2></header>
+    <header class="screen-header module-header"><button class="chip float-back" id="eventBack" type="button">戻る</button><h2 id="eventTitle" tabindex="-1">期間限定クエスト</h2></header>
     <section id="eventHero" class="module-hero event-hero" aria-label="イベント概要">
       <img src="assets/ssr/tsubasa.webp" alt="">
       <div class="module-hero-copy"><h3>灯りの帰り道</h3><p>橘つばさ｜<span id="eventChapterTitle"></span></p><strong id="eventProgress"></strong></div>
@@ -173,7 +173,7 @@
 
 <section id="facilityOv" class="ov app-screen campus-module facility-module" aria-labelledby="facilityTitle">
   <div class="screen-inner">
-    <header class="screen-header module-header"><button class="chip" id="facilityBack" type="button">戻る</button><h2 id="facilityTitle" tabindex="-1">訓練施設</h2></header>
+    <header class="screen-header module-header"><button class="chip float-back" id="facilityBack" type="button">戻る</button><h2 id="facilityTitle" tabindex="-1">訓練施設</h2></header>
     <section class="module-hero drill-hero" aria-labelledby="drillTitle">
       <div class="module-hero-copy">
         <h3 id="drillTitle">基礎迎撃演習</h3>
@@ -223,7 +223,7 @@
 <section id="trainingOv" class="ov app-screen" aria-labelledby="trainingTitle">
   <div class="screen-inner">
     <header class="screen-header">
-      <button class="chip" id="trainingBack" type="button">戻る</button>
+      <button class="chip float-back" id="trainingBack" type="button">戻る</button>
       <h2 id="trainingTitle" tabindex="-1">限界突破</h2>
     </header>
     <div class="screen-card">
@@ -270,7 +270,7 @@
 <section id="gachaOv" class="ov app-screen" aria-labelledby="gachaTitle">
   <div class="screen-inner">
     <header class="screen-header">
-      <button class="chip" id="gachaBack" type="button">戻る</button>
+      <button class="chip float-back" id="gachaBack" type="button">戻る</button>
       <h2 id="gachaTitle" tabindex="-1"><button id="gachaTitleTap" type="button">ガチャ</button></h2>
       <div id="gachaCoins" class="info" role="status"></div>
     </header>
@@ -313,7 +313,7 @@
 <section id="catalogOv" class="ov app-screen" aria-labelledby="catalogTitle">
   <div class="screen-inner">
     <header class="screen-header">
-      <button class="chip" id="catalogBack" type="button">戻る</button>
+      <button class="chip float-back" id="catalogBack" type="button">戻る</button>
       <h2 id="catalogTitle" tabindex="-1">キャラクター図鑑</h2>
     </header>
     <div class="screen-card" id="catalogRoster">
@@ -411,7 +411,7 @@
 <section id="achievementsOv" class="ov app-screen campus-module archive-module" aria-labelledby="achievementsTitle">
   <div class="screen-inner">
     <header class="screen-header module-header">
-      <button class="chip" id="achievementsBack" type="button">戻る</button>
+      <button class="chip float-back" id="achievementsBack" type="button">戻る</button>
       <h2 id="achievementsTitle" tabindex="-1">アチーブメント</h2>
     </header>
     <section class="archive-summary" aria-label="実績の達成状況">
@@ -427,7 +427,7 @@
 <section id="mailOv" class="ov app-screen" aria-labelledby="mailTitle">
   <div class="screen-inner">
     <header class="screen-header module-header">
-      <button class="chip" id="mailBack" type="button">戻る</button>
+      <button class="chip float-back" id="mailBack" type="button">戻る</button>
       <h2 id="mailTitle" tabindex="-1">学園からの手紙</h2>
     </header>
     <p id="mailIntro" class="mail-intro">運営からのお知らせや、配布アイテムが届きます。</p>
@@ -447,7 +447,7 @@
 <section id="settingsOv" class="ov app-screen" aria-labelledby="settingsTitle">
   <div class="screen-inner">
     <header class="screen-header">
-      <button class="chip" id="settingsBack" type="button">戻る</button>
+      <button class="chip float-back" id="settingsBack" type="button">戻る</button>
       <h2 id="settingsTitle" tabindex="-1">設定</h2>
     </header>
     <section class="screen-card settings-audio" aria-labelledby="settingsSoundTitle">
@@ -507,7 +507,7 @@
 <section id="challengeOv" class="ov app-screen campus-module challenge-module" aria-labelledby="challengeTitle">
   <div class="screen-inner">
     <header class="screen-header module-header">
-      <button class="chip" id="challengeBack" type="button">戻る</button>
+      <button class="chip float-back" id="challengeBack" type="button">戻る</button>
       <h2 id="challengeTitle" tabindex="-1">月替わりチャレンジ</h2>
     </header>
     <section class="module-hero challenge-hero" aria-label="開催状況">
@@ -555,7 +555,7 @@
   <button class="btn" id="missionSolo">ソロで出撃</button>
   <button class="btn" id="missionHost">この作戦の協力部屋を作る</button>
   <button class="chip" id="missionJoin">フレンド・部屋コードで参加</button>
-  <button class="chip" id="campaignBack" type="button">← 戻る</button>
+  <button class="chip float-back" id="campaignBack" type="button">戻る</button>
   </div>
   </div>
 </section>
@@ -647,24 +647,24 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/version.js?v=0.7.97"></script>
-<script src="js/boot.js?v=0.7.97"></script>
-<script src="js/core/random.js?v=0.7.97"></script>
-<script src="js/data/monsters.js?v=0.7.97"></script>
-<script src="js/data/weapons.js?v=0.7.97"></script>
-<script src="js/data/phase-cards.js?v=0.7.97"></script>
-<script src="js/core/save.js?v=0.7.97"></script>
-<script src="js/core/equipment.js?v=0.7.97"></script>
-<script src="js/core/gear-raid.js?v=0.7.97"></script>
-<script src="js/data/chapters.js?v=0.7.97"></script>
-<script src="js/ui/menu.js?v=0.7.97"></script>
-<script src="js/core/run.js?v=0.7.97"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.97"></script>
-  <script src="js/audio/audio.js?v=0.7.97"></script>
-<script src="js/ai-assist.js?v=0.7.97"></script>
-<script src="js/battle/battle.js?v=0.7.97"></script>
-<script src="js/render.js?v=0.7.97"></script>
-<script src="js/coop/netplay.js?v=0.7.97"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.97"></script>
+<script src="js/version.js?v=0.7.98"></script>
+<script src="js/boot.js?v=0.7.98"></script>
+<script src="js/core/random.js?v=0.7.98"></script>
+<script src="js/data/monsters.js?v=0.7.98"></script>
+<script src="js/data/weapons.js?v=0.7.98"></script>
+<script src="js/data/phase-cards.js?v=0.7.98"></script>
+<script src="js/core/save.js?v=0.7.98"></script>
+<script src="js/core/equipment.js?v=0.7.98"></script>
+<script src="js/core/gear-raid.js?v=0.7.98"></script>
+<script src="js/data/chapters.js?v=0.7.98"></script>
+<script src="js/ui/menu.js?v=0.7.98"></script>
+<script src="js/core/run.js?v=0.7.98"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.98"></script>
+  <script src="js/audio/audio.js?v=0.7.98"></script>
+<script src="js/ai-assist.js?v=0.7.98"></script>
+<script src="js/battle/battle.js?v=0.7.98"></script>
+<script src="js/render.js?v=0.7.98"></script>
+<script src="js/coop/netplay.js?v=0.7.98"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.98"></script>
 </body>
 </html>
