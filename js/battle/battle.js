@@ -553,6 +553,35 @@ function updateRevive(R,dt){
     }
   }
 }
+// ---- 設備：電撃銃・バリア（研究で解放）。ステージの facilities に書かれた設備だけが動く ----
+const ELECTRIC_GUN={cd:1.4,range:260,dmg:12,slow:1.5,zapLife:.18};
+const BARRIER_TUNE={cd:30,life:8,hp:40,w:92,h:12};
+function electricGunPos(){return{x:W/2,y:WALL()-8};}
+function updateFacilities(R,dt){
+  R.facilities??=new Set(R.stage?.facilities??[]);
+  R.zaps=(R.zaps??[]).filter(z=>(z.t-=dt)>0);
+  if(R.facilities.has('electric')){
+    R.electricCd=(R.electricCd??0)-dt;
+    const g=electricGunPos();
+    if(R.electricCd<=0){
+      const tgt=nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-g.x,e.y-g.y)<=ELECTRIC_GUN.range),g.x,g.y);
+      if(tgt){
+        R.electricCd=ELECTRIC_GUN.cd;
+        damageEnemy(tgt,ELECTRIC_GUN.dmg,null);
+        tgt.slow=Math.max(tgt.slow||0,ELECTRIC_GUN.slow);
+        R.zaps.push({x1:g.x,y1:g.y,x2:tgt.x,y2:tgt.y,t:ELECTRIC_GUN.zapLife});
+      }
+    }
+  }
+  if(R.facilities.has('barrier')){
+    R.barrierCd=(R.barrierCd??0)-dt;
+    const active=R.cover.some(w=>w.barrier&&w.hp>0&&w.t>0);
+    if(R.barrierCd<=0&&!active){
+      R.barrierCd=BARRIER_TUNE.cd;
+      R.cover.push({x:W/2,y:WALL()-30,w:BARRIER_TUNE.w,h:BARRIER_TUNE.h,hp:BARRIER_TUNE.hp,max:BARRIER_TUNE.hp,temp:true,t:BARRIER_TUNE.life,owner:null,barrier:true});
+    }
+  }
+}
 const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 // 敵の降りてくる速さ（全体の体感を落ち着かせる倍率）
 const ENEMY_SPEED_MUL=.68;
@@ -703,6 +732,7 @@ function update(dt){
   });
   for(const a of R.allies)if(a.hp<=0&&!a.dead){a.dead=true;pop(a.x,a.y-42,'戦闘不能','#ff8080');}
   updateRevive(R,dt);
+  updateFacilities(R,dt);
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
   for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
   R.pops=R.pops.filter(p=>p.life>0);

@@ -75,6 +75,9 @@ function draw(){
   ctx.fillStyle='#1d2a4d';ctx.fillRect(0,WALL(),W,H-WALL());
   ctx.fillStyle='#4b6cb7';ctx.fillRect(0,WALL(),W,3);
 
+  // 設備：電撃銃（光の線は発射から少しの間だけ見える）
+  if(run.facilities?.has('electric')){const g=electricGunPos();ctx.fillStyle='#ffe066';ctx.beginPath();ctx.arc(g.x,g.y,9,0,Math.PI*2);ctx.fill();}
+  for(const z of run.zaps??[]){ctx.strokeStyle='#ffe066';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(z.x1,z.y1);ctx.lineTo(z.x2,z.y2);ctx.stroke();ctx.lineWidth=1;}
   // 味方
   for(const a of run.allies){
     if(a.dead){
