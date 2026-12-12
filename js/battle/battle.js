@@ -361,18 +361,18 @@ function weaponCap(R){
 function baseWeaponIdsOf(R,slot){
   return [...new Set((R.allies??[]).filter(a=>a.owner===slot&&a.c?.wpn).map(a=>a.c.wpn))];
 }
-// 新しく取った武器の数（最初から持っている武器は数えない）。
+// 持っている武器の数。最初から持つ武器も、カードを持ってスタートしているので枠に数える。
 function newWeaponCount(R,slot){
   const base=baseWeaponIdsOf(R,slot);
-  return Object.keys(R.weaponLevels?.[slot]??{}).filter(id=>!base.includes(id)&&!id.endsWith('+')).length;
+  const held=Object.keys(R.weaponLevels?.[slot]??{}).filter(id=>!id.endsWith('+'));
+  return new Set([...base,...held]).size;
 }
 function weaponAvailableFor(R,id,slot){
   // 魔法（MAGIC）を最初から持つキャラの味方は、魔法カード（MISSILE）を出さない
   if(id==='MISSILE'&&baseWeaponIdsOf(R,slot).includes('MAGIC'))return false;
-  // 最初から持っている武器は、新しい武器の枠を使わず強化として取れる
-  if(baseWeaponIdsOf(R,slot).includes(id))return true;
   const mine=R.weaponLevels?.[slot]??{};
   if(mine[id])return true;
+  // 枠に空きがあるときだけ、持っていない武器（最初から持つ武器を含む）のカードを出す
   return newWeaponCount(R,slot)<weaponCap(R);
 }
 // 武器カードは、選ぶ全員がまだ持てる武器だけ出す。
