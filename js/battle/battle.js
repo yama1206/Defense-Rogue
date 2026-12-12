@@ -481,7 +481,7 @@ const WEAPON_EVOLUTIONS=[
   {weapon:'ZONE',partner:'range',name:'広域結界陣'},
   {weapon:'SUMMON',partner:'atk',name:'大型ゴーレム'},
   {weapon:'AR',partner:'range',name:'長射程アサルト'},
-  {weapon:'SR',partner:'atk',name:'追尾スナイパー',desc:'狙った敵を追いかける弾。攻撃力アップ・攻撃間隔短縮'},
+  {weapon:'SR',partner:'atk',name:'二連スナイパー',desc:'一度に2発撃つ。攻撃力アップ・攻撃間隔短縮'},
   {weapon:'BLADE',partner:'hp',name:'鉄壁の訓練刀'}
 ];
 const EVOLVED_DMG_MUL=1.8,EVOLVED_RATE_MUL=1.5,EVOLVE_PICK_BASE=-10;
@@ -489,8 +489,8 @@ WEAPON_EVOLUTIONS.forEach(e=>{
   const base=EXTRA_WEAPONS[e.weapon];
   if(base)EXTRA_WEAPONS[e.weapon+'+']={...base,name:e.name,dmg:Math.round(base.dmg*EVOLVED_DMG_MUL),interval:base.interval/EVOLVED_RATE_MUL};
 });
-// 追尾スナイパー（進化版のスナイパー）：狙った敵を追いかける弾。貫通はしない（通常のスナイパーは貫通する）
-EXTRA_WEAPONS['SR+'].fire=(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{target:t,damage:d,range:WEAPONS.SR.range,skill:true});};
+// 二連スナイパー（進化版のスナイパー）：一度に2発撃つ。貫通は通常のスナイパーのまま（進化版は貫通しない）
+EXTRA_WEAPONS['SR+'].fire=(R,a,t,d)=>{for(const dx of [-8,8])bulletAt(R,a,t.x+dx,t.y,{damage:d,range:WEAPONS.SR.range,skill:true});};
 // 進化の選択肢のid（-10, -11, …）。強化カードや固有カードの番号とぶつからない負の数。
 const isEvolvePick=id=>Number.isInteger(id)&&id<=EVOLVE_PICK_BASE&&EVOLVE_PICK_BASE-id<WEAPON_EVOLUTIONS.length;
 // 相性のよい強化と武器が両方Lv最大で、まだ進化していなければ進化できる。
