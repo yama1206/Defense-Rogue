@@ -614,8 +614,8 @@ function revealRecruit(skip=false){
   if(!recruit||recruit.revealed)return;
   clearTimeout(recruit.timer);recruit.revealed=true;clearRecruitCameo();
   const results=recruit.results;
-  // Show the SSR lines first without changing the draw order in the results list.
-  recruit.revealOrder=[...results.filter(({c})=>c.rar==='SSR'),...results.filter(({c})=>c.rar!=='SSR')];
+  // 10連は引いた順のまま表示する（SSRを先に出さない）。
+  recruit.revealOrder=[...results];
   recruit.resultIndex=0;recruit.showingList=false;
   const batch=recruit.results.length===10;
   $('gachaFxScanning').hidden=true;$('gachaFxSkip').hidden=true;
