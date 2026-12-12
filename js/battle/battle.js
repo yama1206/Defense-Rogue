@@ -540,6 +540,19 @@ function tickExtraWeapons(R,dt){
     }
   }
 }
+// 戦闘不能の味方の復帰。倒れた味方と5秒重なっている生きた味方がいると、HP半分で立ち上がる（マルチプレイでも同じ）
+const REVIVE_HOLD_SECONDS=5,REVIVE_HP_RATIO=.5,REVIVE_OVERLAP_DIST=36;
+function updateRevive(R,dt){
+  for(const d of R.allies){
+    if(!d.dead)continue;
+    const helped=R.allies.some(h=>h!==d&&!h.dead&&h.hp>0&&Math.hypot(h.x-d.x,h.y-d.y)<REVIVE_OVERLAP_DIST);
+    d.reviveT=helped?(d.reviveT??0)+dt:0;
+    if(d.reviveT>=REVIVE_HOLD_SECONDS){
+      d.dead=false;d.hp=Math.max(1,d.maxHp*REVIVE_HP_RATIO);d.reviveT=0;
+      pop(d.x,d.y-42,'復帰','#9fe8a0');
+    }
+  }
+}
 const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 // 敵の降りてくる速さ（全体の体感を落ち着かせる倍率）
 const ENEMY_SPEED_MUL=.68;
@@ -689,6 +702,7 @@ function update(dt){
     return false;
   });
   for(const a of R.allies)if(a.hp<=0&&!a.dead){a.dead=true;pop(a.x,a.y-42,'戦闘不能','#ff8080');}
+  updateRevive(R,dt);
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
   for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
   R.pops=R.pops.filter(p=>p.life>0);
