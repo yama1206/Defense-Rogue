@@ -45,7 +45,7 @@ const GROUND_LAYOUTS={
     ],
     // 境界：草地と道路・土の境目、道路と歩道（縁石）の境目。模様の上側が相手の地面の方を向く
     boundaries:[
-      {cell:'grass',next:'asphalt',tile:'roadEdge'},
+      // 道路と草地の境界は、道路を細く見せるため一旦外す（roadEdge は残してある）
       {cell:'grass',next:'dirt',tile:'dirtGrassEdge'},
       {cell:'asphalt',next:'concrete',tile:'curbEdge'},
     ],
