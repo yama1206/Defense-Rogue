@@ -885,3 +885,4 @@ canvas{touch-action:none}
 .raid-result[hidden]{display:none}
 
 .campus-member .party-mini{width:auto;height:100%;max-width:100%;object-fit:contain;margin:0 auto}
+.campus-member .party-face{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
