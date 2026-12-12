@@ -395,6 +395,7 @@ function enterCampus(){
   home.classList.add('show');
   home.scrollTop=0;
   $('homeTitle').focus?.({preventScroll:true});
+  maybeStartTutorial();
 }
 $('titleOv').onclick=enterCampus;
 // Reload the newest build: bypass cached copies with a timestamp query.
