@@ -639,7 +639,7 @@ function renderCards(){
   const heal=document.createElement('button');
   heal.className='card heal';heal.disabled=!own;
   heal.style.setProperty('--ic',UPGRADE_ICON_COLORS.heal);
-  heal.innerHTML=`<span class="cu-icon">${upgradeIconSvg('heal')}</span><span class="cu-body"><b>ヒール</b><small>カードは取れません。自分の味方のHPを50%回復します（その場しのぎ）</small></span>`;
+  heal.innerHTML=`<span class="cu-icon">${upgradeIconSvg('heal')}</span><span class="cu-body"><b>ヒール</b><small>カードは取れません。HPを50%回復します（その場しのぎ）</small></span>`;
   heal.onclick=()=>pickOption(HEAL_PICK);
   box.appendChild(heal);
   $('cardOv').classList.add('show');
