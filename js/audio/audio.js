@@ -338,7 +338,7 @@ function sanitizePicks(o){
   const out={};
   if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
     const s=Number(k);
-    if(Number.isInteger(s)&&s>=0&&s<COOP_SLOTS&&Number.isInteger(v)&&(v===HEAL_PICK||v===CHAR_PICK||(CARDS[v]&&!CARDS[v].retired)))out[s]=v;
+    if(Number.isInteger(s)&&s>=0&&s<COOP_SLOTS&&Number.isInteger(v)&&(v===HEAL_PICK||v===CHAR_PICK||isEvolvePick(v)||(CARDS[v]&&!CARDS[v].retired)))out[s]=v;
   }
   return out;
 }
@@ -365,7 +365,7 @@ function sanitizeCardIdsBy(o){
   if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
     const s=Number(k);
     if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!Array.isArray(v))continue;
-    out[s]=v.filter(i=>Number.isInteger(i)&&(i===CHAR_PICK||(CARDS[i]&&!CARDS[i].retired))).slice(0,3);
+    out[s]=v.filter(i=>Number.isInteger(i)&&(i===CHAR_PICK||isEvolvePick(i)||(CARDS[i]&&!CARDS[i].retired))).slice(0,3);
   }
   return out;
 }
@@ -425,6 +425,7 @@ function applyPicks(){
     if(id===undefined)continue;
     if(id===HEAL_PICK){healOwnAllies(run,slot);continue;}
     if(id===CHAR_PICK){applyChar(run,slot);continue;}
+    if(isEvolvePick(id)){evolveWeapon(run,slot,EVOLVE_PICK_BASE-id);continue;}
     CARDS[id].f(run,slot);bumpCard(run,slot,id);
   }
   run.cardPending=[];run.cardPicks={};run.paused=false;stopCardTimer();
@@ -441,6 +442,7 @@ function dropCardSlot(slot){
 const WEAPON_TILE_NAMES={DAGGER:{t:'ダガー',c:'#d9c27a'},SG:{t:'散弾',c:'#ffb08a'},MISSILE:{t:'魔法',c:'#c9a6ff'}};
 function weaponTileOf(id){
   if(WEAPON_TILE_NAMES[id])return WEAPON_TILE_NAMES[id];
+  if(id.endsWith('+'))return {t:EXTRA_WEAPONS[id]?.name??id,c:'#ffd36b'};
   const b=WEAPONS[id];
   return b?{t:b.short,c:b.color}:{t:id,c:'#8ddcff'};
 }
@@ -448,7 +450,7 @@ function weaponTileOf(id){
 function baseWeaponsOf(R,slot){
   return [...new Set((R.allies??[]).filter(a=>a.owner===slot&&a.c?.wpn).map(a=>a.c.wpn))];
 }
-function iconKeyOfWeapon(id){return id==='MAGIC'?'MISSILE':id;}
+function iconKeyOfWeapon(id){return id==='MAGIC'?'MISSILE':id.replace(/\+$/,'');}
 function strapTile(inner,title,color,count=null,cls=''){
   const el=document.createElement('span');
   el.className='wtile'+(cls?' '+cls:'');el.style.setProperty('--u',color);el.title=title;
@@ -571,11 +573,11 @@ function renderCards(){
     if(!c)continue;
     b.className='card'+(c.char?' char-card':'');b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
     b.setAttribute('aria-label',c.t+'。'+c.d);
-    const lv=id===CHAR_PICK?charLvOf(run,me)-1:(run.cardLevelsBy?.[me]?.[id]??0);
+    const lv=id===CHAR_PICK?charLvOf(run,me)-1:isEvolvePick(id)?0:(run.cardLevelsBy?.[me]?.[id]??0);
     const ic=c.char?'#ffd36b':upgradeIconColor(c);
     b.style.setProperty('--ic',ic);
     const power=c.weapon?`<em class="cu-power">攻撃力 ${weaponPowerAt(c.weapon,lv)||'なし'} → ${weaponPowerAt(c.weapon,lv+1)}</em>`:'';
-    b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body">${c.char?'<span class="cu-tag">キャラ固有</span>':''}<b>${c.t}</b><small>${c.d}</small>${power}<span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;
+    b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body">${c.char?'<span class="cu-tag">キャラ固有</span>':''}<b>${c.t}</b><small>${c.d}</small>${power}<span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${c.evolve?'進化':lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;
     b.onclick=()=>pickOption(id);
     box.appendChild(b);
   }

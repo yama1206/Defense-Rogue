@@ -364,7 +364,7 @@ function baseWeaponIdsOf(R,slot){
 // 新しく取った武器の数（最初から持っている武器は数えない）。
 function newWeaponCount(R,slot){
   const base=baseWeaponIdsOf(R,slot);
-  return Object.keys(R.weaponLevels?.[slot]??{}).filter(id=>!base.includes(id)).length;
+  return Object.keys(R.weaponLevels?.[slot]??{}).filter(id=>!base.includes(id)&&!id.endsWith('+')).length;
 }
 function weaponAvailableFor(R,id,slot){
   // 魔法（MAGIC）を最初から持つキャラの味方は、魔法カード（MISSILE）を出さない
@@ -382,6 +382,43 @@ function weaponAvailable(R,id){
 function addWeapon(R,slot,id){
   const mine=(R.weaponLevels[slot]??={});
   mine[id]=(mine[id]??0)+1;
+}
+// ---- 武器の進化（ヴァンパイアサバイバー風）----
+// 武器カードがLv最大で、相性のよい強化カードもLv最大になると、進化の選択肢が出る。
+// 進化すると、その武器は「進化版」（武器名＋'+'）に置き変わり、攻撃力が上がって間隔が短くなる。
+const WEAPON_EVOLUTIONS=[
+  {weapon:'DAGGER',partner:'rate',name:'連刃ダガー'},
+  {weapon:'SG',partner:'range',name:'広域散弾'},
+  {weapon:'MISSILE',partner:'atk',name:'大型ロケット'},
+  {weapon:'HG',partner:'rate',name:'速射リボルバー'},
+  {weapon:'SMG',partner:'atk',name:'弾幕サブマシンガン'},
+  {weapon:'AR',partner:'range',name:'長射程アサルト'},
+  {weapon:'SR',partner:'atk',name:'貫通スナイパー'},
+  {weapon:'BLADE',partner:'hp',name:'鉄壁の訓練刀'}
+];
+const EVOLVED_DMG_MUL=1.8,EVOLVED_RATE_MUL=1.5,EVOLVE_PICK_BASE=-10;
+WEAPON_EVOLUTIONS.forEach(e=>{
+  const base=EXTRA_WEAPONS[e.weapon];
+  if(base)EXTRA_WEAPONS[e.weapon+'+']={...base,name:e.name,dmg:Math.round(base.dmg*EVOLVED_DMG_MUL),interval:base.interval/EVOLVED_RATE_MUL};
+});
+// 進化の選択肢のid（-10, -11, …）。強化カードや固有カードの番号とぶつからない負の数。
+const isEvolvePick=id=>Number.isInteger(id)&&id<=EVOLVE_PICK_BASE&&EVOLVE_PICK_BASE-id<WEAPON_EVOLUTIONS.length;
+// 相性のよい強化と武器が両方Lv最大で、まだ進化していなければ進化できる。
+function canEvolve(R,slot,k){
+  const e=WEAPON_EVOLUTIONS[k],mine=R.weaponLevels?.[slot]??{};
+  if(!e||!EXTRA_WEAPONS[e.weapon]||mine[e.weapon+'+'])return false;
+  const wi=CARDS.findIndex(c=>c.weapon===e.weapon),pi=CARDS.findIndex(c=>c.icon===e.partner);
+  const levels=R.cardLevelsBy?.[slot]??{};
+  return (mine[e.weapon]??0)>=UPGRADE_MAX_LEVEL&&(levels[wi]??0)>=UPGRADE_MAX_LEVEL&&(levels[pi]??0)>=UPGRADE_MAX_LEVEL;
+}
+function evolutionCardOf(k){
+  const e=WEAPON_EVOLUTIONS[k];
+  return {evolve:true,icon:e.weapon,t:'進化：'+e.name,d:`${WEAPONS[e.weapon].name}が進化する。攻撃力アップ・攻撃間隔短縮`};
+}
+function evolveWeapon(R,slot,k){
+  const e=WEAPON_EVOLUTIONS[k],mine=(R.weaponLevels[slot]??={});
+  if(!mine[e.weapon])return;
+  mine[e.weapon+'+']=mine[e.weapon];delete mine[e.weapon];
 }
 // 武器は、取った本人の味方だけが撃つ。
 function tickExtraWeapons(R,dt){

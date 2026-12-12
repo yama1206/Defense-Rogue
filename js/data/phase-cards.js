@@ -58,6 +58,8 @@ function weaponPowerAt(weaponId,lv){
 function drawUpgradeCards(R,slot=0,random=rnd){
   const pool=CARDS.map((c,i)=>[c,i]).filter(([c,i])=>!c.retired&&!c.heal&&(!c.available||c.available(R,slot))&&(!c.weapon||weaponAvailableFor(R,c.weapon,slot))&&(R.cardLevelsBy?.[slot]?.[i]??0)<UPGRADE_MAX_LEVEL);
   if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL&&charOwnerOf(R,slot))pool.push([charCardOf(R,slot),CHAR_PICK]);
+  // 進化：相性のよい武器と強化がどちらもLv最大のとき、進化の選択肢を出す
+  WEAPON_EVOLUTIONS.forEach((_,k)=>{if(canEvolve(R,slot,k))pool.push([evolutionCardOf(k),EVOLVE_PICK_BASE-k]);});
   const picks=[];
   // 武器の枠がまだ空いている間は、新しい武器のカードを優先して出す（最初から持つ武器は強化扱い）。
   const weaponsOpen=newWeaponCount(R,slot)<weaponCap(R);
