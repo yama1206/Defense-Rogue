@@ -263,7 +263,7 @@ const N={
     $('netStart').hidden=!(this.role==='host'&&this.mode==='waiting'&&this.peers.size>0);
     const stage=coopStage(this.mission),unavailable=stage&&!stage.training&&coopStageIndex(stage)>this.available(stage);
     $('netStart').disabled=!!unavailable||sortieCost(stage)>staminaStatus().amount;
-    $('netStart').textContent=this.challenge?'チャレンジに協力出撃！':this.mission===TRAINING_DRILL.id?'演習に協力出撃！':stage?.event?'イベントに協力出撃！':this.mission?'キャンペーンに協力出撃！':'協力で出撃！';
+    $('netStart').textContent=this.challenge?'チャレンジに協力出撃！':this.mission===TRAINING_DRILL.id?'演習に協力出撃！':stage?.event?'期間限定クエストに協力出撃！':this.mission?'メインクエストに協力出撃！':'協力で出撃！';
     renderRoomStage(this);
     $('roomDisplay').textContent=this.room&&this.mode!=='game'?'部屋コード：'+this.roomCode:'';
     $('netMembers').textContent=(this.mode==='lobby'||this.mode==='waiting')?
@@ -354,7 +354,7 @@ Object.assign(N,{
         clearTimeout(this.joinTimer);this.mode='lobby';this.slot=d.slot;
         this.status('ホストの出撃を待っています。');this.render();
       }else if(this.mode==='joining'&&d.t==='reject'){
-        this.drop(d.reason==='wave-version'?'ホストとバージョンが違います。全員が最新版を開いてください。':d.reason==='event-version'?'イベント協力には最新版が必要です。ゲームを開き直してください。':d.reason==='teacher-level'?'チャレンジ協力は参加者全員が先生Lv.10以上で遊べます。':'部屋に参加できません。満員か、出撃済みの可能性があります。');
+        this.drop(d.reason==='wave-version'?'ホストとバージョンが違います。全員が最新版を開いてください。':d.reason==='event-version'?'期間限定クエストの協力には最新版が必要です。ゲームを開き直してください。':d.reason==='teacher-level'?'チャレンジ協力は参加者全員が先生Lv.10以上で遊べます。':'部屋に参加できません。満員か、出撃済みの可能性があります。');
       }else if(this.mode==='lobby'&&d.t==='roster'&&Array.isArray(d.members)&&d.members.length<=COOP_SLOTS){
         this.roster=d.members.filter(m=>m&&Number.isInteger(m.slot)&&m.slot>=0&&m.slot<COOP_SLOTS)
           .map(m=>({slot:m.slot,name:netName(m.name)}));

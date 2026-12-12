@@ -621,7 +621,7 @@ function showResult(){
     (loot?.newBlade?`\n${BLADE_STUDENT}（近接）が加入！`:``)+
     (loot?.event&&loot.coins?`\n初クリア報酬：コイン ＋${loot.coins}`:'')+(loot?.event&&loot.tickets?`\n章クリア報酬：限定チケット ＋${loot.tickets}`:'')+
     (loot&&!loot.training&&!loot.event?`\n${loot.first?'初回クリア':'再クリア'}報酬：${loot.coins?`コイン ＋${loot.coins}／`:``}学園ポイント ＋${loot.points}`:'');
-  $('retryBtn').textContent=run.stage?.event?(run.online?(N.role==='host'?'部屋に戻る':'退出してイベントへ'):'イベントへ'):run.stage?.training?(run.online&&N.role==='host'?'部屋に戻る':'訓練施設へ') :q?(run.online?(N.role==='host'?'部屋に戻る':'退出してチャレンジへ'):'チャレンジに戻る'):run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
+  $('retryBtn').textContent=run.stage?.event?(run.online?(N.role==='host'?'部屋に戻る':'退出して期間限定クエストへ'):'期間限定クエストへ'):run.stage?.training?(run.online&&N.role==='host'?'部屋に戻る':'訓練施設へ') :q?(run.online?(N.role==='host'?'部屋に戻る':'退出してチャレンジへ'):'チャレンジに戻る'):run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
   $('overOv').classList.add('show');
   if(run.won&&run.stage&&!run.stage.training)openStory(run.stage,'outro',null,$('retryBtn'));
 }

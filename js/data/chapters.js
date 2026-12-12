@@ -813,7 +813,7 @@ function renderRoomStage(n){
   const pick=$('netMissionSelect'),label=$('netMissionLabel');
   $('netStoryIntro').hidden=!selectable||!(n.mode==='lobby'||n.mode==='waiting');
   pick.replaceChildren();pick.hidden=!selectable||!isHost;
-  label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:n.mission===TRAINING_DRILL.id?`訓練：基礎迎撃演習｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:s?(s.event?'イベント：':'キャンペーン：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
+  label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:n.mission===TRAINING_DRILL.id?`訓練：基礎迎撃演習｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:s?(s.event?'期間限定クエスト：':'メインクエスト：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
   if(!selectable||!isHost)return;
   const common=n.available(s);
   for(const [i,m] of (s.event?EVENT_STAGES:CAMPAIGN).entries()){
