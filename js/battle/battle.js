@@ -45,7 +45,9 @@ function updateBlade(a,R,aim,dt){
 function damageUnit(a,dmg,element){
   if(a.hp<=0)return;
   const affinity=elementMultiplier(element,a.c.element);
-  const amount=dmg*affinity*trait(a,'guard')*(a.guard>0?a.guardMul:1);
+  // 防御力ぶん、受けるダメージが減る（防御 ÷（防御＋100））
+  const def=defenseOf(a.c,a.studentLevel);
+  const amount=dmg*affinity*trait(a,'guard')*(a.guard>0?a.guardMul:1)*(100/(100+def));
   a.hp=Math.max(0,a.hp-amount);
   pop(a.x,a.y-38,'-'+Math.ceil(amount)+hitMultiplierText(affinity),affinity<1?'#a4e0ff':'#ff8080');
 }
@@ -525,7 +527,7 @@ function update(dt){
       const x=gutter+(i+.15+.7*rnd())*lane;
       const mon=pickMonster(R,type),beh=monsterBehavior(mon);
       const hpMul=beh?.hpMul??1;
-      R.enemies.push({type,element,mon,x,y:-20-rnd()*9,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04)),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
+      R.enemies.push({type,element,mon,x,y:-20-rnd()*9,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
     }
     R.spawned+=n;
   }

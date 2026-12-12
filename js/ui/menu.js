@@ -68,7 +68,7 @@ function renderLimits(){
     row.className='limitRow';
     const rar=unitRarity(c,promoted,level);
     info.textContent=fullDisplayName(c)+' '+rar+' '+level+'凸';
-    stats.textContent='ピース '+pieces+'個｜最大HP '+limitHP(c,level,promoted,trained)+'／基本攻撃 '+shownAttack(c,level,promoted,trained);
+    stats.textContent='ピース '+pieces+'個｜最大HP '+limitHP(c,level,promoted,trained)+'／基本攻撃 '+shownAttack(c,level,promoted,trained)+'／防御 '+defenseOf(c,trained);
     info.append(stats);
     if(level<LIMIT_MAX){
       const next=document.createElement('small');

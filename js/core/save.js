@@ -28,7 +28,15 @@ function rarityStat(c,level,key,promoted=false){
 }
 const STUDENT_LEVEL_MAX=30,STAMINA_MAX=100,STAMINA_OVER_ADD=400,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=8*60*1000,STAMINA_OVER_INTERVAL=16*60*1000;
 const studentLevelOf=n=>Number.isSafeInteger(n)&&n>=1?Math.min(STUDENT_LEVEL_MAX,n):1;
-const studentGrowth=n=>1+(studentLevelOf(n)-1)*.01;
+// 育成レベルが1上がるごとに、キャラの初期値（HP・攻撃力・防御力）の5%ずつ上がる
+const STUDENT_GROWTH_PER_LEVEL=.05;
+const studentGrowth=n=>1+(studentLevelOf(n)-1)*STUDENT_GROWTH_PER_LEVEL;
+// 防御力の初期値：武器の種類とレアリティで決まり、キャラごとに違う
+const DEF_BY_WEAPON={AR:5,SR:3,MAGIC:4,ZONE:5,SUMMON:8,BLADE:9,SG:6,DAGGER:4};
+const DEF_BY_RARITY={R:0,SR:3,SSR:6};
+const defBaseOf=c=>(DEF_BY_WEAPON[c.wpn]??5)+(DEF_BY_RARITY[c.rar]??0);
+// 防御力：育成レベルで伸びる。受けるダメージは「防御 ÷（防御＋100）」ぶん減る
+const defenseOf=(c,trained=1)=>Math.round(defBaseOf(c)*studentGrowth(trained)*10)/10;
 const levelXP=lv=>32+(lv-1)*6;
 const CAMPAIGN_GROWTH={cost:3,win:18,loss:6},DRILL_GROWTH={cost:7,win:48,loss:16};
 const sortieGrowth=stage=>!stage?null:stage.event?EVENT_GROWTH:stage.training?DRILL_GROWTH:CAMPAIGN_GROWTH;
