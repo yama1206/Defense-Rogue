@@ -31,8 +31,10 @@ CARDS.push(
 );
 // 攻撃範囲：範囲魔法の陣・爆発魔法の爆発・ブレードの斬撃の、ダメージが届く半径が広がる
 CARDS.push({icon:'area',t:'攻撃範囲アップ',d:'範囲魔法の陣・爆発・斬撃など、ダメージを与える範囲が15%広がる',f:(R,s)=>{const st=stOf(R,s);st.areaMul=(st.areaMul??1)+.15;}});
+// 効果時間：範囲魔法の陣とゴーレムが残る時間が25%延びる
+CARDS.push({icon:'time',t:'効果時間延長',d:'範囲魔法の陣とゴーレムが残る時間が25%長くなる',f:(R,s)=>{const st=stOf(R,s);st.durMul=(st.durMul??1)+.25;}});
 // 強化の効果は、取ったプレイヤーごとに持つ。
-function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,areaMul:1});}
+function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,areaMul:1,durMul:1});}
 // その場しのぎの回復。カードは取れず、取った人の味方だけ最大HPの50%回復。
 function healOwnAllies(R,s){
   for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead)a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.5);

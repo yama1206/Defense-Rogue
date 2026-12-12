@@ -358,7 +358,7 @@ function sanitizeStBy(o){
   if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
     const s=Number(k);
     if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!v||typeof v!=='object')continue;
-    out[s]={dmgMul:num(v.dmgMul,1),rateMul:num(v.rateMul,1),rangeAdd:num(v.rangeAdd,0),moveMul:num(v.moveMul,1),pierce:v.pierce===true,splash:num(v.splash,0),areaMul:num(v.areaMul,1)};
+    out[s]={dmgMul:num(v.dmgMul,1),rateMul:num(v.rateMul,1),rangeAdd:num(v.rangeAdd,0),moveMul:num(v.moveMul,1),pierce:v.pierce===true,splash:num(v.splash,0),areaMul:num(v.areaMul,1),durMul:num(v.durMul,1)};
   }
   return out;
 }

@@ -369,7 +369,7 @@ function castZone(R,a,p,damage){
   const count=Math.min(ZONE_PER_OWNER,1+picks);
   const mine=zones.filter(z=>z.owner===a.owner);
   while(mine.length>=count){const old=mine.shift();zones.splice(zones.indexOf(old),1);}
-  zones.push({x:p.x,y:p.y,r:ZONE_RADIUS*(stOf(R,a.owner).areaMul??1),life:ZONE_LIFE,tick:0,dmg:damage*.5,element:a.c.element,owner:a.owner});
+  zones.push({x:p.x,y:p.y,r:ZONE_RADIUS*(stOf(R,a.owner).areaMul??1),life:ZONE_LIFE*(stOf(R,a.owner).durMul??1),tick:0,dmg:damage*.5,element:a.c.element,owner:a.owner});
   if(zones.length>ZONE_MAX)zones.shift();
   pop(p.x,p.y-ZONE_RADIUS*.6,'範囲','#c9b6f2');
   soundEvent(R,'ZONE',a.owner);
@@ -395,7 +395,7 @@ function castSummon(R,a,p,damage){
   while(mine.length>=count){const old=mine.shift();golems.splice(golems.indexOf(old),1);}
   // ゴーレムの体力は呼び出した人の最大HPの50%、攻撃力は100%
   const hp=Math.max(1,Math.round(a.maxHp*.5));
-  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE,hp,maxHp:hp,golem:true,tick:0,dmg:damage,element:a.c.element,owner:a.owner});
+  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE*(stOf(R,a.owner).durMul??1),hp,maxHp:hp,golem:true,tick:0,dmg:damage,element:a.c.element,owner:a.owner});
   pop(p.x,p.y-20,'召喚','#f5d58a');
   soundEvent(R,'SUMMON',a.owner);
 }
@@ -476,7 +476,7 @@ function addWeapon(R,slot,id){
 // 進化すると、その武器は「進化版」（武器名＋'+'）に置き変わり、攻撃力が上がって間隔が短くなる。
 const WEAPON_EVOLUTIONS=[
   {weapon:'DAGGER',partner:'rate',name:'連刃ダガー'},
-  {weapon:'SG',partner:'range',name:'広域散弾'},
+  {weapon:'SG',partner:'area',name:'広域散弾'},
   {weapon:'MISSILE',partner:'atk',name:'大型魔法'},
   {weapon:'ZONE',partner:'range',name:'広域結界陣'},
   {weapon:'SUMMON',partner:'atk',name:'大型ゴーレム'},

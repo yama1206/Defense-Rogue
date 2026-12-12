@@ -186,7 +186,7 @@ function drawGolems(golems){
   const now=performance.now();
   ctx.save();
   for(const g of golems){
-    const fade=clamp(Math.min(1,g.life/.6),0,1),bob=Math.sin(now*.012+g.x)*1.5;
+    const fade=clamp(Math.min(1,g.life/1.5),0,1),bob=Math.sin(now*.012+g.x)*1.5;
     const x=g.x,y=g.y+bob,eye=shotColor(g.element,'#ffd27a');
     ctx.globalAlpha=fade*.3;ctx.fillStyle='#000';
     ctx.beginPath();ctx.ellipse(x,g.y+2,11,3.5,0,0,Math.PI*2);ctx.fill();
