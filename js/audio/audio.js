@@ -358,7 +358,7 @@ function sanitizeStBy(o){
   if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
     const s=Number(k);
     if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!v||typeof v!=='object')continue;
-    out[s]={dmgMul:num(v.dmgMul,1),rateMul:num(v.rateMul,1),rangeAdd:num(v.rangeAdd,0),moveMul:num(v.moveMul,1),pierce:v.pierce===true,splash:num(v.splash,0)};
+    out[s]={dmgMul:num(v.dmgMul,1),rateMul:num(v.rateMul,1),rangeAdd:num(v.rangeAdd,0),moveMul:num(v.moveMul,1),pierce:v.pierce===true,splash:num(v.splash,0),areaMul:num(v.areaMul,1)};
   }
   return out;
 }
@@ -412,8 +412,8 @@ function phaseChest(R){
     if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL)opts.push('char');
     if(!opts.length)break;
     const pick=opts[Math.floor(rnd()*opts.length)],who=chestOwnerName(R,slot);
-    if(pick==='char'){const from=charLvOf(R,slot);R.charLv??={};R.charLv[slot]=from+1;items.push({who,name:'固有：'+charOwnerOf(R,slot).passive.name,from,to:from+1});}
-    else{const from=R.cardLevelsBy[slot]?.[pick]??0;CARDS[pick].f(R,slot);bumpCard(R,slot,pick);items.push({who,name:CARDS[pick].t,from,to:from+1});}
+    if(pick==='char'){const from=charLvOf(R,slot);R.charLv??={};R.charLv[slot]=from+1;const pn=charOwnerOf(R,slot).passive.name;items.push({who,name:'固有：'+pn,from,to:from+1,desc:`${pn}が強化されます`});}
+    else{const from=R.cardLevelsBy[slot]?.[pick]??0;CARDS[pick].f(R,slot);bumpCard(R,slot,pick);items.push({who,name:CARDS[pick].t,from,to:from+1,desc:CARDS[pick].d});}
   }
   pop(W/2,TY()-80,count>1?`宝箱！強化 ×${count}`:'強化','#ffe09a');
   return items;
@@ -422,7 +422,7 @@ function phaseChest(R){
 const chestOwnerName=(R,slot)=>{const c=R.allies?.find(a=>a.owner===slot)?.c;return c?displayName(c):'味方';};
 function sanitizeChest(c){
   if(!c||typeof c!=='object'||!Array.isArray(c.items))return null;
-  return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),from:Number.isInteger(x?.from)?x.from:0,to:Number.isInteger(x?.to)?x.to:0}))};
+  return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),from:Number.isInteger(x?.from)?x.from:0,to:Number.isInteger(x?.to)?x.to:0,desc:String(x?.desc??'').slice(0,80)}))};
 }
 function openChestReport(R,items){
   R.paused=true;
@@ -453,6 +453,7 @@ function showChestReport(R){
       const lv=document.createElement('span');lv.className='lvup';lv.textContent=`Lv.${it.from} → ${it.to}`;
       lv.style.animationDelay=`${CHEST_FLASH_AT+i*CHEST_ITEM_GAP+.3}s`;
       li.append(`${it.who}：${it.name}　`,lv);
+      if(it.desc){const d=document.createElement('small');d.className='chest-desc';d.textContent=it.desc;li.append(d);}
     }
     list.appendChild(li);
   });

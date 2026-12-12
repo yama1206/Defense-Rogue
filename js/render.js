@@ -207,7 +207,7 @@ function drawBlastImpacts(effects){
     const t=clamp(1-e.life/BLAST_FX_TIME,0,1),alpha=1-t,ease=1-(1-t)*(1-t);
     const color=shotColor(e.element,'#ffab58'),edge=shotColor(e.element,'#ffd088');
     // 実際の爆発範囲（ダメージの届く円）に合わせて、大きく広げる
-    const big=ROCKET_BLAST_RADIUS*(reduce?.6:.35+.75*ease);
+    const big=(e.radius??ROCKET_BLAST_RADIUS)*(reduce?.6:.35+.75*ease);
     // 1. 中心の閃光（最初の一瞬だけ強く光る）
     if(!reduce&&t<.28){
       ctx.globalAlpha=(1-t/.28)*.9;ctx.fillStyle='#fff6d8';

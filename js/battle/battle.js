@@ -38,7 +38,7 @@ function updateBlade(a,R,aim,dt){
   const target=aim||nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=range),a.x,a.y);
   if(!target)return;
   const angle=Math.hypot(target.x-a.x,target.y-a.y)>1?Math.atan2(target.y-a.y,target.x-a.x):(a.gunAngle??-Math.PI/2);
-  bladeSwing(R,a,angle,range,baseAttack(a.c,a.level,a.promoted,a.studentLevel)*stOf(R,a.owner).dmgMul,1.03);
+  bladeSwing(R,a,angle,range*(stOf(R,a.owner).areaMul??1),baseAttack(a.c,a.level,a.promoted,a.studentLevel)*stOf(R,a.owner).dmgMul,1.03);
   a.fireCd=1/(weaponOf(a.c).rate*1.5*stOf(R,a.owner).rateMul*(a.boost>0?a.boostMul:1));
   if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
 }
@@ -110,7 +110,8 @@ function bulletAt(R,a,x,y,{target=null,damage,range,angle=0,pierce=false,skill=f
   const off=gunOffset(main),reach=(GUN_ART[a.c.wpn]??GUN_ART.AR).length;
   const sx=a.x+off.x+Math.cos(theta)*reach,sy=a.y+off.y+Math.sin(theta)*reach;
   R.bullets.push({x:sx,y:sy,vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,target,hit:new Set(),
-    life:target?Math.min(3,range/500+.25):range/speed,dmg:damage,element:a.c.element,owner:a,pierce,skill,radius,blast,style:shotStyleTag??a.c.wpn});
+    life:target?Math.min(3,range/500+.25):range/speed,dmg:damage,element:a.c.element,owner:a,pierce,skill,radius,blast,style:shotStyleTag??a.c.wpn,
+    blastR:ROCKET_BLAST_RADIUS*(stOf(R,a.owner).areaMul??1)});
 }
 function triggerSkill(R,a,point){
   const skill=a.c.active,{kind,p1,p2}=skill;
@@ -228,9 +229,10 @@ function tickBlastImpacts(R,dt){
 const ROCKET_BLAST_RADIUS=58;
 function blastAt(R,b,center){
   R.blastImpacts??=[];
-  R.blastImpacts.push({x:center.x,y:center.y,element:b.element,tier:1,life:BLAST_FX_TIME});
+  const rad=b.blastR??ROCKET_BLAST_RADIUS;
+  R.blastImpacts.push({x:center.x,y:center.y,element:b.element,tier:1,life:BLAST_FX_TIME,radius:rad});
   for(const e of R.enemies){
-    if(e===center||e.hp<=0||Math.hypot(e.x-center.x,e.y-center.y)>ROCKET_BLAST_RADIUS+(e.r||0))continue;
+    if(e===center||e.hp<=0||Math.hypot(e.x-center.x,e.y-center.y)>rad+(e.r||0))continue;
     const used=damageEnemy(e,b.dmg*.6,b.element);
     if(used)pop(e.x,e.y-e.r,String(Math.ceil(used)),'#ffd08a');
   }
@@ -357,7 +359,7 @@ const GOLEM_HP=60,GOLEM_SIGHT=48;
 function castZone(R,a,p,damage){
   a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
   const zones=(R.zones??=[]);
-  zones.push({x:p.x,y:p.y,r:ZONE_RADIUS,life:ZONE_LIFE,tick:0,dmg:damage*.5,element:a.c.element});
+  zones.push({x:p.x,y:p.y,r:ZONE_RADIUS*(stOf(R,a.owner).areaMul??1),life:ZONE_LIFE,tick:0,dmg:damage*.5,element:a.c.element});
   if(zones.length>ZONE_MAX)zones.shift();
   pop(p.x,p.y-ZONE_RADIUS*.6,'範囲','#c9b6f2');
   soundEvent(R,'ZONE',a.owner);

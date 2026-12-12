@@ -3,7 +3,7 @@
 const CARDS=[
   {icon:'atk',t:'攻撃アップ',d:'攻撃力が15%上がる',f:(R,s)=>{stOf(R,s).dmgMul+=.15;}},
   {icon:'rate',t:'攻撃間隔短縮',d:'攻撃間隔が15%短くなる',f:(R,s)=>{stOf(R,s).rateMul+=.15;}},
-  {icon:'range',t:'攻撃範囲アップ',d:'攻撃範囲（射程）が30広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=30;}},
+  {icon:'range',t:'攻撃距離アップ',d:'攻撃距離（射程）が30広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=30;}},
   {t:'全体ヒール +10',d:'生存中の味方を回復し、最大HPも増える',heal:true,f:(R,s)=>cardHeal(R,s,10)},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
@@ -29,8 +29,10 @@ CARDS.push(
   {icon:'hp',t:'HPアップ',d:'最大HPが15%上がり、その分回復する',f:(R,s)=>{for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead){const add=Math.round(a.maxHp*.15);a.maxHp+=add;a.hp+=add;}}},
   {icon:'move',t:'移動速度アップ',d:'移動が15%速くなる',f:(R,s)=>{const st=stOf(R,s);st.moveMul=(st.moveMul??1)+.15;}}
 );
+// 攻撃範囲：範囲魔法の陣・爆発魔法の爆発・ブレードの斬撃の、ダメージが届く半径が広がる
+CARDS.push({icon:'area',t:'攻撃範囲アップ',d:'範囲魔法の陣・爆発・斬撃など、ダメージを与える範囲が15%広がる',f:(R,s)=>{const st=stOf(R,s);st.areaMul=(st.areaMul??1)+.15;}});
 // 強化の効果は、取ったプレイヤーごとに持つ。
-function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0});}
+function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0,areaMul:1});}
 // その場しのぎの回復。カードは取れず、取った人の味方だけ最大HPの50%回復。
 function healOwnAllies(R,s){
   for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead)a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.5);
