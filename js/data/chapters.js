@@ -752,7 +752,7 @@ function renderStory(){
     portrait.classList[speaking?'add':'remove']('speaking');
   });
   const last=index===scene.lines.length-1;
-  const action=last?(part==='outro'&&returnTo===$('retryBtn')?'結果へ':done?'出撃する':'閉じる'):'次へ';
+  const action=last?(part==='outro'&&returnTo===$('overStoryBtn')?'リザルトへ戻る':done?'出撃する':'閉じる'):'次へ';
   $('storyBox').setAttribute('aria-label',name+'。'+line+'。'+action);
   $('storyAdvance').textContent=`${index+1} / ${scene.lines.length}　${action} ›`;
 }
@@ -779,6 +779,8 @@ function showCampaignRadio(){
   speaker.textContent=name+'｜無線';speech.textContent=line;caption.append(speaker,speech);box.appendChild(caption);
 }
 $('storyBox').onclick=advanceStory;
+$('overStoryBtn').onclick=()=>{if(run?.won&&run.stage)openStory(run.stage,'outro',null,$('overStoryBtn'));};
+$('clearBanner').onclick=()=>{if(typeof revealResult==='function')revealResult();};
 $('storySkip').onclick=()=>closeStory();
 $('netStoryIntro').onclick=()=>{
   if((N.mode==='lobby'||N.mode==='waiting')&&!run)openStory(coopStage(N.mission),'intro',null,$('netStoryIntro'));

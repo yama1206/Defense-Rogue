@@ -622,8 +622,26 @@ function showResult(){
     (loot?.event&&loot.coins?`\n初クリア報酬：コイン ＋${loot.coins}`:'')+(loot?.event&&loot.tickets?`\n章クリア報酬：限定チケット ＋${loot.tickets}`:'')+
     (loot&&!loot.training&&!loot.event?`\n${loot.first?'初回クリア':'再クリア'}報酬：${loot.coins?`コイン ＋${loot.coins}／`:``}学園ポイント ＋${loot.points}`:'');
   $('retryBtn').textContent=run.stage?.event?(run.online?(N.role==='host'?'部屋に戻る':'退出して期間限定クエストへ'):'期間限定クエストへ'):run.stage?.training?(run.online&&N.role==='host'?'部屋に戻る':'訓練施設へ') :q?(run.online?(N.role==='host'?'部屋に戻る':'退出してチャレンジへ'):'チャレンジに戻る'):run.stage?(run.online?(N.role==='host'?'部屋に戻る':'退出して作戦一覧へ'):'作戦一覧へ'):'メニューへ';
+  // 勝利時は「CLEAR」の余韻を見せてからリザルトを出し、お話はリザルトの後に読めるようにする。
+  $('overStoryBtn').hidden=!(run.won&&run.stage&&!run.stage.training&&(run.stage.story??STORY_SCENES[run.stage.id])?.outro);
+  if(run.won){
+    showClearBanner(run.stage?.title??(q?'チャレンジ制覇':'作戦クリア'));
+    resultRevealTimer=setTimeout(revealResult,CLEAR_BANNER_MS);
+  }else revealResult();
+}
+const CLEAR_BANNER_MS=2600;
+let resultRevealTimer=null;
+function showClearBanner(sub){
+  const banner=$('clearBanner');
+  $('clearBannerSub').textContent=sub;
+  banner.hidden=false;banner.classList.remove('play');void banner.offsetWidth;banner.classList.add('play');
+}
+function revealResult(){
+  clearTimeout(resultRevealTimer);resultRevealTimer=null;
+  const banner=$('clearBanner');banner.hidden=true;banner.classList.remove('play');
+  if(!run)return;
   $('overOv').classList.add('show');
-  if(run.won&&run.stage&&!run.stage.training)openStory(run.stage,'outro',null,$('retryBtn'));
+  ($('overStoryBtn').hidden?$('retryBtn'):$('overStoryBtn')).focus?.();
 }
 function gameOver(){run.over=true;soundEvent(run,'over');save();showResult();if(run.online)N.snapshot();}
 
