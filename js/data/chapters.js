@@ -181,7 +181,7 @@ function renderEvent(){
     button.textContent=`${item.chapterIndex+1}-${item.index%5+1}　${item.title}`;
     status.textContent=button.disabled?'未解放':item.index<eventCleared?'クリア済み':item.boss?'ボス戦':'出撃可';
     button.append(status);button.setAttribute('aria-pressed',String(item===stage));
-    button.onclick=()=>{eventSelected=item.index;renderEvent();$('eventMissions').children[item.index%5]?.focus();};
+    button.onclick=()=>{eventSelected=item.index;renderEvent();openEventBrief();};
     return button;
   }));
   $('eventMissionTitle').textContent=stage.title;
@@ -1084,3 +1084,10 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('promoOv').classList.contains('show')){e.preventDefault();closePromotion();}
 });
 
+
+// 期間限定クエスト：作戦を押したときだけ詳細と出撃ボタンをポップアップで出す
+function openEventBrief(){const b=document.querySelector('#eventOv .event-brief');b.classList.add('open');$('eventSortie').focus?.({preventScroll:true});}
+function closeEventBrief(){document.querySelector('#eventOv .event-brief')?.classList.remove('open');}
+$('eventBriefClose').onclick=()=>{closeEventBrief();$('eventMissions').children[eventSelected%5]?.focus?.({preventScroll:true});};
+for(const id of ['eventSortie','eventHost','eventJoin','eventReplayIntro','eventReplayOutro'])$(id).addEventListener('click',closeEventBrief);
+$('eventBack').addEventListener('click',closeEventBrief);

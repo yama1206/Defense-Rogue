@@ -915,3 +915,8 @@ canvas{touch-action:none}
 .ov:has(.float-back){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}
 /* メインクエスト画面：先生Lvと詳細・出撃ボタンは隠す（クエストを押すとポップアップで出る） */
 #campaignTeacher,#campaignOv #missionDetails,#campaignOv #missionSolo,#campaignOv #missionHost,#campaignOv #missionJoin{display:none!important}
+
+/* v0.7.99 期間限定クエスト：詳細は作戦を押したときだけポップアップ */
+#eventOv .event-brief{display:none}
+#eventOv .event-brief.open{display:block;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);max-height:86dvh;overflow:auto;z-index:40;box-sizing:border-box;box-shadow:0 0 0 100vmax rgba(5,9,18,.78)}
+#eventBriefClose{display:block;margin:10px auto 0}
