@@ -1,9 +1,9 @@
 // ---- フェーズ強化カード（R=ラン全体）----
 // 強化カードにレア度はない。どのカードも同じ確率で候補に出る（武器カードは枠があるときに優先）。
 const CARDS=[
-  {icon:'atk',t:'攻撃アップ',d:'自分の味方の攻撃力が15%上がる',f:(R,s)=>{stOf(R,s).dmgMul+=.15;}},
-  {icon:'rate',t:'攻撃間隔短縮',d:'自分の味方の攻撃間隔が15%短くなる',f:(R,s)=>{stOf(R,s).rateMul+=.15;}},
-  {icon:'range',t:'攻撃範囲アップ',d:'自分の味方の攻撃範囲（射程）が30広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=30;}},
+  {icon:'atk',t:'攻撃アップ',d:'攻撃力が15%上がる',f:(R,s)=>{stOf(R,s).dmgMul+=.15;}},
+  {icon:'rate',t:'攻撃間隔短縮',d:'攻撃間隔が15%短くなる',f:(R,s)=>{stOf(R,s).rateMul+=.15;}},
+  {icon:'range',t:'攻撃範囲アップ',d:'攻撃範囲（射程）が30広がる',f:(R,s)=>{stOf(R,s).rangeAdd+=30;}},
   {t:'全体ヒール +10',d:'生存中の味方を回復し、最大HPも増える',heal:true,f:(R,s)=>cardHeal(R,s,10)},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
   {retired:true,t:'旧版のカード',d:'現在は選択肢に出ません',f:()=>{}},
@@ -18,16 +18,16 @@ const CARDS=[
   {weapon:'DAGGER',t:'武器：ダガー',d:'近くの敵へ扇状に3本投げる。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'DAGGER')},
   {weapon:'SG',t:'武器：ショットガン',d:'狭い扇状に5発の弾を撃つ。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SG')},
   {weapon:'MISSILE',t:'武器：爆発魔法',d:'狙った場所に魔法の弾を撃ち込む。着弾点の周りに爆発ダメージを与える。撃つ間隔は長めだが、重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'MISSILE')},
-  {weapon:'SUMMON',t:'武器：'+WEAPONS.SUMMON.name,d:'自分の味方が敵の近くにゴーレムを呼び出し、しばらく戦わせる。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SUMMON')},
-  {weapon:'ZONE',t:'武器：'+WEAPONS.ZONE.name,d:'自分の味方が敵の集まる場所に陣を張り、陣の中の敵へ一定時間ダメージを与え続ける。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'ZONE')},
-  {weapon:'AR',t:'武器：'+WEAPONS.AR.name,d:'自分の味方がアサルトライフルで近くの敵を撃つ。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'AR')},
-  {weapon:'SR',t:'武器：'+WEAPONS.SR.name,d:'自分の味方がスナイパーライフルで遠くの敵を狙う。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SR')},
-  {weapon:'BLADE',t:'武器：'+WEAPONS.BLADE.name,d:'自分の味方が近くの敵へ大きく範囲斬りをする。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'BLADE')}
+  {weapon:'SUMMON',t:'武器：'+WEAPONS.SUMMON.name,d:'敵の近くにゴーレムを呼び出し、しばらく戦わせる。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SUMMON')},
+  {weapon:'ZONE',t:'武器：'+WEAPONS.ZONE.name,d:'敵の集まる場所に陣を張り、陣の中の敵へ一定時間ダメージを与え続ける。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'ZONE')},
+  {weapon:'AR',t:'武器：'+WEAPONS.AR.name,d:'アサルトライフルで近くの敵を撃つ。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'AR')},
+  {weapon:'SR',t:'武器：'+WEAPONS.SR.name,d:'スナイパーライフルで遠くの敵を狙う。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'SR')},
+  {weapon:'BLADE',t:'武器：'+WEAPONS.BLADE.name,d:'近くの敵へ大きく範囲斬りをする。重ねると威力が上がる',f:(R,s)=>addWeapon(R,s,'BLADE')}
 ];
 // 追加の強化（末尾に足す。既存のカードの番号をずらさないため）
 CARDS.push(
-  {icon:'hp',t:'HPアップ',d:'自分の味方の最大HPが15%上がり、その分回復する',f:(R,s)=>{for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead){const add=Math.round(a.maxHp*.15);a.maxHp+=add;a.hp+=add;}}},
-  {icon:'move',t:'移動速度アップ',d:'自分の味方の移動が15%速くなる',f:(R,s)=>{const st=stOf(R,s);st.moveMul=(st.moveMul??1)+.15;}}
+  {icon:'hp',t:'HPアップ',d:'最大HPが15%上がり、その分回復する',f:(R,s)=>{for(const a of R.allies)if(a.owner===s&&a.hp>0&&!a.dead){const add=Math.round(a.maxHp*.15);a.maxHp+=add;a.hp+=add;}}},
+  {icon:'move',t:'移動速度アップ',d:'移動が15%速くなる',f:(R,s)=>{const st=stOf(R,s);st.moveMul=(st.moveMul??1)+.15;}}
 );
 // 強化の効果は、取ったプレイヤーごとに持つ。
 function stOf(R,slot){return (R.stBy[slot]??={dmgMul:1,rateMul:1,rangeAdd:0,pierce:false,splash:0});}
