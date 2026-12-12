@@ -187,6 +187,56 @@ function groundGrid(layout,cols,rows,gh){
   return grid;
 }
 
+// 1マスの地面の種類（groundGrid と同じ規則を、1マスずつ計算する）
+function groundCellId(layout,c,r,cols,rows,gh){
+  const size=GROUND_DRAW_PX;
+  for(const rule of layout.rules){
+    if(rule.col!==undefined){if(c===Math.floor(rule.col*cols))return rule.tile;continue;}
+    if(rule.row!==undefined){if(r===Math.floor(rule.row*rows))return rule.tile;continue;}
+    const fx=(c*size+size/2)/WW(),fy=(r*size+size/2)/gh;
+    if(fx>=rule.rect[0]&&fx<rule.rect[2]&&fy>=rule.rect[1]&&fy<rule.rect[3])return rule.tile;
+  }
+  return layout.base;
+}
+// 広い世界の地面：見えているマスだけ、その場で計算して描く（世界全体の一覧は作らない）
+function drawGroundRoam(layoutId,layout,top){
+  const size=GROUND_DRAW_PX,gh=WH()-top;
+  let cols=Math.ceil(WW()/size),rows=Math.ceil(gh/size);
+  if(cols%2===0)cols++;
+  if(rows%2===0)rows++;
+  const x0=WW()/2-cols*size/2,y0=top+gh/2-rows*size/2;
+  const c0=Math.max(0,Math.floor((camera.x-x0)/size)-1),c1=Math.min(cols-1,Math.ceil((camera.x+W-x0)/size)+1);
+  const r0=Math.max(0,Math.floor((camera.y-y0)/size)-1),r1=Math.min(rows-1,Math.ceil((camera.y+H-y0)/size)+1);
+  const atlas=groundAtlasFor(layoutId,layout),P=GROUND_SRC_PX,dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+  const cell=(c,r)=>(c<0||r<0||c>=cols||r>=rows)?undefined:groundCellId(layout,c,r,cols,rows,gh);
+  const draw=(id,v,c,r,flip,rot,overlap)=>{
+    const s=atlas.slots.get(id+':'+v);if(!s)return;
+    const x=x0+c*size,y=y0+r*size,n=size+overlap;
+    if(rot){ctx.save();ctx.translate(x+n/2,y+n/2);ctx.rotate(rot*Math.PI/2);ctx.drawImage(atlas.canvas,s.x,s.y,P,P,-n/2,-n/2,n,n);ctx.restore();}
+    else if(flip){ctx.save();ctx.translate(x+n,y);ctx.scale(-1,1);ctx.drawImage(atlas.canvas,s.x,s.y,P,P,0,0,n,n);ctx.restore();}
+    else ctx.drawImage(atlas.canvas,s.x,s.y,P,P,x,y,n,n);
+  };
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
+    const id=cell(c,r),def=GROUND_TILES[id];
+    if(!def)continue;
+    draw(id,Math.floor(groundHash(c,r,1)*def.variants),c,r,groundHash(c,r,2)<.5,0,.5);
+    layout.decor.forEach((d,i)=>{
+      if(id!==d.on||groundHash(c,r,10+i)>=d.chance)return;
+      draw(d.tile,Math.floor(groundHash(c,r,20+i)*GROUND_TILES[d.tile].variants),c,r,false,0,0);
+    });
+    const b=(layout.boundaries??[]).find(b=>b.cell===id&&dirs.some(([dx,dy])=>cell(c+dx,r+dy)===b.next));
+    if(b){
+      const hit=dirs.findIndex(([dx,dy])=>cell(c+dx,r+dy)===b.next);
+      draw(b.tile,Math.floor(groundHash(c,r,40)*GROUND_TILES[b.tile].variants),c,r,false,hit,0);
+      continue;
+    }
+    const edge=def.edge;
+    if(!edge)continue;
+    if(dirs.some(([dx,dy])=>{const k=cell(c+dx,r+dy);return k!==undefined&&k!==id;}))
+      draw(edge,Math.floor(groundHash(c,r,30)*GROUND_TILES[edge].variants),c,r,false,0,0);
+  }
+}
+
 // 地面の並べ方（世界全体の一覧）を一度だけ作る。描画は毎フレーム、見えている分だけ行う。
 function buildGroundOps(layoutId,layout,top){
   const gh=WH()-top,size=GROUND_DRAW_PX;
@@ -241,6 +291,8 @@ function drawGround(stage){
   if(WH()-top<=0)return;
   const layoutId=groundLayoutIdFor(stage);
   const layout=GROUND_LAYOUTS[layoutId]??GROUND_LAYOUTS.default;
+  // 探索・救出は世界がとても広いので、全マスの一覧を作らず、見えている範囲だけ計算して描く
+  if(roamMission()){drawGroundRoam(layoutId,layout,top);return;}
   const key=[layoutId,WW(),WH(),top,groundStamp].join('|');
   if(!groundCache||groundCache.key!==key)groundCache={key,ops:buildGroundOps(layoutId,layout,top),atlas:groundAtlasFor(layoutId,layout)};
   const {ops,atlas}=groundCache;

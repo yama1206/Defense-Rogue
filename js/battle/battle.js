@@ -4,8 +4,8 @@
 // 世界を広げるときは WORLD_SCALE_X / WORLD_SCALE_Y を大きくする。戦場の座標は WW()・WH() を使う。
 const WORLD_SCALE_X=3,WORLD_SCALE_Y=3;
 // 探索・救出はもっと広い世界（ヴァンパイアサバイバー風）。防衛と通常の迎撃は従来の広さ
-const ROAM_SCALE=8;
-const WW=()=>W*(roamMission()?ROAM_SCALE:WORLD_SCALE_X),WH=()=>H*(roamMission()?ROAM_SCALE:WORLD_SCALE_Y);
+const ROAM_SCALE_X=18,ROAM_SCALE_Y=15;
+const WW=()=>W*(roamMission()?ROAM_SCALE_X:WORLD_SCALE_X),WH=()=>H*(roamMission()?ROAM_SCALE_Y:WORLD_SCALE_Y);
 const camera={x:0,y:0};
 // 自分の操作キャラを画面の中央に置く（世界の端では止める）
 function updateCamera(R){
