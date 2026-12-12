@@ -898,3 +898,12 @@ canvas{touch-action:none}
 .home-party-info .skip-sortie{display:flex;align-items:center;gap:7px;margin:2px 0 0;font-size:12px;line-height:1.35;color:#b9c6e3;cursor:pointer}
 .home-party-info .skip-sortie input{width:16px;height:16px;min-width:16px;margin:0;padding:0;flex:none;accent-color:#b4d8ff}
 #menuOv #homePartyNames{font-size:13px;margin:0}
+
+/* v0.7.95 学園名を横書きでコイン・スタミナの上に。先生の経験値バーを名前の右へ */
+#menuOv .campus-mast{flex-wrap:wrap;row-gap:8px}
+#menuOv .campus-brand{flex:1 0 100%}
+#menuOv #homeTitle{white-space:nowrap;writing-mode:horizontal-tb;margin:0}
+#menuOv .campus-mast .campus-wallet{flex:1 1 0;max-width:none}
+#menuOv .teacher-row{display:flex;align-items:center;gap:10px;min-width:0}
+#menuOv .teacher-row #teacherName{flex:none}
+#menuOv .teacher-row progress{width:110px;max-width:45%;flex:none}
