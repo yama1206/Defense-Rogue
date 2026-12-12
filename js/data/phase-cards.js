@@ -61,6 +61,9 @@ function drawUpgradeCards(R,slot=0,random=rnd){
   // 進化：相性のよい武器と強化がどちらもLv最大のとき、進化の選択肢を出す
   WEAPON_EVOLUTIONS.forEach((_,k)=>{if(canEvolve(R,slot,k))pool.push([evolutionCardOf(k),EVOLVE_PICK_BASE-k]);});
   const picks=[];
+  // 進化の選択肢は、出せるときは必ず1枠に入れる（武器が最高レベルになった後の強化で確実に出す）
+  const evo=pool.find(([,id])=>isEvolvePick(id));
+  if(evo){picks.push(evo[1]);pool.splice(pool.indexOf(evo),1);}
   // 武器の枠がまだ空いている間は、新しい武器のカードを優先して出す（最初から持つ武器は強化扱い）。
   const weaponsOpen=newWeaponCount(R,slot)<weaponCap(R);
   const baseIds=baseWeaponIdsOf(R,slot);

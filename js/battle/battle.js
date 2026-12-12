@@ -596,7 +596,7 @@ function update(dt){
       if(!boss||R.bossDefeated)finishMission();
       else if(!R.bossStarted)beginChapterBoss(R,boss);
     }else if(!R.stage&&R.phase>=RUN_PHASES){R.won=true;gameOver();}
-    else{phaseChest(R);advancePhase(R);}
+    else{openChestReport(R,phaseChest(R));}
   }
   if(!R.paused&&!R.over&&R.xp>=xpNeed(R.level))levelUp(R);
 }

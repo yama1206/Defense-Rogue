@@ -398,7 +398,7 @@ function bumpCard(R,slot,id){
 // フェーズ終わりの宝箱。強化される人をランダムに選び、その人が持つ武器・強化カードのレベルを上げる。
 // 確率で1・3・5回。
 function phaseChest(R){
-  const roll=rnd(),count=roll<.6?1:roll<.9?3:5;
+  const roll=rnd(),count=roll<.6?1:roll<.9?3:5,items=[];
   const slots=R.online?N.activeSlots():[0];
   for(let n=0;n<count;n++){
     const owners=slots.filter(s=>charLvOf(R,s)<UPGRADE_MAX_LEVEL||Object.keys(R.cardLevelsBy[s]??{}).map(Number).some(i=>CARDS[i]&&!CARDS[i].retired&&(R.cardLevelsBy[s][i]??0)<UPGRADE_MAX_LEVEL));
@@ -409,12 +409,42 @@ function phaseChest(R){
     const opts=ids.slice();
     if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL)opts.push('char');
     if(!opts.length)break;
-    const pick=opts[Math.floor(rnd()*opts.length)];
-    if(pick==='char'){R.charLv??={};R.charLv[slot]=charLvOf(R,slot)+1;}
-    else{CARDS[pick].f(R,slot);bumpCard(R,slot,pick);}
+    const pick=opts[Math.floor(rnd()*opts.length)],who=chestOwnerName(R,slot);
+    if(pick==='char'){const from=charLvOf(R,slot);R.charLv??={};R.charLv[slot]=from+1;items.push({who,name:'固有：'+charOwnerOf(R,slot).passive.name,from,to:from+1});}
+    else{const from=R.cardLevelsBy[slot]?.[pick]??0;CARDS[pick].f(R,slot);bumpCard(R,slot,pick);items.push({who,name:CARDS[pick].t,from,to:from+1});}
   }
   pop(W/2,TY()-80,count>1?`宝箱！強化 ×${count}`:'強化','#ffe09a');
+  return items;
 }
+// 宝箱の結果表示（何が何Lvになったか）。表示中は時間を止める。
+const chestOwnerName=(R,slot)=>{const c=R.allies?.find(a=>a.owner===slot)?.c;return c?displayName(c):'味方';};
+function sanitizeChest(c){
+  if(!c||typeof c!=='object'||!Array.isArray(c.items))return null;
+  return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),from:Number.isInteger(x?.from)?x.from:0,to:Number.isInteger(x?.to)?x.to:0}))};
+}
+function openChestReport(R,items){
+  R.paused=true;
+  R.chestReport={phase:R.phase,items};
+  showChestReport(R);
+  if(R.online)N.snapshot();
+}
+function showChestReport(R){
+  const r=R.chestReport;if(!r)return;
+  $('chestTitle').textContent=`フェーズ ${r.phase} 終了`;
+  const list=$('chestList');list.replaceChildren();
+  if(!r.items.length){const li=document.createElement('li');li.textContent='強化できるものがありませんでした';list.appendChild(li);}
+  for(const it of r.items){const li=document.createElement('li');li.textContent=`${it.who}：${it.name}　Lv.${it.from} → ${it.to}`;list.appendChild(li);}
+  const host=!R.online||N.role==='host';
+  $('chestNext').hidden=!host;$('chestWait').hidden=host;
+  $('chestOv').classList.add('show');
+}
+function closeChestReport(){
+  if(!run?.chestReport)return;
+  run.chestReport=null;run.paused=false;
+  $('chestOv').classList.remove('show');
+  advancePhase(run);
+}
+$('chestNext').onclick=closeChestReport;
 function advancePhase(R){
   R.phase++;R.phaseT=0;R.kills=0;R.spawned=0;
   save();if(R.online)N.snapshot();
