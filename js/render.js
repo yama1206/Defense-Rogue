@@ -1,4 +1,6 @@
 // ---- 描画 ----
+// 撃つ方向に体の絵を向けるか。false にすると、戦闘中は待機ポーズのまま（武器の向きだけ狙いに合わせる）。
+const FACE_FIRE_DIRECTION=false;
 // 味方の弾。武器ごとに形と尾を変える（見た目だけで、当たり判定は変えない）。
 function drawPlayerShot(b){
   const color=shotColor(b.element,'#fff3b0');
@@ -87,8 +89,8 @@ function draw(){
     ctx.beginPath();ctx.arc(a.x,a.y,unitRange(a,run),0,Math.PI*2);ctx.stroke();
     ctx.setLineDash([]);}
     const color=PLAYER_COLORS[a.owner]||'#abb5ca';
-    const fired=firingFrame(a),direction=firingDirection(a.gunAngle??-Math.PI/2);
-    const layeredShot=!fired&&a.flash>0&&a.c.wpn!=='BLADE';
+    const fired=FACE_FIRE_DIRECTION?firingFrame(a):null,direction=firingDirection(a.gunAngle??-Math.PI/2);
+    const layeredShot=FACE_FIRE_DIRECTION&&!fired&&a.flash>0&&a.c.wpn!=='BLADE';
     const pose=layeredShot?(direction===0?'up':direction===1?'down':null):unitPose(a);
     const frame=fired||poseFrame(a,pose),sprite=frame?.img||loadSkin(a.skin);
     const bob=fired||layeredShot?0:a.vertical?Math.sin(performance.now()*.023+a.idx)*1.4:0;
