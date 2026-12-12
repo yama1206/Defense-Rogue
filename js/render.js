@@ -195,6 +195,7 @@ function drawGolems(golems){
     ctx.fillStyle='#a88660';ctx.fillRect(x-8,y-26,16,9);
     ctx.strokeStyle='#3a2b1d';ctx.lineWidth=1.5;ctx.strokeRect(x-10,y-18,20,18);ctx.strokeRect(x-8,y-26,16,9);
     ctx.fillStyle=eye;ctx.fillRect(x-5,y-23,3,3);ctx.fillRect(x+2,y-23,3,3);
+    if(g.maxHp){ctx.fillStyle='#000';ctx.fillRect(x-11,y-33,22,3);ctx.fillStyle='#9fd98a';ctx.fillRect(x-11,y-33,22*clamp(g.hp/g.maxHp,0,1),3);}
   }
   ctx.restore();
 }

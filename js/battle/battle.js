@@ -195,13 +195,18 @@ function advanceEnemyBullets(R,dt){
     b.life-=dt;
     if(b.homing){const t=nearest(R.allies.filter(a=>a.hp>0),b.x,b.y);if(t)b.vx=clamp(b.vx+Math.sign(t.x-b.x)*150*dt,-200,200);}
     const dx=b.vx*dt,dy=b.vy*dt;
-    let t=Infinity,wall=null,ally=null;
+    let t=Infinity,wall=null,ally=null,hitG=null;
     for(const c of R.cover)if(c.hp>0){const k=coverHit(b.x,b.y,dx,dy,c);if(k<t){t=k;wall=c;}}
     for(const a of R.allies)if(a.hp>0){
       const k=circleHit(b.x,b.y,dx,dy,a.x,a.y-5,12);
-      if(k<t){t=k;ally=a;wall=null;}
+      if(k<t){t=k;ally=a;wall=null;hitG=null;}
+    }
+    for(const g of R.golems)if(g.hp>0){
+      const k=circleHit(b.x,b.y,dx,dy,g.x,g.y-9,12);
+      if(k<t){t=k;ally=null;wall=null;hitG=g;}
     }
     if(wall){damageCover(R,wall,b.dmg);return false;}
+    if(hitG){damageGolem(hitG,b.dmg);soundEvent(R,'hit');return false;}
     if(ally){damageUnit(ally,b.dmg,b.element);soundEvent(R,'hit',ally.owner);return false;}
     b.x+=dx;b.y+=dy;
     return b.life>0&&b.y<=H+12&&b.x>=-12&&b.x<=W+12;
@@ -280,7 +285,8 @@ function updateChapterBoss(R,e,alive,dt){
   const owl=boss?.pattern==='feathers',paper=boss?.pattern==='paper';
   e.x=clamp(e.x+Math.sin(R.t*(paper?1.7:owl?1.35:.7))*(paper?86:owl?72:21)*dt,e.r+5,W-e.r-5);
   if(e.y<stop){e.engaged=false;return;}
-  const target=nearest(alive.filter(a=>a.hp>0),e.x,e.y);
+  const golemNear=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
+  const target=golemNear??nearest(alive.filter(a=>a.hp>0),e.x,e.y);
   if(!target)return;
   e.atk-=dt;e.engaged=e.atk<=.72;
   if(e.engaged&&boss?.pattern==='charge'&&e.markedX==null)e.markedX=target.x;
@@ -345,6 +351,8 @@ function stopAtCover(R,enemy,nextY,dt){
 // ---- 範囲魔法・召喚魔法 ----
 const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=10;
 const GOLEM_LIFE=8,GOLEM_MAX_PER_OWNER=3,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
+// ゴーレムの体力と、敵がゴーレムに気づく距離（ごく近いときだけ狙われる）
+const GOLEM_HP=60,GOLEM_SIGHT=48;
 // 範囲魔法：狙った位置に陣を張る。陣の中の敵へ、一定間隔でダメージを与え続ける
 function castZone(R,a,p,damage){
   a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
@@ -370,13 +378,14 @@ function castSummon(R,a,p,damage){
   const golems=(R.golems??=[]);
   const mine=golems.filter(g=>g.owner===a.owner);
   if(mine.length>=GOLEM_MAX_PER_OWNER)golems.splice(golems.indexOf(mine[0]),1);
-  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE,tick:0,dmg:damage*.8,element:a.c.element,owner:a.owner});
+  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE,hp:GOLEM_HP,maxHp:GOLEM_HP,golem:true,tick:0,dmg:damage*.8,element:a.c.element,owner:a.owner});
   pop(p.x,p.y-20,'召喚','#f5d58a');
   soundEvent(R,'SUMMON',a.owner);
 }
 function updateGolems(R,dt){
   if(!R.golems?.length)return;
   for(const g of R.golems){
+    if(g.hp<=0)continue;
     g.life-=dt;g.tick-=dt;
     const target=nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r),g.x,g.y);
     if(!target)continue;
@@ -390,7 +399,17 @@ function updateGolems(R,dt){
       if(used)pop(target.x,target.y-target.r,String(Math.ceil(used)),'#f5d58a');
     }
   }
-  R.golems=R.golems.filter(g=>g.life>0);
+  R.golems=R.golems.filter(g=>g.life>0&&g.hp>0);
+}
+// ゴーレムの体力：敵の攻撃を受けると減る。0になったら消える
+function damageGolem(g,dmg){
+  if(g.hp<=0)return;
+  g.hp=Math.max(0,g.hp-dmg);
+  pop(g.x,g.y-30,'-'+Math.ceil(dmg),'#ff8080');
+}
+// 敵の攻撃先がゴーレムなら、ゴーレムの体力を減らす
+function hurtTarget(t,dmg,element){
+  if(t.golem)damageGolem(t,dmg);else damageUnit(t,dmg,element);
 }
 // 追加武器：レベルアップで得る。1人6個／2人4個／3人3個／4人2個まで（人数で上限が変わる）。
 const EXTRA_WEAPONS={
@@ -563,7 +582,8 @@ function update(dt){
     const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
     const beh=monsterBehavior(e.mon);
     if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1))*dt,10,W-10);
-    const eng=nearest(alive.filter(a=>a.hp>0&&Math.abs(a.y-e.y)<ENGAGE&&Math.abs(a.x-e.x)<105),e.x,e.y);
+    const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
+    const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.abs(a.y-e.y)<ENGAGE&&Math.abs(a.x-e.x)<105),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
     const nextY=e.y+e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1);
     e.engaged=!!eng;
@@ -574,7 +594,7 @@ function update(dt){
     const holding=!ranged&&!!eng&&Math.hypot(eng.x-e.x,eng.y-e.y)<=e.r+12;
     if(holding&&e.atk<=0){
       e.atk=e.iv;
-      damageUnit(eng,e.dmg,e.element);
+      hurtTarget(eng,e.dmg,e.element);
       soundEvent(R,'hit');
     }
     if(ranged&&eng&&e.atk<=0){
