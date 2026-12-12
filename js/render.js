@@ -45,6 +45,14 @@ function drawControlMarker(x,y,color){
   ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y-5);ctx.lineTo(x,y+1);ctx.closePath();
   ctx.fillStyle=color;ctx.fill();
 }
+// 迎撃学園の拠点（八角形）。世界の中心に固定して描く
+const SCHOOL_BASE={src:'assets/school/base.webp',width:320};
+const schoolBaseImg=new Image();schoolBaseImg.src=SCHOOL_BASE.src;
+function drawSchoolBase(){
+  if(!schoolBaseImg.complete||!schoolBaseImg.naturalWidth)return;
+  const w=SCHOOL_BASE.width,h=w*schoolBaseImg.naturalHeight/schoolBaseImg.naturalWidth;
+  ctx.drawImage(schoolBaseImg,WW()/2-w/2,WH()/2-h/2,w,h);
+}
 function draw(){
   if(run)updateCamera(run);
   const g=ctx.createLinearGradient(0,0,0,H);
@@ -67,6 +75,7 @@ function draw(){
 
   // 地面（タイルマップ。地面は見た目だけで、当たり判定は障害物側で行う）
   drawGround(run.stage);
+  drawSchoolBase();
   ctx.strokeStyle='#53759c';ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(0,zoneTop());ctx.lineTo(W,zoneTop());ctx.stroke();ctx.setLineDash([]);
   for(const w of run.cover){
     ctx.fillStyle=w.hp<=0?'#2b3340':w.temp?'#5a6fe0':'#64718b';
