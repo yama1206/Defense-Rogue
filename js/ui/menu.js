@@ -121,6 +121,13 @@ function renderStudentTraining(){
   $('facilitySolo').textContent=short?'スタミナ不足':'1人で演習';
   // 突破クエスト（属性ごと）は、演習と同じスタミナ・編成条件
   for(const el of ['fire','water','wood']){const b=$('breakQuest'+el[0].toUpperCase()+el.slice(1));if(b)b.disabled=short||!team.length;}
+  // 突破スキップは、出撃する人が星3（その属性の突破クエストで）のときだけ
+  const bSkipName=team[0];
+  for(const el of ['fire','water','wood']){
+    const b=$('breakSkip'+el[0].toUpperCase()+el.slice(1)),label=BREAK_LABELS[el];
+    const ok=!!bSkipName&&breakStars[bSkipName]?.[el]?.stars===3&&!run&&!N.mode&&!short;
+    if(b){b.disabled=!ok;b.textContent=ok?`${displayName(charOf(bSkipName))}の${label}突破をスキップ`:`${label}の突破（星3で解放）`;}
+  }
   $('breakMaterials').textContent=`突破素材：火の結晶 ${breakMaterials.fire}｜水の結晶 ${breakMaterials.water}｜木の結晶 ${breakMaterials.wood}`;
   // 星3のキャラ（出撃する人）は、戦闘を省いて強化だけ受け取れる
   const skipName=team[0],skipOk=!!skipName&&drillStars[skipName]?.stars===3&&!run&&!N.mode&&!short;

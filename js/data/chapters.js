@@ -235,7 +235,36 @@ const eventStage=id=>EVENT_STAGES.find(stage=>stage.id===id);
 const coopStage=id=>id===TRAINING_DRILL.id?TRAINING_DRILL:campaignStage(id)??eventStage(id);
 const coopStageIndex=stage=>stage.event?stage.index:campaignIndex(stage.id);
 function creditStageWin(stage,rating=null){
-  return stage?.event?creditEvent(stage):stage?.training?creditDrill(rating):creditMission(stage,rating);
+  return stage?.breakthrough?creditBreak(stage,rating):stage?.event?creditEvent(stage):stage?.training?creditDrill(rating):creditMission(stage,rating);
+}
+// ---- 突破クエストの星（キャラ×属性ごとに保存。演習の星とは別）----
+let breakStars=Object.create(null);
+function creditBreak(stage,rating){
+  const slot=run?.online?mySlot():0;
+  const names=[...new Set((run?.allies??[]).filter(a=>a.owner===slot&&a.c?.name).map(a=>a.c.name))];
+  let bestStars=0;
+  for(const name of names){
+    const prior=breakStars[name]?.[stage.element];
+    if(rating&&(!prior||rating.stars>prior.stars||rating.stars===prior.stars&&rating.seconds<prior.seconds)){
+      breakStars[name]={...breakStars[name],[stage.element]:{stars:rating.stars,seconds:rating.seconds,down:rating.down,breaches:rating.breaches}};
+    }
+    bestStars=Math.max(bestStars,breakStars[name]?.[stage.element]?.stars??0);
+  }
+  save();
+  return {training:true,rating,bestStars,perfectCoins:0};
+}
+function readBreakStars(raw){
+  const out=Object.create(null);
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const [name,byEl] of Object.entries(raw)){
+    if(!charOf(name)||!byEl||typeof byEl!=='object')continue;
+    for(const el of Object.keys(BREAK_QUESTS)){
+      const r=byEl[el];
+      const v=drillRating(r?.seconds,r?.down,r?.breaches);
+      if(v&&Number.isSafeInteger(r.stars)&&r.stars>=1&&r.stars<=3)(out[name]??={})[el]={stars:r.stars,seconds:r.seconds,down:r.down,breaches:r.breaches};
+    }
+  }
+  return out;
 }
 // ---- 訓練施設の星（キャラごとに保存）----
 // 星3の条件はキャンペーンと同じ：クリア（★1）・戦闘不能0人（★＋1）・防衛線の突破0体（★＋1）。
@@ -277,6 +306,16 @@ function skipDrill(name){
   const result=addStudentXP(name,DRILL_GROWTH.win);
   save();
   return result;
+}
+// 突破クエストで星3を取ったキャラは、戦闘を省いて勝利時と同じ報酬（結晶・経験値）を受け取れる。スタミナは通常どおり使う。
+function skipBreak(name,element){
+  const stage=BREAK_QUESTS[element];
+  if(run||N.mode||!stage||!name||breakStars[name]?.[element]?.stars!==3)return null;
+  if(!spendSortieStamina(stage))return null;
+  breakMaterials[element]=Math.min(9999,(breakMaterials[element]||0)+BREAK_QUEST_REWARD);
+  const result=addStudentXP(name,DRILL_GROWTH.win);
+  save();
+  return {result,element};
 }
 function showFacility(){
   if(run||N.mode)return;
@@ -1077,6 +1116,7 @@ try{
     campaignSave=readCampaignSave(s.campaign);
     campaignRatings=readCampaignRatings(s.campaignRatings);
     drillStars=readDrillStars(s.drillStars);
+    breakStars=readBreakStars(s.breakStars);
     const minimumTeacherXP=(campaignSave.cleared-campaignSave.pending.length)*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
     challengeSave=readChallengeSave(s.challenge);
@@ -1099,7 +1139,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

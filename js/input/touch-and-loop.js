@@ -303,6 +303,13 @@ $('retryBtn').onclick=()=>{
 $('facilityBtn').onclick=showFacility;
 $('facilityBack').onclick=()=>{$('facilityOv').classList.remove('show');$('menuOv').classList.add('show');renderMenu();$('facilityBtn').focus?.();};
 $('facilitySolo').onclick=()=>askSortieMember(startFacility);
+// 突破スキップ（星3のキャラだけ。スタミナは通常どおり使う）
+for(const el of ['fire','water','wood'])$('breakSkip'+el[0].toUpperCase()+el.slice(1)).onclick=()=>{
+  const name=netParty(party)[0],r=skipBreak(name,el);
+  if(!r){$('breakSkipResult').textContent='スキップできませんでした。';return;}
+  $('breakSkipResult').textContent=`${displayName(charOf(name))}：戦闘をスキップして${BREAK_MATERIAL_LABELS[el]} ＋${BREAK_QUEST_REWARD}、強化経験値 ＋${DRILL_GROWTH.win}`;
+  renderStudentTraining();
+};
 // 突破クエスト（属性ごと）
 for(const el of ['fire','water','wood'])$('breakQuest'+el[0].toUpperCase()+el.slice(1)).onclick=()=>askSortieMember(()=>startBreakQuest(el));
 $('facilitySkip').onclick=()=>{
