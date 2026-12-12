@@ -31,9 +31,9 @@ h3{margin:0;font-size:17px}
 input{background:#0f1830;border:2px solid #334;color:#fff;border-radius:10px;padding:10px;font-size:15px;width:min(260px,80vw);text-align:center}
 .rar-SSR{color:#fff27a}.rar-SR{color:#e88cff}.rar-R{color:#9fd8ff}
 
-#netOv{justify-content:flex-start;touch-action:pan-y;overscroll-behavior:contain;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
-#menuOv{justify-content:safe center;touch-action:pan-y}
-html,body{touch-action:pan-x pan-y}
+#netOv{justify-content:flex-start;touch-action:manipulation;overscroll-behavior:contain;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+#menuOv{justify-content:safe center;touch-action:manipulation}
+html,body{touch-action:manipulation}
 canvas{touch-action:none}
 .netRow{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:7px;width:min(380px,100%)}
 .netRow input{flex:0 1 180px;min-width:0;font-size:16px}
@@ -135,12 +135,12 @@ canvas{touch-action:none}
 #reportBest,#reportPerfect{margin:4px 0;color:#f1dda1;font-size:13px}
 .mission-stars{color:#ffe196;white-space:nowrap}
 #missionRatingInfo{font-size:12px;line-height:1.45;color:#f1dda1;white-space:pre-line}
-#ownList{touch-action:pan-y;overscroll-behavior:contain}
+#ownList{touch-action:manipulation;overscroll-behavior:contain}
 #charInfo{font-size:11px}
 #trainingStaminaBar{width:100%;height:10px;accent-color:#83e9ab}
 #limitMenu{width:min(350px,100%);background:#142343;border:1px solid #5570aa;border-radius:10px}
 #limitMenu summary{cursor:pointer;padding:10px 5px;font-size:13px}
-#limitList{display:grid;gap:5px;max-height:30vh;overflow-y:auto;overscroll-behavior:contain;padding:5px 7px 7px;touch-action:pan-y}
+#limitList{display:grid;gap:5px;max-height:30vh;overflow-y:auto;overscroll-behavior:contain;padding:5px 7px 7px;touch-action:manipulation}
 .limitRow{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:6px;background:#1c2b4c;border-radius:7px;padding:6px}
 .limitRow > span{min-width:0;overflow-wrap:anywhere;font-size:12px}
 .limitRow small{display:block;color:#acbfe5;font-size:10px;margin-top:3px}
@@ -151,9 +151,9 @@ canvas{touch-action:none}
 #audioPanel{position:fixed;z-index:6;left:8px;top:calc(env(safe-area-inset-top,0px) + 72px);width:min(305px,calc(100vw - 16px));padding:11px;background:#182742;border:1px solid #637ba7;border-radius:10px;box-shadow:0 8px 24px #0008}
 #audioPanel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 #audioPanel label{display:grid;grid-template-columns:4em 1fr 3.1em;align-items:center;gap:6px;margin:4px 0;font-size:13px}
-#audioPanel input[type=range]{width:100%;min-width:0;margin:0;padding:0;accent-color:#b4d8ff;touch-action:pan-y}
+#audioPanel input[type=range]{width:100%;min-width:0;margin:0;padding:0;accent-color:#b4d8ff;touch-action:manipulation}
 #audioPanel output{text-align:right}
-#campaignOv{justify-content:safe center;touch-action:pan-y;overscroll-behavior:contain;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+#campaignOv{justify-content:safe center;touch-action:manipulation;overscroll-behavior:contain;padding-top:calc(14px + env(safe-area-inset-top,0px))}
 #campaignList{display:grid;gap:7px;width:min(350px,100%)}
 .campaignStage{text-align:left;min-height:42px}
 .campaignStage:disabled{opacity:.48;cursor:default}
@@ -166,8 +166,8 @@ canvas{touch-action:none}
 #campRetreat{display:none !important}
 .battle-menu .bm-action{display:block;width:100%;margin:6px 0}
 #radioLine:not(:empty){padding:6px 12px;background:#1b2b52;border-radius:8px}
-#cardOv,#overOv{justify-content:safe center;touch-action:pan-y}
-#saveResetOv{z-index:7;justify-content:safe center;touch-action:pan-y}
+#cardOv,#overOv{justify-content:safe center;touch-action:manipulation}
+#saveResetOv{z-index:7;justify-content:safe center;touch-action:manipulation}
 #saveResetOv .info{white-space:normal}
 #saveResetInput{font-size:16px}
 #saveResetConfirm{background:#9e2f43;border-color:#f48093}
@@ -176,7 +176,7 @@ canvas{touch-action:none}
 /* One scrolling surface per menu; no shrinking or nested crop of the roster. */
 .app-screen,#saveResetOv{
   align-items:center;justify-content:flex-start;overflow-x:hidden;overflow-y:auto;
-  -webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:manipulation;overscroll-behavior:contain;
   padding:calc(12px + env(safe-area-inset-top,0px))
     calc(12px + env(safe-area-inset-right,0px))
     calc(16px + env(safe-area-inset-bottom,0px))
@@ -276,7 +276,7 @@ canvas{touch-action:none}
 #overTeacher:empty,#overChapterBonus:empty{display:none}
 #chapterBonusInfo{margin:0;color:#fce3a2}
 #overChapterBonus{color:#ffe8ac;background:#3d3025;border:1px solid #b99c59;border-radius:8px;max-width:min(92vw,460px);padding:8px 12px;margin:0;white-space:pre-line;line-height:1.5;font-size:14px;font-weight:700}
-#challengeOv{align-items:center;justify-content:flex-start;touch-action:pan-y}
+#challengeOv{align-items:center;justify-content:flex-start;touch-action:manipulation}
 #challengeOv .screen-inner{max-width:460px}
 #challengeStatus{color:#ffe1a3;font-size:14px}
 #catalogOv .screen-inner,#catalogDetailOv .screen-inner{width:min(100%,760px);align-items:stretch}
@@ -549,7 +549,7 @@ canvas{touch-action:none}
 .gacha-pull-buttons .pull-ten{background:#375686;border-color:#8cbbff}
 .limited-card .gacha-pull-buttons .pull-ten{background:#784c50;border-color:#e5b780}
 .gacha-pity{margin-block:5px;color:#e4ebff}
-#gachaFxBatch{width:100%;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:3px 2px 5px}
+#gachaFxBatch{width:100%;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;padding:3px 2px 5px}
 #gachaFxBatchSummary{margin:4px 0 8px;color:var(--accent);font-weight:700;font-size:clamp(11px,3.2vw,15px)}
 #gachaFxBatchList{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-width:560px}
 .gacha-batch-card{--card-tone:#8ddcff;min-width:0;border:1px solid var(--card-tone);background:#111929ef;border-radius:8px;padding:4px 2px;line-height:1.15;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -562,7 +562,7 @@ canvas{touch-action:none}
 .gacha-batch-card strong{font-size:clamp(9px,2.7vw,13px)}
 .gacha-batch-card small{font-size:10px;color:#d2dfed}
 #gachaFxBatchHint{margin:0 0 10px;color:#d2dfed;font-size:12px}
-#gachaFxStudent{width:100%;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 3px 9px}
+#gachaFxStudent{width:100%;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;padding:0 3px 9px}
 #gachaFxStudentBack{display:block;margin:0 0 8px;min-height:42px}
 #gachaFxStudentInfo{max-width:630px;margin:auto;text-align:left}
 #gachaFxStudentInfo .catalog-art{height:clamp(190px,40dvh,360px)}
@@ -611,7 +611,7 @@ canvas{touch-action:none}
 #battleUnits small[class^="element-"]{font-weight:800;line-height:1.05;margin-top:2px}
 .promo-card{border-color:#8c74ae}
 #promoStatus,.rar-SSR{color:#f7c1ff;font-weight:800}
-#promoOv{z-index:8;justify-content:flex-start;touch-action:pan-y;overscroll-behavior:contain}
+#promoOv{z-index:8;justify-content:flex-start;touch-action:manipulation;overscroll-behavior:contain}
 #promoOv .screen-inner{max-width:430px}
 #promoChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
 #promoChoices button{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:4px;min-width:0;min-height:64px;text-align:left;overflow-wrap:anywhere}
