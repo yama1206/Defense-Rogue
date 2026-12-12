@@ -528,7 +528,14 @@ function tickExtraWeapons(R,dt){
       for(const ally of R.allies){
         if(ally.owner!==slot||ally.hp<=0||ally.dead)continue;
         shotStyleTag=id;
-        try{w.fire(R,ally,nearest(targets,ally.x,ally.y),dmg);}finally{shotStyleTag=null;}
+        // スナイパーは、射程内で一番体力が多い敵を狙う（射程内に敵がいないときは一番近い敵）
+        let tgt=null;
+        if(id==='SR'||id==='SR+'){
+          const inR=targets.filter(e=>Math.hypot(e.x-ally.x,e.y-ally.y)<=WEAPONS.SR.range);
+          if(inR.length)tgt=inR.reduce((best,e)=>(e.hp>best.hp?e:best));
+        }
+        tgt??=nearest(targets,ally.x,ally.y);
+        try{w.fire(R,ally,tgt,dmg);}finally{shotStyleTag=null;}
       }
     }
   }
