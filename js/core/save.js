@@ -26,7 +26,7 @@ function rarityStat(c,level,key,promoted=false){
   const rank=validLimit(level);
   return rank===LIMIT_MAX?cap:current+(cap-current)*rank/LIMIT_MAX;
 }
-const STUDENT_LEVEL_MAX=100,STAMINA_MAX=300,STAMINA_OVER_ADD=2000,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=60*1000,STAMINA_OVER_INTERVAL=60*1000;
+const STUDENT_LEVEL_MAX=100,STAMINA_MAX=300,STAMINA_OVER_ADD=2000,STAMINA_CAP=STAMINA_MAX+STAMINA_OVER_ADD,STAMINA_INTERVAL=60*1000,STAMINA_OVER_INTERVAL=2*60*1000;
 const studentLevelOf=n=>Number.isSafeInteger(n)&&n>=1?Math.min(STUDENT_LEVEL_MAX,n):1;
 // 育成レベルが1上がるごとに、キャラの初期値（HP・攻撃力・防御力）の5%ずつ上がる
 const STUDENT_GROWTH_PER_LEVEL=.05;
@@ -62,7 +62,7 @@ function loadStudentLevels(raw,ids){
   for(const id of ids){const lv=studentLevelOf(Object.hasOwn(raw,id)?raw[id]:1);if(lv>1)out[id]=lv;}
   return out;
 }
-// スタミナは2つに分けて持つ。通常（上限300・1分に1個）と余剰（上限2000・1分に1個）。
+// スタミナは2つに分けて持つ。通常（上限300・1分に1個）と余剰（上限2000・2分に1個）。
 // 余剰は通常が上限に達しているときだけ溜まる。使うときは通常から先に減らす。
 // 保存の形: {amount:通常, extra:追加, stamp}（旧形式 amount=合計 も読める）
 function readStamina(raw,now=Date.now()){
