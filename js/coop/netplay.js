@@ -415,6 +415,8 @@ Object.assign(N,{
       focus:R.aim.map(f),control:R.controlled,autoMove:R.autoMove,autoSkill:R.autoSkill,
       cover:row(R.cover,7,w=>[n(w.x),n(w.y),w.w,w.h,n(w.hp),w.max,w.temp===true]),
       enemyShots:row(R.enemyShots,NET_ENEMY_SHOTS,b=>[n(b.x),n(b.y),b.element??null]),
+      zones:row(R.zones||[],ZONE_MAX,z=>[n(z.x),n(z.y),z.r,n(z.life),z.element??null]),
+      golems:row(R.golems||[],GOLEM_MAX_PER_OWNER*COOP_SLOTS,g=>[n(g.x),n(g.y),n(g.life),g.element??null]),
       gun:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.idx,Math.round(a.gunAngle*100)/100,a.flash>0]),
       vertical:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.idx,a.vertical||0]),
       levels:R.allies.filter(a=>a.level>0).map(a=>[a.idx,a.level]),
@@ -480,7 +482,12 @@ Object.assign(N,{
         s.blastImpacts.map(([x,y,tier,element,life])=>({x,y,tier,element,life})):[],
       aim:s.focus.map(r=>r?{x:r[0],y:r[1],t:r[2]}:null),controlled:s.control,autoMove:s.autoMove,autoSkill:s.autoSkill,
       cover:s.cover.map(([x,y,w,h,hp,max,temp])=>({x,y,w,h,hp,max,temp})),
-      enemyShots:s.enemyShots.map(([x,y,element])=>({x,y,element}))};
+      enemyShots:s.enemyShots.map(([x,y,element])=>({x,y,element})),
+      // 範囲魔法の陣・召喚魔法のゴーレム（古い版から来た場合は無いので空にする）
+      zones:arr(s.zones,ZONE_MAX,r=>row(r,4)&&num(r[0])&&num(r[1])&&num(r[2])&&r[2]>0&&r[2]<=200&&num(r[3])&&r[3]>0&&r[3]<=ZONE_LIFE&&(r[4]===null||validElement(r[4])))?
+        s.zones.map(([x,y,r,life,element])=>({x,y,r,life,element,tick:0,dmg:0})):[],
+      golems:arr(s.golems,GOLEM_MAX_PER_OWNER*COOP_SLOTS,r=>row(r,4)&&num(r[0])&&num(r[1])&&num(r[2])&&r[2]>0&&(r[3]===null||validElement(r[3])))?
+        s.golems.map(([x,y,life,element])=>({x,y,life,element,tick:0,dmg:0,owner:-1})):[]};
     if(q){
       run.challenge=priorQ??newChallenge(this.challengeMonth);
       run.challenge.cleared=q.cleared;run.challenge.expired=q.expired;

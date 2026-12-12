@@ -105,7 +105,7 @@ function bulletAt(R,a,x,y,{target=null,damage,range,angle=0,pierce=false,skill=f
   const main=Math.atan2(y-(a.y-15),x-a.x),theta=main+angle,speed=700;
   a.gunAngle=main;a.flash=.145;
   if(!skill)soundEvent(R,a.c.wpn,a.owner);
-  const off=gunOffset(main),reach=(GUN_ART[a.c.wpn]??GUN_ART.HG).length;
+  const off=gunOffset(main),reach=(GUN_ART[a.c.wpn]??GUN_ART.AR).length;
   const sx=a.x+off.x+Math.cos(theta)*reach,sy=a.y+off.y+Math.sin(theta)*reach;
   R.bullets.push({x:sx,y:sy,vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,target,hit:new Set(),
     life:target?Math.min(3,range/500+.25):range/speed,dmg:damage,element:a.c.element,owner:a,pierce,skill,radius,blast,style:shotStyleTag??a.c.wpn});
@@ -340,15 +340,65 @@ function stopAtCover(R,enemy,nextY,dt){
   }
   return true;
 }
+// ---- 範囲魔法・召喚魔法 ----
+const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=10;
+const GOLEM_LIFE=8,GOLEM_MAX_PER_OWNER=3,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
+// 範囲魔法：狙った位置に陣を張る。陣の中の敵へ、一定間隔でダメージを与え続ける
+function castZone(R,a,p,damage){
+  a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
+  const zones=(R.zones??=[]);
+  zones.push({x:p.x,y:p.y,r:ZONE_RADIUS,life:ZONE_LIFE,tick:0,dmg:damage*.5,element:a.c.element});
+  if(zones.length>ZONE_MAX)zones.shift();
+  pop(p.x,p.y-ZONE_RADIUS*.6,'範囲','#8fe6c4');
+  soundEvent(R,'ZONE',a.owner);
+}
+function updateZones(R,dt){
+  if(!R.zones?.length)return;
+  for(const z of R.zones){
+    z.life-=dt;z.tick-=dt;
+    if(z.tick>0)continue;
+    z.tick=ZONE_TICK;
+    for(const e of R.enemies)if(e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-z.x,e.y-z.y)<=z.r+(e.r||0))damageEnemy(e,z.dmg,z.element);
+  }
+  R.zones=R.zones.filter(z=>z.life>0);
+}
+// 召喚魔法：小さなゴーレムを呼び出す。ゴーレムは一定時間、一番近い敵へ向かって殴る
+function castSummon(R,a,p,damage){
+  a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
+  const golems=(R.golems??=[]);
+  const mine=golems.filter(g=>g.owner===a.owner);
+  if(mine.length>=GOLEM_MAX_PER_OWNER)golems.splice(golems.indexOf(mine[0]),1);
+  golems.push({x:clamp(p.x,18,W-18),y:clamp(p.y,45,WALL()-13),life:GOLEM_LIFE,tick:0,dmg:damage*.8,element:a.c.element,owner:a.owner});
+  pop(p.x,p.y-20,'召喚','#f5d58a');
+  soundEvent(R,'SUMMON',a.owner);
+}
+function updateGolems(R,dt){
+  if(!R.golems?.length)return;
+  for(const g of R.golems){
+    g.life-=dt;g.tick-=dt;
+    const target=nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r),g.x,g.y);
+    if(!target)continue;
+    const d=Math.hypot(target.x-g.x,target.y-g.y);
+    if(d>GOLEM_REACH){
+      const step=Math.min(d-GOLEM_REACH,GOLEM_SPEED*dt);
+      g.x+=(target.x-g.x)/d*step;g.y+=(target.y-g.y)/d*step;
+    }else if(g.tick<=0){
+      g.tick=GOLEM_TICK;
+      const used=damageEnemy(target,g.dmg,g.element);
+      if(used)pop(target.x,target.y-target.r,String(Math.ceil(used)),'#f5d58a');
+    }
+  }
+  R.golems=R.golems.filter(g=>g.life>0);
+}
 // 追加武器：レベルアップで得る。1人6個／2人4個／3人3個／4人2個まで（人数で上限が変わる）。
 const EXTRA_WEAPONS={
   DAGGER:{interval:1.4,dmg:8,fire:(R,a,t,d)=>{for(const g of [-.18,0,.18])bulletAt(R,a,t.x,t.y,{damage:d,range:500,angle:g,skill:true});}},
   SG:{interval:1.1,dmg:5,fire:(R,a,t,d)=>{for(const g of [-.14,-.07,0,.07,.14])bulletAt(R,a,t.x,t.y,{damage:d,range:230,angle:g,skill:true});}},
   // ロケットランチャー：追尾しない。狙った場所へ撃ち、着弾点の周りに爆発ダメージ。撃つ間隔は長い
   MISSILE:{interval:3.2,dmg:14,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:420,skill:true,blast:true});}},
-  // 基本武器を追加武器として持つ場合（味方全員が撃つ）
-  HG:{interval:1/WEAPONS.HG.rate,dmg:WEAPONS.HG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.HG.range,skill:true,pierce:true});}},
-  SMG:{interval:1/WEAPONS.SMG.rate,dmg:WEAPONS.SMG.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SMG.range,skill:true});}},
+  // 範囲魔法・召喚魔法を追加武器として持つ場合（味方全員が使う）
+  ZONE:{interval:1/WEAPONS.ZONE.rate,dmg:WEAPONS.ZONE.dmg,fire:(R,a,t,d)=>castZone(R,a,t,d)},
+  SUMMON:{interval:1/WEAPONS.SUMMON.rate,dmg:WEAPONS.SUMMON.dmg,fire:(R,a,t,d)=>castSummon(R,a,t,d)},
   AR:{interval:1/WEAPONS.AR.rate,dmg:WEAPONS.AR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.AR.range,skill:true});}},
   SR:{interval:1/WEAPONS.SR.rate,dmg:WEAPONS.SR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SR.range,skill:true,pierce:true});}},
   BLADE:{interval:0.9,dmg:WEAPONS.BLADE.dmg,fire:(R,a,t,d)=>{bladeSwing(R,a,Math.atan2(t.y-a.y,t.x-a.x),110,d*1.5,Math.PI*.9);}}
@@ -390,8 +440,8 @@ const WEAPON_EVOLUTIONS=[
   {weapon:'DAGGER',partner:'rate',name:'連刃ダガー'},
   {weapon:'SG',partner:'range',name:'広域散弾'},
   {weapon:'MISSILE',partner:'atk',name:'大型魔法'},
-  {weapon:'HG',partner:'rate',name:'速射リボルバー'},
-  {weapon:'SMG',partner:'atk',name:'弾幕サブマシンガン'},
+  {weapon:'ZONE',partner:'range',name:'広域結界陣'},
+  {weapon:'SUMMON',partner:'atk',name:'大型ゴーレム'},
   {weapon:'AR',partner:'range',name:'長射程アサルト'},
   {weapon:'SR',partner:'atk',name:'貫通スナイパー'},
   {weapon:'BLADE',partner:'hp',name:'鉄壁の訓練刀'}
@@ -452,6 +502,7 @@ function update(dt){
   if(!R.paused&&!R.bossStarted)R.phaseT+=dt;
   tickBlastImpacts(R,dt);
   tickExtraWeapons(R,dt);
+  if(!R.paused&&!R.over){updateZones(R,dt);updateGolems(R,dt);}
   if(R.slashes)R.slashes=R.slashes.filter(s=>(s.t-=dt)>0);
   R.cover=R.cover.filter(w=>!w.temp||((w.t-=dt)>0&&w.hp>0));
   for(let i=0;i<COOP_SLOTS;i++){const f=R.aim[i];if(f&&(f.t-=dt)<=0)R.aim[i]=null;}
@@ -565,8 +616,12 @@ function update(dt){
     if(!target&&!aim){a.fireCd=.05;continue;}
     const p=target||aim;
     a.fireCd=1/(w.rate*1.5*stOf(R,a.owner).rateMul*trait(a,'rate')*(a.boost>0?a.boostMul:1));
-    bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR'||a.c.wpn==='HG',blast:a.c.wpn==='MAGIC'});
-    if(target)pending.set(target,(pending.get(target)||0)+enemyDamageAmount(target,damage,a.c.element));
+    if(a.c.wpn==='ZONE')castZone(R,a,p,damage);
+    else if(a.c.wpn==='SUMMON')castSummon(R,a,p,damage);
+    else{
+      bulletAt(R,a,p.x,p.y,{target,damage,range,pierce:a.c.wpn==='SR',blast:a.c.wpn==='MAGIC'});
+      if(target)pending.set(target,(pending.get(target)||0)+enemyDamageAmount(target,damage,a.c.element));
+    }
     if(aim){aim.spent=true;if(!aim.held)R.aim[a.owner]=null;}
   }
   // CPU援軍、またはスキルAUTOにしたプレイヤーの隊員だけが自動発動する。

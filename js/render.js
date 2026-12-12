@@ -13,8 +13,6 @@ function drawPlayerShot(b){
   const dot=(r,col,alpha=1)=>{ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=col;ctx.beginPath();ctx.arc(b.x,b.y,r,0,Math.PI*2);ctx.fill();ctx.restore();};
   ctx.save();
   switch(b.style){
-    case 'SMG': // 細くて速い火線
-      trail(10,1.5,.85,color);dot(2,'#fffdf0');break;
     case 'AR': // 中くらいの弾に、長めの尾
       trail(18,3,.5,color);dot(3.8,color);dot(1.5,'#fff7e6');break;
     case 'SR': // 細く長い貫通レーザー
@@ -145,6 +143,8 @@ function draw(){
 
   // 弾
   for(const b of run.bullets)drawPlayerShot(b);
+  drawZones(run.zones);
+  drawGolems(run.golems);
 
   for(const b of run.enemyShots){ctx.fillStyle=shotColor(b.element,'#fb735e');ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill();}
   run.aim.forEach((f,i)=>{if(f){ctx.strokeStyle=PLAYER_COLORS[i];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(f.x,f.y,8,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;}});
@@ -158,6 +158,46 @@ function draw(){
   ctx.globalAlpha=1;
 }
 
+// 範囲魔法の陣：色のついた円と、回転する印
+function drawZones(zones){
+  if(!zones?.length)return;
+  const now=performance.now();
+  ctx.save();
+  for(const z of zones){
+    const fade=clamp(Math.min(1,z.life/.6),0,1),pulse=.5+.5*Math.sin(now*.008+z.x);
+    const color=shotColor(z.element,'#8fe6c4');
+    ctx.globalAlpha=fade*(.16+.08*pulse);ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=fade*(.7+.2*pulse);ctx.strokeStyle=color;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=fade*.55;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.arc(z.x,z.y,z.r*.62,0,Math.PI*2);ctx.stroke();
+    const spin=now*.002;
+    for(let i=0;i<6;i++){
+      const a=spin+i*Math.PI/3,cx=Math.cos(a),cy=Math.sin(a);
+      ctx.beginPath();ctx.moveTo(z.x+cx*z.r*.62,z.y+cy*z.r*.62);ctx.lineTo(z.x+cx*z.r,z.y+cy*z.r);ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+// 召喚魔法のゴーレム：小さな石の体と光る目
+function drawGolems(golems){
+  if(!golems?.length)return;
+  const now=performance.now();
+  ctx.save();
+  for(const g of golems){
+    const fade=clamp(Math.min(1,g.life/.6),0,1),bob=Math.sin(now*.012+g.x)*1.5;
+    const x=g.x,y=g.y+bob,eye=shotColor(g.element,'#ffd27a');
+    ctx.globalAlpha=fade*.3;ctx.fillStyle='#000';
+    ctx.beginPath();ctx.ellipse(x,g.y+2,11,3.5,0,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=fade;
+    ctx.fillStyle='#8a6a48';ctx.fillRect(x-10,y-18,20,18);
+    ctx.fillStyle='#a88660';ctx.fillRect(x-8,y-26,16,9);
+    ctx.strokeStyle='#3a2b1d';ctx.lineWidth=1.5;ctx.strokeRect(x-10,y-18,20,18);ctx.strokeRect(x-8,y-26,16,9);
+    ctx.fillStyle=eye;ctx.fillRect(x-5,y-23,3,3);ctx.fillRect(x+2,y-23,3,3);
+  }
+  ctx.restore();
+}
 function drawBlastImpacts(effects){
   if(!effects?.length)return;
   const reduce=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;

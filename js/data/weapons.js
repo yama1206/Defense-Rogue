@@ -1,12 +1,12 @@
 // ---- 武器種（AIの行動パターンもここで決まる）----
 const WEAPONS={
-  HG:{name:'リボルバー',short:'HG',dmg:22,rate:0.95,range:130,speed:255,color:'#7cc7ff',pierce:true,
-      ai:'堅実：一発で倒せる敵を優先し、近くの敵へ寄る'},
-  SMG:{name:'サブマシンガン',short:'SMG',dmg:4,rate:3.9,range:170,speed:210,color:'#9be36b',
-      ai:'突撃：最も下まで迫る未足止めの敵へ急行し、突破を防ぐ'},
   AR:{name:'アサルトライフル',short:'AR',dmg:12,rate:2.2,range:230,speed:170,color:'#ffb86b',
       ai:'援護：足止めされている敵を優先し、隊の中央に留まる'},
-  MAGIC:{name:'魔法',short:'魔法',dmg:14,rate:0.31,range:420,speed:180,color:'#c9a6ff',ai:'魔法：近くの敵をまとめて狙い、着弾点の周りに爆発ダメージ'},
+  MAGIC:{name:'爆発魔法',short:'爆発',dmg:14,rate:0.31,range:420,speed:180,color:'#c9a6ff',ai:'爆発魔法：近くの敵をまとめて狙い、着弾点の周りに爆発ダメージ'},
+  // 範囲魔法：狙った位置に一定時間、ダメージを与え続ける陣を張る
+  ZONE:{name:'範囲魔法',short:'範囲',dmg:6,rate:0.5,range:380,speed:0,color:'#8fe6c4',ai:'範囲魔法：敵が集まる場所に陣を張り、一定時間ダメージを与え続ける'},
+  // 召喚魔法：小さなゴーレムを呼び出し、一定時間、敵と戦わせる
+  SUMMON:{name:'召喚魔法',short:'召喚',dmg:18,rate:0.4,range:360,speed:0,color:'#e8c27a',ai:'召喚魔法：敵の近くにゴーレムを呼び出し、自ら敵へ向かわせる'},
   BLADE:{name:'訓練刀',short:'近接',dmg:16,rate:1.0,range:60,speed:320,color:'#f8d78a',ai:'接近：近くの敵に寄り、前方をまとめて斬る'},
   SR:{name:'スナイパーライフル',short:'SR',dmg:44,rate:0.45,range:340,speed:115,color:'#e88cff',
       ai:'狙撃：最も硬い敵を優先し、敵から遠い画面端へ下がる'}
@@ -18,7 +18,8 @@ const RARITY_STATS={
 const RARITY_UP={R:'SR',SR:'SSR'};
 const SSR_LIMIT_STATS={atk:1.45,hp:1.30};
 const LIMITED_STAT_BONUS=1.12;
-const WEAPON_HP={MAGIC:40,HG:40,SMG:32,AR:40,SR:36,BLADE:58};
+// 武器ごとのHP基準（キャラのHPに使う）。範囲魔法・召喚魔法は、元のSMG・HGと同じ値にして釣り合いを保つ。
+const WEAPON_HP={MAGIC:40,ZONE:32,SUMMON:40,AR:40,SR:36,BLADE:58};
 const HP_CHARACTER_WEIGHT=.25;
 
 const ELEMENTS={
@@ -60,18 +61,18 @@ function hitMultiplierText(mult){return mult>1?' 有利':mult<1?' 不利':'';}
 
 // 固有武器・アクティブ・パッシブの調整表（元の4人はセーブ上の名前を保持）。
 const CHARS=[
- ['レイン','R','HG',20,'shizuku','迅射','boost',5,1.48,'安定照準','range',1.15,'5秒間、連射速度アップ'],
- ['ミナ','R','SMG',16,'hinata','緊急補給','quickHeal',1,6,'走り込み','speed',1.18,'すぐにHPを6回復'],
+ ['レイン','R','SUMMON',20,'shizuku','迅射','boost',5,1.48,'安定照準','range',1.15,'5秒間、連射速度アップ'],
+ ['ミナ','R','ZONE',16,'hinata','緊急補給','quickHeal',1,6,'走り込み','speed',1.18,'すぐにHPを6回復'],
  ['ヨル','R','AR',20,'kanade','前線防護','guard',6,0.45,'強化装甲','guard',0.87,'6秒間、受けるダメージを軽減'],
  ['エマ','R','SR',18,'luna','一直線','pierce',1,31,'長距離射撃','range',1.19,'狙った方向に貫通する強弾'],
  ['栗原こむぎ','SR','AR',23,'komugi','補修キット','repair',1,24,'大口径','dmg',1.12,'最も近い壁を修復。壊れた壁も復活'],
  ['紺野アオイ','SR','SR',17,'aoi','狙撃印','mark',95,7,'精密射撃','dmg',1.10,'狙った敵1体を7秒間、味方から受けるダメージ増加'],
- ['藤宮ゆかり','SR','SMG',19,'yukari','花霞','burst',70,26,'速射の工夫','rate',1.2,'狙った地点の周囲にダメージ'],
+ ['藤宮ゆかり','SR','ZONE',19,'yukari','花霞','burst',70,26,'速射の工夫','rate',1.2,'狙った地点の周囲にダメージ'],
  ['若葉みどり','SSR','AR',24,'midori','緑の補修','repairAll',3,16,'守備訓練','guard',0.82,'既設の壁すべてを少しずつ修復'],
- ['雪村こはる','SSR','SMG',20,'koharu','雪結び','slow',112,5,'補給上手','range',1.15,'狙った地点の周囲にいる敵を5秒減速'],
- ['春野まひる','SR','HG',22,'mahiru','春風の手当','heal',165,16,'すばやい移動','speed',1.18,'広い範囲の生存中の味方を回復'],
+ ['雪村こはる','SSR','ZONE',20,'koharu','雪結び','slow',112,5,'補給上手','range',1.15,'狙った地点の周囲にいる敵を5秒減速'],
+ ['春野まひる','SR','SUMMON',22,'mahiru','春風の手当','heal',165,16,'すばやい移動','speed',1.18,'広い範囲の生存中の味方を回復'],
  ['灰原いろは','SSR','SR',19,'iroha','灰色の閃光','pierceWide',1,52,'集中','dmg',1.10,'当たり判定の広い高威力の貫通弾'],
- ['桃瀬ゆめ','SSR','HG',23,'yume','夢色の結界','barrier',7,32,'夢の装填','rate',1.20,'前方に敵弾を止める耐久32のバリアを7秒展開'],
+ ['桃瀬ゆめ','SSR','SUMMON',23,'yume','夢色の結界','barrier',7,32,'夢の装填','rate',1.20,'前方に敵弾を止める耐久32のバリアを7秒展開'],
  ['稲葉つむぎ','R','BLADE',27,'tsumugi','踏み込み斬り','bladeStep',82,18,'前衛の構え','guard',0.90,'敵に踏み込んで一閃。3秒間、自分の被ダメージ30％軽減'],
  ['月城れい','SSR','BLADE',29,'rei','月影の一閃','bladeMoon',126,44,'研ぎ澄ます刃','dmg',1.10,'前方の広い範囲を斬り、命中した敵が5秒間受けるダメージを30％増やす'],
  ['風間さやか','SR','BLADE',28,'sayaka','木の葉返し','bladeRing',90,34,'受け流し','guard',0.80,'周囲の敵を一閃し、自分の周りの敵弾を打ち消す'],

@@ -9,7 +9,7 @@ const BGM_PATTERNS={
     bass:[40,48,50,47], arp:[[52,59,64],[48,55,60],[50,57,62],[47,54,59]]
   }
 };
-const FX_TYPES=new Set(['HG','SMG','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR']);
+const FX_TYPES=new Set(['ZONE','SUMMON','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR']);
 const AUDIO={
   ctx:null,music:null,effects:null,out:null,noise:null,step:0,next:0,mode:null,level:{bgm:.55,se:.7},last:new Map(),
   titleBuf:null,titleSrc:null,titleFailed:false,titleLoading:false,
@@ -82,8 +82,8 @@ const AUDIO={
     const hit=(d,h,g)=>this.noiseHit(bus,t,d,h,g*v);
     const note=(from,to,d,g,type='triangle',start=t)=>this.tone(bus,start,from,to,d,g*v,type);
     switch(kind){
-      case 'HG':hit(.055,2200,.22);note(173,94,.07,.16);break;
-      case 'SMG':hit(.033,3200,.19);note(235,147,.044,.12);break;
+      case 'ZONE':hit(.05,4200,.09);note(392,523,.16,.12,'sine');break;
+      case 'SUMMON':hit(.09,320,.2);note(110,62,.2,.16);break;
       case 'AR':hit(.074,1770,.23);note(144,76,.084,.17);break;
       case 'SR':hit(.12,1180,.28);note(125,48,.14,.19);break;
       case 'blade':hit(.083,3600,.11);note(740,430,.074,.08,'sine');break;
@@ -184,8 +184,8 @@ function takeSounds(sounds){
 
 // 画面に重ねる玩具風の武器。元の立ち絵はそのまま使う。
 const GUN_ART={
- HG:{length:13,body:8,tint:'#83b9dc'},
- SMG:{length:18,body:12,tint:'#9acfa6'},
+ ZONE:{length:12,body:7,tint:'#8fe6c4'},
+ SUMMON:{length:14,body:9,tint:'#e8c27a'},
  AR:{length:22,body:15,tint:'#dfac70'},
  SR:{length:25,body:13,tint:'#bfa1e8'}
 };
@@ -223,8 +223,10 @@ function poseFrame(a,pose){
 }
 // Cosmetic silhouettes only: the existing attack ranges and hitboxes are unchanged.
 const WEAPON_SHAPES={
-  HG:{main:[[-6,-5],[9,-5],[12,-3],[12,1],[2,1],[0,7],[-5,7],[-4,1],[-6,1]],trim:[[-5,-4],[9,-4],[9,-2],[-5,-2]],parts:[[9,-3,4,3]]},
-  SMG:{main:[[-9,-3],[-3,-3],[-1,-5],[13,-5],[16,-3],[16,1],[8,1],[8,8],[4,8],[4,1],[0,1],[-1,5],[-5,5],[-5,1],[-9,1]],trim:[[-3,-4],[14,-4],[14,-2],[-3,-2]],parts:[[15,-3,3,3],[-9,-2,4,2]]},
+  // 範囲魔法：先に丸い宝玉がついた短い杖
+  ZONE:{main:[[-8,-2],[10,-2],[12,-1],[12,1],[10,2],[-8,2]],trim:[[-6,-1],[9,-1],[9,0],[-6,0]],parts:[[11,-2,4,4]]},
+  // 召喚魔法：呪文の刻まれた石板
+  SUMMON:{main:[[-6,-4],[8,-4],[9,0],[8,5],[-6,5],[-7,0]],trim:[[-4,-3],[7,-3],[7,-1],[-4,-1]],parts:[[-3,1,4,3]]},
   AR:{main:[[-11,-5],[-5,-5],[-2,-4],[15,-4],[17,-3],[17,1],[9,1],[10,6],[8,8],[5,4],[5,1],[0,1],[-1,5],[-4,4],[-4,1],[-8,1],[-11,3]],trim:[[-3,-3],[15,-3],[15,-1],[-3,-1]],parts:[[15,-2,7,2],[2,-6,8,2]]},
   SR:{main:[[-12,-5],[-5,-5],[-3,-3],[13,-3],[14,-2],[14,1],[7,1],[6,4],[3,4],[3,1],[-1,1],[-2,5],[-6,4],[-6,0],[-11,2]],trim:[[-3,-2],[11,-2],[11,0],[-3,0]],parts:[[12,-1.6,13,1.8],[0,-7,12,3],[2,-5,2,2],[8,-5,2,2],[22,-2.5,3,3]]}
 };
@@ -298,7 +300,7 @@ function drawLayeredShot(a,direction){
   paintWeapon(ctx,a.c.wpn,a.flash,a.c.rar);
   if(direction!==0){
     ctx.fillStyle='#f1c5a2';ctx.strokeStyle='#211f33';ctx.lineWidth=.8;
-    for(const [x,y] of (a.c.wpn==='HG'?[[0,3],[5,1]]:[[0,3],[10,2]])){
+    for(const [x,y] of [[0,3],[10,2]]){
       ctx.beginPath();ctx.ellipse(x,y,2.5,2.2,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     }
   }
@@ -315,7 +317,7 @@ function makeRun(groups,online=false,stage=null){
   });
   return{
     allies,online,stage,remoteGear,won:false,reward:null,breachCount:0,phase:1,phaseT:0,need:0,kills:0,total:0,coins:0,t:0,
-    enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],blastImpacts:[],spawnCd:0,spawned:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
+    enemies:[],bullets:[],enemyShots:[],cover:makeCover(),pops:[],blastImpacts:[],zones:[],golems:[],spawnCd:0,spawned:0,paused:false,over:false,cardCursor:0,soundSeq:0,soundEvents:[],
     controlled:Array.from({length:COOP_SLOTS},(_,slot)=>allies.find(a=>a.owner===slot)?.idx??-1),
     autoMove:Array(COOP_SLOTS).fill(false),autoSkill:Array(COOP_SLOTS).fill(false),
     moves:Array(COOP_SLOTS).fill(null),aim:Array(COOP_SLOTS).fill(null),lastPoint:Array(COOP_SLOTS).fill(null),
@@ -492,7 +494,7 @@ function dropCardSlot(slot){
 }
 // 取った強化を画面に並べる。同じ強化を重ねるほど光が強くなる。
 // 左上のアイコン並び。武器・固有・強化を、取った数つきのアイコンで並べる（自分の分だけ）。
-const WEAPON_TILE_NAMES={DAGGER:{t:'ダガー',c:'#d9c27a'},SG:{t:'散弾',c:'#ffb08a'},MISSILE:{t:'魔法',c:'#c9a6ff'}};
+const WEAPON_TILE_NAMES={DAGGER:{t:'ダガー',c:'#d9c27a'},SG:{t:'散弾',c:'#ffb08a'},MISSILE:{t:'爆発魔法',c:'#c9a6ff'}};
 function weaponTileOf(id){
   if(WEAPON_TILE_NAMES[id])return WEAPON_TILE_NAMES[id];
   if(id.endsWith('+'))return {t:EXTRA_WEAPONS[id]?.name??id,c:'#ffd36b'};

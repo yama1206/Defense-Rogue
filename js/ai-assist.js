@@ -8,12 +8,14 @@ function avgX(list){return list.length?list.reduce((s,a)=>s+a.x,0)/list.length:W
 
 // 距離・突破の近さ・耐久はおおむね0〜1。大きい重みほど優先。
 const AI_WEIGHTS={
-  HG:{near:1, breach:0, engaged:0, durable:0, finish:2},
-  SMG:{near:0, breach:1, engaged:0, durable:0, finish:0},
   AR:{near:1, breach:0, engaged:2, durable:0, finish:0},
   SR:{near:0, breach:0, engaged:0, durable:1, finish:0},
-  // 魔法：近くの敵をまとめて狙う（爆発で周りもまとめて削る）
-  MAGIC:{near:1, breach:0, engaged:1, durable:0, finish:0}
+  // 爆発魔法：近くの敵をまとめて狙う（爆発で周りもまとめて削る）
+  MAGIC:{near:1, breach:0, engaged:1, durable:0, finish:0},
+  // 範囲魔法：敵が固まっている場所を狙う（陣の中で長く当てる）
+  ZONE:{near:1, breach:0, engaged:1, durable:0, finish:0},
+  // 召喚魔法：倒せそうな敵を優先して、ゴーレムを向かわせる
+  SUMMON:{near:1, breach:0, engaged:0, durable:0, finish:2}
 };
 
 function incomingDamage(enemies,bullets){
@@ -29,8 +31,8 @@ function incomingDamage(enemies,bullets){
 }
 
 function pickTarget(wpn,cands,x,range,damage,pending,y=TY(),element){
-  // 重みが未登録の武器でも止まらないよう、標準（HG）の重みで代用する
-  const w=AI_WEIGHTS[wpn]??AI_WEIGHTS.HG;
+  // 重みが未登録の武器でも止まらないよう、標準（AR）の重みで代用する
+  const w=AI_WEIGHTS[wpn]??AI_WEIGHTS.AR;
   let best=null,bestScore=-Infinity;
   for(const e of cands){
     if(e.hp<=(pending.get(e)||0))continue;
@@ -73,8 +75,8 @@ function moveAlly(a,dt,alive,R){
     spd*=0.6;
   }else{
     switch(a.c.wpn){
-      case 'HG': {const e=nearest(free,a.x,TY());if(e)tx=e.x;break;}
-      case 'SMG':{let e=null;for(const f of free)if(!e||f.y>e.y)e=f;if(e)tx=e.x;else tx=avgX(alive);break;}
+      case 'SUMMON': {const e=nearest(free,a.x,TY());if(e)tx=e.x;break;}
+      case 'ZONE':{let e=null;for(const f of free)if(!e||f.y>e.y)e=f;if(e)tx=e.x;else tx=avgX(alive);break;}
       case 'AR': tx=avgX(alive);break;
       case 'SR': {const e=nearest(enemies,a.x,TY());if(e)tx=e.x<W/2?W-40:40;break;}
     }
