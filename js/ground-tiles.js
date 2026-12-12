@@ -188,11 +188,13 @@ function groundGrid(layout,cols,rows,gh){
 }
 
 // 1マスの地面の種類（groundGrid と同じ規則を、1マスずつ計算する）
-function groundCellId(layout,c,r,cols,rows,gh){
+function groundCellId(layout,c,r,cols,rows,gh,roam=false){
   const size=GROUND_DRAW_PX;
   for(const rule of layout.rules){
     if(rule.col!==undefined){if(c===Math.floor(rule.col*cols))return rule.tile;continue;}
     if(rule.row!==undefined){if(r===Math.floor(rule.row*rows))return rule.tile;continue;}
+    // 広い世界では、世界の割合で決める地域（rect）は使わない（道だけ残す）
+    if(roam)continue;
     const fx=(c*size+size/2)/WW(),fy=(r*size+size/2)/gh;
     if(fx>=rule.rect[0]&&fx<rule.rect[2]&&fy>=rule.rect[1]&&fy<rule.rect[3])return rule.tile;
   }
@@ -208,7 +210,7 @@ function drawGroundRoam(layoutId,layout,top){
   const c0=Math.max(0,Math.floor((camera.x-x0)/size)-1),c1=Math.min(cols-1,Math.ceil((camera.x+W-x0)/size)+1);
   const r0=Math.max(0,Math.floor((camera.y-y0)/size)-1),r1=Math.min(rows-1,Math.ceil((camera.y+H-y0)/size)+1);
   const atlas=groundAtlasFor(layoutId,layout),P=GROUND_SRC_PX,dirs=[[0,-1],[1,0],[0,1],[-1,0]];
-  const cell=(c,r)=>(c<0||r<0||c>=cols||r>=rows)?undefined:groundCellId(layout,c,r,cols,rows,gh);
+  const cell=(c,r)=>(c<0||r<0||c>=cols||r>=rows)?undefined:groundCellId(layout,c,r,cols,rows,gh,true);
   const draw=(id,v,c,r,flip,rot,overlap)=>{
     const s=atlas.slots.get(id+':'+v);if(!s)return;
     const x=x0+c*size,y=y0+r*size,n=size+overlap;

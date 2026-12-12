@@ -9,19 +9,25 @@ const FREE_FIELD={pace:1.35,hp:1,fast:.25,tank:.15};
 const waveTotal=waves=>waves.reduce((sum,n)=>sum+n,0);
 const wavesFor=stage=>Array(phaseCountOf(stage)).fill(0);
 // キャンペーンの章は3フェーズ、イベント・訓練・挑戦・自由出撃は従来どおり
-const phaseCountOf=stage=>stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
+// 探索・救出は制限時間の長さ分のフェーズ数にする（1フェーズ60秒）
+const phaseCountOf=stage=>{
+  const m=stage&&missionObjective(stage);
+  if(m&&m.limit)return Math.ceil(m.limit/60);
+  return stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
+};
 // 1フェーズは全モード共通で1分（キャンペーンは3フェーズ、ほかも3フェーズ）
 const phaseSecondsOf=stage=>phaseCountOf(stage)===CAMPAIGN_PHASES?CAMPAIGN_PHASE_SECONDS:PHASE_SECONDS;
 // 特殊任務の目標（学園の中心からのずれ at:[x,y]、制限時間 limit は秒）。
 // rescue＝生徒が目的地へたどり着く（倒れたら失敗）／explore＝目的地へ行く（時間内）／defend＝制限時間まで防ぐ（侵入は maxBreach まで）
-// 探索・救出は広い世界（battle.js の ROAM_SCALE_X / Y）に置き、目的地は中心から約4000〜5500pxの遠くに置く
+// 探索・救出は実質無限の世界（battle.js の ROAM_SCALE）。目的地は中心から約5万px先。
+// 標準速度（約170px/秒）の味方で、まっすぐ歩いて約5分かかる距離。制限時間は8分。
 const MISSION_OBJECTIVES={
-  '1-2':{kind:'explore',at:[-2600,-4300],limit:180},
-  '1-4':{kind:'rescue',at:[3000,-3900],limit:150},
-  '2-2':{kind:'explore',at:[-3100,3000],limit:180},
+  '1-2':{kind:'explore',at:[-36000,-36000],limit:480},
+  '1-4':{kind:'rescue',at:[40800,-30600],limit:480},
+  '2-2':{kind:'explore',at:[-30600,40800],limit:480},
   '2-4':{kind:'defend',limit:150,maxBreach:6},
-  '3-2':{kind:'explore',at:[2800,4800],limit:180},
-  '3-4':{kind:'rescue',at:[-2900,-4600],limit:180},
+  '3-2':{kind:'explore',at:[20000,46000],limit:480},
+  '3-4':{kind:'rescue',at:[-46000,-20000],limit:480},
 };
 const missionObjective=stage=>stage&&!stage.event&&!stage.training?(MISSION_OBJECTIVES[stage.id]??null):null;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;

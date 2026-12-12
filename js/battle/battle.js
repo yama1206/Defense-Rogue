@@ -4,7 +4,8 @@
 // 世界を広げるときは WORLD_SCALE_X / WORLD_SCALE_Y を大きくする。戦場の座標は WW()・WH() を使う。
 const WORLD_SCALE_X=3,WORLD_SCALE_Y=3;
 // 探索・救出はもっと広い世界（ヴァンパイアサバイバー風）。防衛と通常の迎撃は従来の広さ
-const ROAM_SCALE_X=18,ROAM_SCALE_Y=15;
+// 探索・救出の世界は学園の300倍（端まで行けない広さ＝実質無限）。端の判定は残してある
+const ROAM_SCALE_X=300,ROAM_SCALE_Y=300;
 const WW=()=>W*(roamMission()?ROAM_SCALE_X:WORLD_SCALE_X),WH=()=>H*(roamMission()?ROAM_SCALE_Y:WORLD_SCALE_Y);
 const camera={x:0,y:0};
 // 自分の操作キャラを画面の中央に置く（世界の端では止める）
@@ -621,7 +622,7 @@ function roamSpawnCenter(R){
 }
 function missionTarget(m){const c=BASE_CENTER();return m.at?{x:c.x+m.at[0],y:c.y+m.at[1]}:null;}
 function missionText(R,m){
-  const left=Math.max(0,Math.ceil(m.limit-R.phaseT));
+  const left=Math.max(0,Math.ceil(m.limit-(R.missionT||0)));
   const name={rescue:'救出',explore:'探索',defend:'防衛'}[m.kind];
   if(m.kind==='defend')return `${name} 残り${left}秒｜侵入 ${R.breachCount}/${m.maxBreach}`;
   return `${name} 残り${left}秒｜${m.kind==='rescue'?'救出地点へ':'目的地へ'}`;
@@ -632,16 +633,19 @@ function failMission(R,reason){
   pop(c.x,c.y-BASE_R-24,reason,'#ff8080');
   gameOver();
 }
-function checkMission(R){
+function checkMission(R,dt){
   const m=missionObjective(R.stage);
-  if(!m||R.over||R.paused)return;
+  if(!m||R.over)return;
+  // 任務の経過時間（フェーズはカード選びのたびにリセットされるので、別に数える）
+  if(!R.paused)R.missionT=(R.missionT||0)+dt;
+  if(R.paused)return;
   if(m.kind==='rescue'&&R.allies.some(a=>a.hp<=0)){failMission(R,'生徒が倒れた');return;}
   if(m.kind==='defend'&&R.breachCount>m.maxBreach){failMission(R,'防衛線を越えられた');return;}
   const target=missionTarget(m);
   if(target&&m.kind!=='defend'&&R.allies.some(a=>a.hp>0&&Math.hypot(a.x-target.x,a.y-target.y)<=MISSION_REACH)){
     finishMission();return;
   }
-  if(R.phaseT>=m.limit){
+  if((R.missionT||0)>=m.limit){
     if(m.kind==='defend'&&R.breachCount<=m.maxBreach)finishMission();
     else failMission(R,'時間切れ');
   }
@@ -797,7 +801,7 @@ function update(dt){
   updateRevive(R,dt);
   updateFacilities(R,dt);
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
-  checkMission(R);
+  checkMission(R,dt);
   for(const p of R.pops){p.y-=40*dt;p.life-=dt;}
   R.pops=R.pops.filter(p=>p.life>0);
   if(R.phaseT>=phaseSecondsOf(R.stage)&&!R.paused&&!R.over){
