@@ -646,7 +646,9 @@ function missionText(R,m){
   const left=Math.max(0,Math.ceil(m.limit-(R.missionT||0)));
   const name={rescue:'救出',explore:'探索',defend:'防衛'}[m.kind];
   if(m.kind==='defend')return `${name} 残り${left}秒｜侵入 ${R.breachCount}/${m.maxBreach}`;
-  return `${name} 残り${left}秒｜${m.kind==='rescue'?'救出地点へ':'目的地へ'}`;
+  const goal=missionTarget(m),me=manualUnit(R,mySlot());
+  const dist=goal&&me?`｜あと${Math.max(0,Math.round(Math.hypot(goal.x-me.x,goal.y-me.y)/10))}m`:'';
+  return `${name} 残り${left}秒｜${m.kind==='rescue'?'救出地点へ':'目的地へ'}${dist}`;
 }
 function failMission(R,reason){
   if(R.over)return;

@@ -50,6 +50,12 @@ function pickTarget(wpn,cands,x,range,damage,pending,y=TY(),element){
 
 // 武器種ごとの移動判断（画面上の敵の状況を見て動く）
 function moveAlly(a,dt,alive,R){
+  // 探索・救出でAUTO（移動と射撃）がオンのときは、目的地へ向かって歩く（射撃はそのまま自動）
+  const mission=R.autoMove?.[a.owner]?missionObjective(R.stage):null;
+  if(mission&&mission.kind!=='defend'){
+    const goal=missionTarget(mission);
+    if(goal){walkTo(a,goal.x,goal.y,dt);return;}
+  }
   const w=weaponOf(a.c);
   const enemies=R.enemies;
   if(a.c.wpn==='BLADE'){
