@@ -627,10 +627,10 @@ function renderCards(){
   for(const id of (run.cardIdsBy?.[me]??[])){
     const c=cardOf(run,me,id),b=document.createElement('button');
     if(!c)continue;
-    b.className='card'+(c.char?' char-card':'');b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
+    b.className='card'+(c.char?' char-card':'')+(c.evolve?' evolve-card':'');b.disabled=!own||!!(c.weapon&&!weaponAvailableFor(run,c.weapon,me));
     b.setAttribute('aria-label',c.t+'。'+c.d);
     const lv=id===CHAR_PICK?charLvOf(run,me)-1:isEvolvePick(id)?0:(run.cardLevelsBy?.[me]?.[id]??0);
-    const ic=c.char?'#ffd36b':upgradeIconColor(c);
+    const ic=c.char?'#ffd36b':c.evolve?'#ff3b3b':upgradeIconColor(c);
     b.style.setProperty('--ic',ic);
     const power=c.weapon?`<em class="cu-power">攻撃力 ${weaponPowerAt(c.weapon,lv)||'なし'} → ${weaponPowerAt(c.weapon,lv+1)}</em>`:'';
     b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body">${c.char?'<span class="cu-tag">キャラ固有</span>':''}<b>${c.t}</b><small>${c.d}</small>${power}<span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${c.evolve?'進化':lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;

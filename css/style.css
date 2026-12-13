@@ -73,6 +73,10 @@ canvas{touch-action:none}
 /* キャラ固有カード（金色の枠と「キャラ固有」の印で区別する） */
 #cards .card.char-card{--ic:#ffd36b;background:linear-gradient(180deg,#4a3a12,#241d0b)}
 #cards .card.char-card b{color:#fff3c9}
+#cards .card.evolve-card{--ic:#ff3b3b;border-width:3px;background:linear-gradient(180deg,#6a1016,#260509);animation:evolvePulse 1.2s ease-in-out infinite alternate}
+#cards .card.evolve-card b{color:#ffd0d0;text-shadow:0 0 8px #ff3b3b}
+#cards .card.evolve-card em{color:#ff8a8a}
+@keyframes evolvePulse{from{box-shadow:inset 0 0 0 2px #ff6b6b66,0 0 10px #ff3b3b88}to{box-shadow:inset 0 0 0 2px #ff6b6b99,0 0 24px #ff3b3bcc}}
 .cu-tag{display:inline-block;font-size:10px;font-weight:700;color:#2a1d00;background:#ffd36b;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:middle}
 .cu-chip.char-chip{border-color:#ffd36b;color:#ffe9a8;background:linear-gradient(180deg,#4a3a12,#241d0b)}
 
