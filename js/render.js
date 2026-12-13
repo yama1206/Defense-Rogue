@@ -13,6 +13,10 @@ function drawPlayerShot(b){
   const dot=(r,col,alpha=1)=>{ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=col;ctx.beginPath();ctx.arc(b.x,b.y,r,0,Math.PI*2);ctx.fill();ctx.restore();};
   ctx.save();
   switch(b.style){
+    case 'FACILITY_CANNON': // 迎撃砲の爆発弾：大きめの火の玉
+      trail(22,5,.45,'#ff9d5c');dot(5,'#ffb36b');dot(2.2,'#fff1d6');break;
+    case 'FACILITY_GUN': // 迎撃銃の弱い弾：小さな黄色い粒
+      trail(8,1.6,.5,'#e8f7b0');dot(2.2,'#f4ffd6');break;
     case 'AR': // 中くらいの弾に、長めの尾
       trail(18,3,.5,color);dot(3.8,color);dot(1.5,'#fff7e6');break;
     case 'SR': // 細く長い貫通レーザー
@@ -121,6 +125,9 @@ function draw(){
     ctx.fillStyle=w.temp?'#9baaff':'#8ee8ae';ctx.fillRect(w.x-w.w/2,w.y-w.h/2-5,w.w*Math.max(0,w.hp/w.max),3);
   }
 
+  // 初期設備：迎撃砲（左）と迎撃銃（右）
+  {const p=cannonPos();ctx.fillStyle='#5d6b86';ctx.fillRect(p.x-8,p.y-5,16,11);ctx.fillStyle='#c9d3e6';ctx.fillRect(p.x-3,p.y-10,10,6);}
+  {const p=gunPos();ctx.fillStyle='#6f8a5a';ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d8e8c4';ctx.fillRect(p.x-1,p.y-9,2,8);}
   // 設備：電撃銃（光の線は発射から少しの間だけ見える）
   if(run.facilities?.has('electric')){const g=electricGunPos();ctx.fillStyle='#ffe066';ctx.beginPath();ctx.arc(g.x,g.y,9,0,Math.PI*2);ctx.fill();}
   for(const z of run.zaps??[]){ctx.strokeStyle='#ffe066';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(z.x1,z.y1);ctx.lineTo(z.x2,z.y2);ctx.stroke();ctx.lineWidth=1;}

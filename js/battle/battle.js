@@ -587,9 +587,46 @@ function updateRevive(R,dt){
 const ELECTRIC_GUN={cd:1.4,range:260,dmg:12,slow:1.5,zapLife:.18};
 const BARRIER_TUNE={cd:30,life:8,hp:40,w:92,h:12};
 function electricGunPos(){const c=BASE_CENTER();return{x:c.x,y:c.y-BASE_R-10};}
+// 初期設備：迎撃砲（学園の左）と迎撃銃（学園の右）。どの任務でも最初から撃つ。
+// 迎撃砲は爆発する弾（魔法と同じ爆発）で、地上の敵だけを狙う。迎撃銃は弱い弾を3発ばら撒き、飛行敵も狙える。
+const CANNON_TUNE={cd:2.4,range:300,speed:520,dmg:30,blastR:62};
+const GUN_TUNE={cd:.45,range:280,speed:700,dmg:4,spread:.2,pellets:3};
+function cannonPos(){const c=BASE_CENTER();return{x:c.x-BASE_R-16,y:c.y+6};}
+function gunPos(){const c=BASE_CENTER();return{x:c.x+BASE_R+16,y:c.y+6};}
+// 設備の弾を1発出す（プレイヤーの弾と同じ配列に入れて、当たり判定と描画を共有する）
+function fireFacilityShot(R,from,ang,speed,range,extra){
+  R.bullets.push({x:from.x,y:from.y,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,hit:new Set(),
+    life:range/speed,owner:null,pierce:false,skill:true,radius:3,blast:false,element:null,style:'FACILITY_GUN',...extra});
+}
+function updateInitialFacilities(R,dt){
+  R.cannonCd=(R.cannonCd??0)-dt;
+  R.gunCd=(R.gunCd??0)-dt;
+  const cp=cannonPos(),gp=gunPos();
+  const ground=e=>e.hp>0&&!e.flying&&e.y>=-e.r;
+  if(R.cannonCd<=0){
+    const tgt=nearest(R.enemies.filter(e=>ground(e)&&Math.hypot(e.x-cp.x,e.y-cp.y)<=CANNON_TUNE.range),cp.x,cp.y);
+    if(tgt){
+      R.cannonCd=CANNON_TUNE.cd;
+      const ang=Math.atan2(tgt.y-cp.y,tgt.x-cp.x);
+      fireFacilityShot(R,cp,ang,CANNON_TUNE.speed,CANNON_TUNE.range,{dmg:CANNON_TUNE.dmg,blast:true,blastR:CANNON_TUNE.blastR,radius:5,style:'FACILITY_CANNON',target:tgt});
+    }
+  }
+  if(R.gunCd<=0){
+    const tgt=nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-gp.x,e.y-gp.y)<=GUN_TUNE.range),gp.x,gp.y);
+    if(tgt){
+      R.gunCd=GUN_TUNE.cd;
+      const base=Math.atan2(tgt.y-gp.y,tgt.x-gp.x);
+      for(let i=0;i<GUN_TUNE.pellets;i++){
+        const off=(i-(GUN_TUNE.pellets-1)/2)*GUN_TUNE.spread;
+        fireFacilityShot(R,gp,base+off,GUN_TUNE.speed,GUN_TUNE.range,{dmg:GUN_TUNE.dmg,style:'FACILITY_GUN'});
+      }
+    }
+  }
+}
 function updateFacilities(R,dt){
   R.facilities??=new Set(R.stage?.facilities??[]);
   R.zaps=(R.zaps??[]).filter(z=>(z.t-=dt)>0);
+  updateInitialFacilities(R,dt);
   if(R.facilities.has('electric')){
     R.electricCd=(R.electricCd??0)-dt;
     const g=electricGunPos();

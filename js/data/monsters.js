@@ -114,7 +114,7 @@ const MONSTER_QUESTS={
   // 訓練施設（基礎迎撃演習）はやさしめ
   'training':{zako:6,tank:9},
   // チャレンジ（月替わり）
-  'challenge':{zako:22,tank:37},
+  'challenge':{zako:[19,21,22],tank:37},
 };
 
 const monsterArtOf=id=>MONSTERS[id-1].art;
@@ -139,6 +139,7 @@ const isBigMonster=id=>{const t=MONSTERS[id-1]?.tier;return t==='中ボス'||t==
 function pickMonster(R,type){
   const key=R.challenge?'challenge':R.stage?.event?'event':R.stage?.training?'training':'campaign-'+(campaignChapter(R.stage)?.id??'chapter-1');
   const q=MONSTER_QUESTS[key]??{};
-  const id=type==='tank'?(q.tank??q.zako):q.zako;
-  return id&&!isBigMonster(id)?id:0;
+  // 雑魚は候補から1種類を選ぶ（候補が複数ある挑戦は、1回の挑戦で3種類ほど出る）
+  const pool=[].concat(type==='tank'?(q.tank??q.zako):q.zako).filter(id=>id&&!isBigMonster(id));
+  return pool.length?pool[Math.floor(rnd()*pool.length)]:0;
 }
