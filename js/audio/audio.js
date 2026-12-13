@@ -672,6 +672,25 @@ function startCardTimer(own){
   };
   tick();cardTimer=setInterval(tick,250);
 }
+// AUTO（移動と射撃）がオンのときは、強化を自動で選ぶ。
+// 武器の枠がまだ空いている間は、まだ持っていない武器のカードを優先し、枠が埋まったらランダムに選ぶ。
+// ヒールは、ほかに選べるものがないときだけ使う。
+let autoPickKey=null;
+function autoPickCard(){
+  if(!run?.paused||run.over||!$('cardOv').classList.contains('show'))return;
+  const me=N.role==='guest'?N.slot:0;
+  if(!run.autoMove?.[me]||!run.cardPending?.includes(me)||hasPicked(run,me))return;
+  const offer=run.cardIdsBy?.[me]??[];
+  const key=run.phase+'|'+offer.join(',');
+  if(autoPickKey===key)return;
+  const ok=offer.filter(id=>id===CHAR_PICK||isEvolvePick(id)||(CARDS[id]&&(!CARDS[id].weapon||weaponAvailableFor(run,CARDS[id].weapon,me))));
+  if(!ok.length&&!offer.includes(HEAL_PICK))return;
+  const base=baseWeaponIdsOf(run,me);
+  const newWeapon=ok.filter(id=>{const w=CARDS[id]?.weapon;return w&&!base.includes(w)&&!(run.weaponLevels?.[me]?.[w]>0);});
+  const pool=newWeapon.length?newWeapon:ok.length?ok:[HEAL_PICK];
+  autoPickKey=key;
+  pickOption(pool[Math.floor(Math.random()*pool.length)]);
+}
 function renderCards(){
   stopCardTimer();
   const me=N.role==='guest'?N.slot:0, pending=run.cardPending||[];
@@ -705,6 +724,7 @@ function renderCards(){
   box.appendChild(heal);
   $('cardOv').classList.add('show');
   startCardTimer(own);
+  autoPickCard();
 }
 function pickOption(id){
   if(N.role==='guest'){
