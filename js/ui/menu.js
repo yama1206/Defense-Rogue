@@ -337,7 +337,7 @@ function renderStudentDetail(box,c){
   const rank=limitLevels[c.name]||0,promoted=c.name===promotedStarter,w=weaponOf(c),lv=studentLevelOf(studentLevels[c.name]);
   const lines=[
     [catalogRarity(c),elementLabel(c)+'属性',w.name,owned.includes(c.name)?'Lv.'+lv+'・'+rank+'凸':'未所持（Lv.1基準）'].join(' ｜ '),
-    '最大HP '+limitHP(c,rank,promoted,lv)+' ｜ 基本攻撃 '+shownAttack(c,rank,promoted,lv)+' ｜ 移動速度 '+Math.round(w.speed*(c.passive.stat==='speed'?c.passive.mul:1)),
+    '最大HP '+limitHP(c,rank,promoted,lv)+' ｜ 基本攻撃 '+shownAttack(c,rank,promoted,lv)+' ｜ 移動速度 '+Math.round(MOVE_SPEED*(c.passive.stat==='speed'?c.passive.mul:1)),
     'スキル：'+c.active.name+'（'+c.active.desc+'）','固有カード：'+passiveText(c),
     c.limited?'入手：限定ガチャ':c.name===BLADE_STUDENT?'入手：1-1クリア、ガチャ':'入手：ガチャ'
   ];
