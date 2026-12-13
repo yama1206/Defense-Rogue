@@ -556,7 +556,6 @@ function renderTeacherIcon(){
   const c=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
   $('teacherIconView').innerHTML=c?`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`:TEACHER_SILHOUETTE[teacherIcon.gender];
   $('teacherIconBtn').className='campus-id-emblem teacher-frame-'+teacherFrame;
-  $('friendOwnCode').textContent=playerCode;
 }
 // アイコン・枠・自己紹介の編集（下書きを作って、決定で反映する）
 let profileDraft=null;
@@ -703,7 +702,7 @@ function renderChallenge(){
   const xpLeft=Math.max(0,(CHALLENGE_LEVEL-1)*TEACHER_LEVEL_XP-teacherXP);
   $('challengeStatus').textContent=unlocked?`今月の到達記録：${best} / ${CHALLENGE_PHASES.length} フェーズクリア`:
     `先生Lv.${CHALLENGE_LEVEL}で解放｜現在 Lv.${teacher.level}・あと ${numJP(xpLeft)} XP`;
-  $('challengeStart').disabled=$('challengeHost').disabled=$('challengeJoin').disabled=!unlocked;
+  $('challengeStart').disabled=$('challengeHost').disabled=!unlocked;
   $('challengeStart').textContent=unlocked?'1人で出撃':'先生Lv.10で解放';
   $('challengePhases').replaceChildren(...CHALLENGE_PHASES.map((_,i)=>{
     const node=document.createElement('li'),phase=i+1;
@@ -1325,5 +1324,5 @@ addEventListener('keydown',e=>{
 function openEventBrief(){const b=document.querySelector('#eventOv .event-brief');b.classList.add('open');$('eventSortie').focus?.({preventScroll:true});}
 function closeEventBrief(){document.querySelector('#eventOv .event-brief')?.classList.remove('open');}
 $('eventBriefClose').onclick=()=>{closeEventBrief();$('eventMissions').children[eventSelected%5]?.focus?.({preventScroll:true});};
-for(const id of ['eventSortie','eventHost','eventJoin','eventReplayIntro','eventReplayOutro'])$(id).addEventListener('click',closeEventBrief);
+for(const id of ['eventSortie','eventHost','eventReplayIntro','eventReplayOutro'])$(id).addEventListener('click',closeEventBrief);
 $('eventBack').addEventListener('click',closeEventBrief);
