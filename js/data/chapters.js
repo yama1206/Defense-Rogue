@@ -1022,17 +1022,13 @@ function claimLoginBonus(now=new Date()){
   }
   return b.gift;
 }
+// 絵の中の7つのカード（月→日の順）。今週の日付と曜日の並びは絵と同じ。
 function renderLoginBonus(justKey=null,now=new Date()){
   const todayKey=localDateKey(now);
   const cells=loginWeekDates(now).map((d,i)=>{
     const b=loginBonusOf(d),claimed=loginBonusDays.includes(b.key),cell=document.createElement('div');
-    cell.className='login-day'+(b.key===todayKey?' today':'')+(b.key>todayKey?' future':'');
-    const label=document.createElement('strong');label.textContent=LOGIN_WEEK_LABELS[i];
-    const date=document.createElement('span');date.className='login-date';date.textContent=`${d.getMonth()+1}/${d.getDate()}`;
-    const icon=document.createElement('span');icon.className='login-icon '+(b.gift.kind==='coins'?'coin':'book');icon.textContent=b.gift.kind==='coins'?'🪙':'📘';
-    const amount=document.createElement('span');amount.className='login-amount';
-    amount.textContent=b.gift.kind==='coins'?`コイン ${b.gift.amount}`:`経験値の書 ${b.gift.amount}`;
-    cell.append(label,date,icon,amount);
+    cell.className='login-day';cell.dataset.i=String(i);
+    cell.setAttribute('aria-label',`${LOGIN_WEEK_LABELS[i]}曜日 ${d.getMonth()+1}/${d.getDate()}${b.key===todayKey?' 今日':''}${claimed?' 受け取り済み':''}`);
     if(claimed){
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
       svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('aria-hidden','true');

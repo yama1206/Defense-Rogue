@@ -1002,20 +1002,22 @@ canvas{touch-action:none}
 .tutorial-card .pick-controls{justify-content:center}
 .tutorial-body{white-space:pre-line;line-height:1.7;margin:0}
 
-/* ログインボーナス：7日分の表。今日の曜日を赤丸で囲む */
-.login-card{width:min(92vw,720px);padding:18px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+/* ログインボーナス：絵を背景に、7つのカードの上へ赤丸を描く */
+.login-card{width:min(94vw,760px);padding:14px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .login-card h2{margin:0}
-.login-week{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
-.login-day{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:10px;background:#f6ecd6;color:#2a2118;border:2px solid #d8c28f}
-.login-day strong{font-size:18px}
-.login-date{font-size:12px;opacity:.7}
-.login-day.future{opacity:.55}
-.login-day.today{border-color:#b8860b;box-shadow:0 0 0 2px #f2c94c inset}
-.login-icon{font-size:26px;line-height:1.1;margin:2px 0}
-.login-amount{font-size:13px;font-weight:700}
-.login-circle{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);pointer-events:none}
-.login-circle path{fill:none;stroke:#d7262e;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.9;stroke-dasharray:320;stroke-dashoffset:0}
+.login-art{position:relative;width:100%}
+.login-art img{display:block;width:100%;height:auto;border-radius:10px}
+.login-week{position:absolute;inset:0;pointer-events:none}
+.login-day{position:absolute;width:var(--w);height:var(--h);left:var(--x);top:var(--y)}
+.login-day[data-i="0"]{--x:12%;--y:24.7%;--w:18.3%;--h:32.3%}
+.login-day[data-i="1"]{--x:31.4%;--y:24.7%;--w:18%;--h:32.3%}
+.login-day[data-i="2"]{--x:50.6%;--y:24.7%;--w:18%;--h:32.3%}
+.login-day[data-i="3"]{--x:69.8%;--y:24.7%;--w:18%;--h:32.3%}
+.login-day[data-i="4"]{--x:19.2%;--y:59%;--w:19.3%;--h:32.5%}
+.login-day[data-i="5"]{--x:40.2%;--y:59%;--w:19.5%;--h:32.5%}
+.login-day[data-i="6"]{--x:61.4%;--y:59%;--w:19.5%;--h:32.5%}
+.login-circle{position:absolute;inset:-6%;width:112%;height:112%;overflow:visible}
+.login-circle path{fill:none;stroke:#d7262e;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.92;stroke-dasharray:320;stroke-dashoffset:0}
 .login-circle.draw path{stroke-dashoffset:320;animation:loginDraw .7s ease-out .15s forwards}
 @keyframes loginDraw{to{stroke-dashoffset:0}}
-.login-result{font-weight:700;min-height:1.4em;margin:4px 0}
-@media (max-width:520px){.login-week{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.login-result{font-weight:700;min-height:1.4em;margin:2px 0}
