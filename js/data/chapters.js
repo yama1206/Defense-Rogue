@@ -406,6 +406,20 @@ let campaignSave=readCampaignSave(),teacherXP=0;
 const missionCleared=(stage,index)=>index<campaignSave.cleared&&!campaignSave.pending.includes(stage.id);
 let selectedMission=CAMPAIGN[0].id;
 let teacherName='先生';
+// 身分証のアイコン（シルエットか手に入れた仲間）・枠（0金・1銀・2緑）・自己紹介・フレンドコード
+let teacherIcon={kind:'sil',gender:'f'},teacherFrame=0,teacherIntro='',playerCode=makePlayerCode();
+function makePlayerCode(){return String(Math.floor(Math.random()*1e8)).padStart(8,'0');}
+function sanitizeTeacherIcon(v,owned){
+  if(v&&v.kind==='sil'&&(v.gender==='m'||v.gender==='f'))return {kind:'sil',gender:v.gender};
+  if(v&&v.kind==='char'&&typeof v.name==='string'&&owned.includes(v.name))return {kind:'char',name:v.name};
+  return {kind:'sil',gender:'f'};
+}
+const sanitizeFrame=v=>Number.isInteger(v)&&v>=0&&v<=2?v:0;
+const sanitizeIntro=v=>typeof v==='string'?Array.from(v.trim()).slice(0,60).join(''):'';
+const TEACHER_SILHOUETTE={
+  f:'<svg viewBox="0 0 64 64"><path d="M32 9c-10 0-15 7-15 16v8c0 6 2 11 5 14l-2 9h26l-2-9c3-3 5-8 5-14v-8c0-9-5-16-17-16z"/><path d="M12 60c0-13 8-20 20-20s20 7 20 20z"/></svg>',
+  m:'<svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="11"/><path d="M21 19c0-8 5-12 11-12s11 4 11 12c-3-3-7-4-11-4s-8 1-11 4z"/><path d="M12 60c0-14 8-22 20-22s20 8 20 22z"/></svg>'
+};
 function sanitizeTeacherName(v){
   const t=typeof v==='string'?Array.from(v.trim()).slice(0,8).join(''):'';
   return t||'先生';
@@ -522,7 +536,7 @@ function openTeacherName(){
   $('teacherNameInput').focus?.({preventScroll:true});
 }
 $('teacherIdCard').onclick=openTeacherName;
-$('teacherIdCard').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openTeacherName();}};
+$('teacherIdCard').onkeydown=e=>{if(e.target===$('teacherIdCard')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTeacherName();}};
 $('teacherNameCancel').onclick=()=>$('nameOv').classList.remove('show');
 $('teacherNameSave').onclick=()=>{
   teacherName=sanitizeTeacherName($('teacherNameInput').value);
@@ -532,11 +546,51 @@ $('teacherNameSave').onclick=()=>{
 function renderTeacher(){
   const p=teacherProgress(),level=`先生 Lv.${p.level}`;
   $('teacherName').textContent=teacherName;
+  renderTeacherIcon();
   $('teacherLevel').textContent=level;
   $('teacherProgress').max=p.need;$('teacherProgress').value=p.xp;
   $('teacherXPText').textContent=`次のレベルまで ${p.need-p.xp} XP`;
   $('campaignTeacher').textContent=`${level}｜次のレベルまで ${p.need-p.xp} XP`;
 }
+function renderTeacherIcon(){
+  const c=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
+  $('teacherIconView').innerHTML=c?`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`:TEACHER_SILHOUETTE[teacherIcon.gender];
+  $('teacherIconBtn').className='campus-id-emblem teacher-frame-'+teacherFrame;
+  $('friendOwnCode').textContent=playerCode;
+}
+// アイコン・枠・自己紹介の編集（下書きを作って、決定で反映する）
+let profileDraft=null;
+function openProfile(){
+  profileDraft={icon:{...teacherIcon},frame:teacherFrame};
+  $('teacherIntroInput').value=teacherIntro;
+  renderProfileDraft();
+  $('profileOv').classList.add('show');
+}
+function renderProfileDraft(){
+  const d=profileDraft;
+  document.querySelectorAll('#profileOv [data-gender]').forEach(b=>b.classList.toggle('on',d.icon.kind==='sil'&&d.icon.gender===b.dataset.gender));
+  document.querySelectorAll('#profileOv [data-frame]').forEach(b=>b.classList.toggle('on',Number(b.dataset.frame)===d.frame));
+  const box=$('profileChars');
+  box.replaceChildren(...owned.map(name=>{
+    const c=charOf(name);if(!c)return null;
+    const b=document.createElement('button');
+    b.type='button';b.className='profile-pick'+(d.icon.kind==='char'&&d.icon.name===name?' on':'');
+    b.setAttribute('aria-label',name);
+    b.innerHTML=`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`;
+    b.onclick=()=>{d.icon={kind:'char',name};renderProfileDraft();};
+    return b;
+  }).filter(Boolean));
+}
+document.querySelectorAll('#profileOv [data-gender]').forEach(b=>b.onclick=()=>{profileDraft.icon={kind:'sil',gender:b.dataset.gender};renderProfileDraft();});
+document.querySelectorAll('#profileOv [data-frame]').forEach(b=>b.onclick=()=>{profileDraft.frame=Number(b.dataset.frame);renderProfileDraft();});
+$('profileCancel').onclick=()=>$('profileOv').classList.remove('show');
+$('profileSave').onclick=()=>{
+  teacherIcon={...profileDraft.icon};teacherFrame=profileDraft.frame;
+  teacherIntro=sanitizeIntro($('teacherIntroInput').value);
+  $('profileOv').classList.remove('show');
+  renderTeacherIcon();save();
+};
+$('teacherIconBtn').onclick=e=>{e.stopPropagation();openProfile();};
 function creditCompletedChapters(){
   const bonuses=[];
   for(const chapter of CAMPAIGN_CHAPTERS){
@@ -1165,6 +1219,8 @@ try{
     gearBag=readGears(s.gears);gearEquips=readGearEquips(s.equips,owned,gearBag);equipQuest=readEquipQuest(s.equipQuest);skipSortiePick=s.skipSortiePick===true;controlScheme=s.controlScheme==='drag'?'drag':'stick';
     gearSeq=gearBag.reduce((max,g)=>Math.max(max,g.id),0)+1;
     teacherName=sanitizeTeacherName(s.teacherName);
+    teacherIcon=sanitizeTeacherIcon(s.teacherIcon,owned);teacherFrame=sanitizeFrame(s.teacherFrame);teacherIntro=sanitizeIntro(s.teacherIntro);
+    playerCode=/^[0-9]{8}$/.test(s.playerCode)?s.playerCode:makePlayerCode();
     for(const id of owned){
       const level=studentLevelOf(studentLevels[id]);
       const xp=s.studentXP?.[id];
@@ -1207,7 +1263,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,teacherIcon,teacherFrame,teacherIntro,playerCode,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

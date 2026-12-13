@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>迎撃学園</title>
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.211">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.212">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="迎撃学園">
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.211">
+<link rel="stylesheet" href="css/style.css?v=0.7.212">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -39,7 +39,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.211</span>
+  <span class="title-version">v0.7.212</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -121,6 +121,10 @@
         <span class="campus-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h5"/></svg></span>
         <span class="campus-stop-copy"><span class="campus-stop-place">資料室</span><strong>キャラクター図鑑</strong><small id="catalogHomeHint">学生データ</small></span>
       </button>
+      <button class="btn campus-stop campus-friend" type="button" id="friendBtn">
+        <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.8-3.4 3-5.2 5.5-5.2s4.7 1.8 5.5 5.2M16 11a2.7 2.7 0 1 0 0-5.4M17.5 14.6c1.8.5 2.9 2.2 3.3 4.9"/></svg></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">交流室</span><strong>フレンド</strong><small>友だちの情報を見る</small></span>
+      </button>
       <button class="btn campus-stop campus-settings" type="button" id="settingsBtn">
         <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v5m0 4v7m5-16v9m0 4v3m5-16v3m0 4v9"/><circle cx="7" cy="11" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="17" cy="9" r="2"/></svg></span>
         <span class="campus-stop-copy"><span class="campus-stop-place">職員室</span><strong>設定</strong><small>音量・操作・セーブ</small></span>
@@ -129,12 +133,7 @@
       </main>
       <aside class="campus-side" aria-label="先生と出撃班">
         <section class="campus-id" id="teacherIdCard" aria-label="先生の身分証（タップで名前を変更）" tabindex="0">
-          <div class="campus-id-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<path d="M32 4 50 12v20c0 11-6 20-18 28C20 52 14 43 14 32V12Z" fill="#152b37" stroke="#dbbe7d" stroke-width="2"/>
-<path d="M32 8 46 15v17c0 9-5 17-14 24-9-7-14-15-14-24V15Z" fill="none" stroke="#e5c88c" stroke-opacity=".46"/>
-<path d="M31 28c-9 0-11-8-6-10 3-1 5 1 7 4 2-3 5-5 7-4 5 2 3 10-6 10m3 3c8-6 14 2 9 5-2 1-4 1-7 0 1 4 0 6-2 7-5 2-8-4-5-10m-2 0c3 6 0 12-5 10-2-1-3-3-2-7-3 1-5 1-7 0-5-3 1-11 9-5" fill="#7fbfb0"/>
-<circle cx="32" cy="30" r="2.2" fill="#e8cb8d"/><path d="m32 47 2 3-2 3-2-3Z" fill="#e8cb8d"/>
-</svg></div>
+          <button class="campus-id-emblem" id="teacherIconBtn" type="button" aria-label="先生のアイコンと自己紹介を変える"><span id="teacherIconView"></span></button>
           <div class="teacher-profile">
             <p class="campus-kicker">先生の身分証</p>
             <div class="teacher-row"><strong id="teacherName"></strong><strong id="teacherLevel"></strong><progress id="teacherProgress" aria-label="次の先生レベルまでの経験値" value="0" max="100"></progress></div>
@@ -650,6 +649,42 @@
     <button class="chip" id="questClose" type="button">閉じる</button>
   </div>
 </section>
+<section id="profileOv" class="ov quest-ov" aria-labelledby="profileTitle">
+  <div class="quest-box profile-box">
+    <h3 id="profileTitle">先生のアイコン</h3>
+    <p class="note">シルエットか、手に入れた仲間からアイコンを選べます。</p>
+    <div class="profile-row"><button class="profile-pick" type="button" data-gender="f" aria-label="女性のシルエット"><svg viewBox="0 0 64 64"><path d="M32 9c-10 0-15 7-15 16v8c0 6 2 11 5 14l-2 9h26l-2-9c3-3 5-8 5-14v-8c0-9-5-16-17-16z"/><path d="M12 60c0-13 8-20 20-20s20 7 20 20z"/></svg></button><button class="profile-pick" type="button" data-gender="m" aria-label="男性のシルエット"><svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="11"/><path d="M21 19c0-8 5-12 11-12s11 4 11 12c-3-3-7-4-11-4s-8 1-11 4z"/><path d="M12 60c0-14 8-22 20-22s20 8 20 22z"/></svg></button></div>
+    <div class="profile-chars" id="profileChars"></div>
+    <p class="note">枠</p>
+    <div class="profile-row">
+      <button class="chip" type="button" data-frame="0">金の枠</button>
+      <button class="chip" type="button" data-frame="1">銀の枠</button>
+      <button class="chip" type="button" data-frame="2">緑の枠</button>
+    </div>
+    <label class="note" for="teacherIntroInput">自己紹介（60文字まで）</label>
+    <textarea id="teacherIntroInput" maxlength="60" rows="3" style="font:inherit;padding:10px;border-radius:10px;border:1px solid #aecbea66;background:#0d1626;color:#fff;width:100%;box-sizing:border-box"></textarea>
+    <button class="btn" id="profileSave" type="button">決定</button>
+    <button class="chip" id="profileCancel" type="button">やめる</button>
+  </div>
+</section>
+<section id="friendOv" class="ov app-screen" aria-labelledby="friendTitle">
+  <div class="screen-inner">
+    <header class="screen-header">
+      <button class="chip float-back" id="friendBack" type="button">戻る</button>
+      <h2 id="friendTitle" tabindex="-1">フレンド</h2>
+    </header>
+    <section class="screen-card">
+      <h3>あなたのフレンドコード</h3>
+      <p><strong id="friendOwnCode" class="friend-code"></strong></p>
+      <p class="note">フレンドに、このコードを教えてください。</p>
+    </section>
+    <section class="screen-card">
+      <h3>フレンド</h3>
+      <div id="friendList"><p class="note">まだフレンドがいません。</p></div>
+      <p class="note">フレンドの追加・オンライン表示・部屋への参加は、つなぎ方を決めてから作ります。</p>
+    </section>
+  </div>
+</section>
 <section id="nameOv" class="ov quest-ov" aria-labelledby="nameTitle">
   <div class="quest-box">
     <h3 id="nameTitle">先生の名前</h3>
@@ -734,26 +769,26 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/version.js?v=0.7.211"></script>
-<script src="js/boot.js?v=0.7.211"></script>
-<script src="js/core/random.js?v=0.7.211"></script>
-<script src="js/data/monsters.js?v=0.7.211"></script>
-<script src="js/data/weapons.js?v=0.7.211"></script>
-<script src="js/data/phase-cards.js?v=0.7.211"></script>
-<script src="js/core/save.js?v=0.7.211"></script>
-<script src="js/core/equipment.js?v=0.7.211"></script>
-<script src="js/core/gear-raid.js?v=0.7.211"></script>
-<script src="js/data/chapters.js?v=0.7.211"></script>
-<script src="js/ui/menu.js?v=0.7.211"></script>
-<script src="js/core/run.js?v=0.7.211"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.211"></script>
-  <script src="js/audio/audio.js?v=0.7.211"></script>
-<script src="js/ai-assist.js?v=0.7.211"></script>
-<script src="js/battle/battle.js?v=0.7.211"></script>
-<script src="js/ground-tiles.js?v=0.7.211"></script>
-<script src="js/render.js?v=0.7.211"></script>
-<script src="js/coop/netplay.js?v=0.7.211"></script>
-<script src="js/ui/tutorial.js?v=0.7.211"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.211"></script>
+<script src="js/version.js?v=0.7.212"></script>
+<script src="js/boot.js?v=0.7.212"></script>
+<script src="js/core/random.js?v=0.7.212"></script>
+<script src="js/data/monsters.js?v=0.7.212"></script>
+<script src="js/data/weapons.js?v=0.7.212"></script>
+<script src="js/data/phase-cards.js?v=0.7.212"></script>
+<script src="js/core/save.js?v=0.7.212"></script>
+<script src="js/core/equipment.js?v=0.7.212"></script>
+<script src="js/core/gear-raid.js?v=0.7.212"></script>
+<script src="js/data/chapters.js?v=0.7.212"></script>
+<script src="js/ui/menu.js?v=0.7.212"></script>
+<script src="js/core/run.js?v=0.7.212"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.212"></script>
+  <script src="js/audio/audio.js?v=0.7.212"></script>
+<script src="js/ai-assist.js?v=0.7.212"></script>
+<script src="js/battle/battle.js?v=0.7.212"></script>
+<script src="js/ground-tiles.js?v=0.7.212"></script>
+<script src="js/render.js?v=0.7.212"></script>
+<script src="js/coop/netplay.js?v=0.7.212"></script>
+<script src="js/ui/tutorial.js?v=0.7.212"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.212"></script>
 </body>
 </html>

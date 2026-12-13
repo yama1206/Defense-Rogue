@@ -761,7 +761,8 @@ canvas{touch-action:none}
 #mailStatus{color:#ffe4ac;font-size:13px;margin:0}
 #mailStatus:empty{display:none}
 .mail-letter .chip{min-height:42px}
-#menuOv #settingsBtn{grid-column:1/-1}
+#menuOv #settingsBtn{grid-column:auto}
+.campus-friend{--accent:#c8b8f0}
 .campus-id,.campus-home .home-party{
   min-width:0;text-align:left;padding:11px 12px;border:1px solid #cbad6955;border-radius:10px;background:linear-gradient(120deg,#203a3ddd,#192c33);box-shadow:inset 0 0 0 2px #efce8811;
 }
@@ -1030,3 +1031,22 @@ canvas{touch-action:none}
 .cu-evo-ic{width:24px;height:24px;display:inline-grid;place-items:center;border-radius:50%;background:#0c1430;border:1px solid #ffe9a8}
 .cu-evo-ic svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cu-evo-ic .wicon{width:18px;height:18px}
+
+/* 身分証のアイコンと枠（金・銀・緑）、アイコン・自己紹介の編集、フレンド画面 */
+.campus-id-emblem{padding:0;border:2px solid #e5c27a;background:#10222b;cursor:pointer;display:grid;place-items:center;border-radius:50%;overflow:hidden;width:46px;height:46px;opacity:1}
+.campus-id-emblem.teacher-frame-1{border-color:#c9d6de}
+.campus-id-emblem.teacher-frame-2{border-color:#9ccf9a;border-style:dashed}
+#teacherIconView{width:100%;height:100%;display:grid;place-items:center;color:#dbe9e4}
+#teacherIconView svg{width:78%;height:78%;fill:currentColor}
+#teacherIconView img{width:100%;height:100%;object-fit:cover}
+.profile-box{max-height:calc(100dvh - 24px);overflow:auto}
+.profile-row{display:flex;flex-wrap:wrap;gap:8px}
+.profile-chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:170px;overflow:auto;padding:2px}
+.profile-pick{width:52px;height:52px;border-radius:50%;border:2px solid #556677;background:#0d1626;padding:3px;display:grid;place-items:center;cursor:pointer}
+.profile-pick.on{border-color:#ffe08a;box-shadow:0 0 8px #ffe08a88}
+.profile-pick svg{width:80%;height:80%;fill:#dbe9e4}
+.profile-pick img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.profile-row .chip.on,.profile-row .chip[aria-pressed="true"]{outline:2px solid #ffe08a}
+#profileOv .profile-row [data-frame].on{outline:2px solid #ffe08a}
+#profileOv .profile-row [data-gender].on{border-color:#ffe08a;box-shadow:0 0 8px #ffe08a88}
+.friend-code{font-size:22px;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:#ffe9b0}

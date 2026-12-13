@@ -175,7 +175,7 @@ $('saveResetConfirm').onclick=confirmSaveReset;
 $('saveResetCancel').onclick=cancelSaveReset;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('saveResetOv').classList.contains('show'))cancelSaveReset();});
 
-for(const name of ['training','gacha','catalog','achievements','mail','settings']){
+for(const name of ['training','gacha','catalog','achievements','mail','friend','settings']){
   const screen=$(name+'Ov'),entry=$(name+'Btn');
   entry.onclick=()=>{
     if(run||N.mode)return;
