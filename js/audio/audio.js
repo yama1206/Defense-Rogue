@@ -591,7 +591,13 @@ function renderUpgradeStrip(){
     if(!c||!(lv>0))continue;
     tiles.push(strapTile(upgradeIconSvg(upgradeIconKey(c)),`${c.t}｜Lv${lv}`,upgradeIconColor(c),lv));
   }
-  $('upgradeStrip').replaceChildren(...tiles);
+  // 経験値バー：左から溜まって、いっぱいになるとレベルアップ（強化カードが出る）
+  const xpBar=document.createElement('div');xpBar.className='xp-bar';
+  const need=xpNeed(run.level),pct=Math.max(0,Math.min(100,run.xp/need*100));
+  xpBar.title=`経験値 ${Math.floor(run.xp)}/${need}`;
+  const fill=document.createElement('div');fill.className='xp-fill';fill.style.width=pct+'%';
+  xpBar.appendChild(fill);
+  $('upgradeStrip').replaceChildren(xpBar,...tiles);
 }
 // 戦闘メニュー：取った武器・強化・レベルを一覧で見る（開いている間は戦闘を止める）
 let battleMenuOpen=false;
