@@ -426,11 +426,6 @@ function castSummon(R,a,p,damage){
   pop(p.x,p.y-20,'召喚','#f5d58a');
   soundEvent(R,'SUMMON',a.owner);
 }
-// 次のゴーレムを出せるまでの時間。攻撃間隔短縮がLv最大のときは待たず、次の攻撃でまた出す（ほぼ常に出ている）。
-function summonReuseDelay(R,owner){
-  const lv=Object.entries(R.cardLevelsBy?.[owner]??{}).find(([id])=>CARDS[id]?.t==='攻撃間隔短縮')?.[1]??0;
-  return lv>=UPGRADE_MAX_LEVEL?0:GOLEM_REUSE_DELAY;
-}
 function updateGolems(R,dt){
   R.summonCd??={};
   for(const k of Object.keys(R.summonCd))R.summonCd[k]=Math.max(0,R.summonCd[k]-dt);
@@ -453,7 +448,7 @@ function updateGolems(R,dt){
   }
   R.golems=R.golems.filter(g=>g.life>0&&g.hp>0);
   // ゴーレムが消えた人は、GOLEM_REUSE_DELAY 秒後から次を出せる
-  for(const o of before)if(!R.golems.some(g=>g.owner===o))R.summonCd[o]=summonReuseDelay(R,o);
+  for(const o of before)if(!R.golems.some(g=>g.owner===o))R.summonCd[o]=GOLEM_REUSE_DELAY;
 }
 // ゴーレムの体力：敵の攻撃を受けると減る。0になったら消える
 function damageGolem(g,dmg){
