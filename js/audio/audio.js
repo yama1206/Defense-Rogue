@@ -338,7 +338,7 @@ function startMission(){
 function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
 
 // 戦闘中のレベルに必要な経験値。敵が増えて倒す数が増えたぶん、上がりにくいように2倍にしている。
-function xpNeed(level){return 12+6*level;}
+function xpNeed(level){return 12+12*level;}
 function hasPicked(R,slot){return Object.prototype.hasOwnProperty.call(R.cardPicks||{},slot);}
 function sanitizePicks(o){
   const out={};
@@ -637,7 +637,7 @@ function renderCards(){
     const ic=c.char?'#ffd36b':c.evolve?'#ff3b3b':upgradeIconColor(c);
     b.style.setProperty('--ic',ic);
     const power=c.weapon?`<em class="cu-power">攻撃力 ${weaponPowerAt(c.weapon,lv)||'なし'} → ${weaponPowerAt(c.weapon,lv+1)}</em>`:'';
-    b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body">${c.char?'<span class="cu-tag">キャラ固有</span>':''}<b>${c.t}</b><small>${c.d}</small>${power}<span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${c.evolve?'進化':lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;
+    b.innerHTML=`<span class="cu-icon">${upgradeIconSvg(upgradeIconKey(c))}</span><span class="cu-body">${c.char?'<span class="cu-tag">キャラ固有</span>':''}<b>${c.t}</b>${evolveBadgeOf(c)}<small>${c.d}</small>${power}<span class="cu-lv"><span class="cu-pips">${upgradePips(lv)}</span><em>${c.evolve?'進化':lv===0?'NEW':`Lv.${lv} → ${lv+1}`}</em></span></span>`;
     b.onclick=()=>pickOption(id);
     box.appendChild(b);
   }

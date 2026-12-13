@@ -19,15 +19,15 @@ const phaseCountOf=stage=>{
 const phaseSecondsOf=stage=>phaseCountOf(stage)===CAMPAIGN_PHASES?CAMPAIGN_PHASE_SECONDS:PHASE_SECONDS;
 // 特殊任務の目標（学園の中心からのずれ at:[x,y]、制限時間 limit は秒）。
 // rescue＝生徒が目的地へたどり着く（倒れたら失敗）／explore＝目的地へ行く（時間内）／defend＝制限時間まで防ぐ（侵入は maxBreach まで）
-// 探索・救出は実質無限の世界（battle.js の ROAM_SCALE）。目的地は中心から約5万px先。
-// 標準速度（約170px/秒）の味方で、まっすぐ歩いて約5分かかる距離。制限時間は8分。
+// 探索・救出は実質無限の世界（battle.js の ROAM_SCALE）。目的地は中心から約2万5千px先（前の半分）。
+// 標準速度（約170px/秒）の味方で、まっすぐ歩いて約2分半かかる距離。制限時間は8分。
 const MISSION_OBJECTIVES={
-  '1-2':{kind:'explore',at:[-18000,-18000],limit:480},
-  '1-4':{kind:'rescue',at:[20400,-15300],limit:480},
-  '2-2':{kind:'explore',at:[-15300,20400],limit:480},
+  '1-2':{kind:'explore',at:[-9000,-9000],limit:480},
+  '1-4':{kind:'rescue',at:[10200,-7650],limit:480},
+  '2-2':{kind:'explore',at:[-7650,10200],limit:480},
   '2-4':{kind:'defend',limit:150,maxBreach:6},
-  '3-2':{kind:'explore',at:[10000,23000],limit:480},
-  '3-4':{kind:'rescue',at:[-23000,-10000],limit:480},
+  '3-2':{kind:'explore',at:[5000,11500],limit:480},
+  '3-4':{kind:'rescue',at:[-11500,-5000],limit:480},
 };
 const missionObjective=stage=>stage&&!stage.event&&!stage.training?(MISSION_OBJECTIVES[stage.id]??null):null;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;

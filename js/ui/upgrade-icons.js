@@ -45,3 +45,15 @@ function upgradeIconColor(c){
 function upgradePips(lv,max=UPGRADE_MAX_LEVEL){
   return '●'.repeat(Math.min(lv,max))+'○'.repeat(Math.max(0,max-lv));
 }
+
+// 進化の材料になる強化カードには、対応する武器のアイコンを出す（進化：相性のよい武器と重ねると進化）
+function evolveWeaponsOf(c){
+  if(!c||c.evolve||c.char||c.weapon||!c.icon||typeof WEAPON_EVOLUTIONS==='undefined')return [];
+  return WEAPON_EVOLUTIONS.filter(e=>e.partner===c.icon).map(e=>e.weapon);
+}
+function evolveBadgeOf(c){
+  const ws=evolveWeaponsOf(c);
+  if(!ws.length)return '';
+  const names=ws.map(w=>(WEAPONS[w]??EXTRA_WEAPONS[w])?.name??w).join('・');
+  return `<span class="cu-evo" title="${names}と重ねると進化">`+ws.map(w=>`<i class="cu-evo-ic">${upgradeIconSvg(w)}</i>`).join('')+'<em>進化の材料</em></span>';
+}

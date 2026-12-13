@@ -1024,3 +1024,9 @@ canvas{touch-action:none}
 #loginOv{cursor:pointer}
 .login-result.prompt{animation:loginPrompt 1.2s ease-in-out infinite}
 @keyframes loginPrompt{50%{opacity:.45}}
+
+/* 進化の材料になる強化カードの武器アイコン */
+.cu-evo{display:flex;align-items:center;gap:4px;font-size:11px;color:#ffe9a8;font-weight:700}
+.cu-evo-ic{width:24px;height:24px;display:inline-grid;place-items:center;border-radius:50%;background:#0c1430;border:1px solid #ffe9a8}
+.cu-evo-ic svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cu-evo-ic .wicon{width:18px;height:18px}
