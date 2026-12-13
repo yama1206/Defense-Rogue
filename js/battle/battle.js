@@ -464,7 +464,7 @@ const EXTRA_WEAPONS={
   SUMMON:{interval:1/WEAPONS.SUMMON.rate,dmg:WEAPONS.SUMMON.dmg,fire:(R,a,t,d)=>castSummon(R,a,t,d)},
   AR:{interval:1/WEAPONS.AR.rate,dmg:WEAPONS.AR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.AR.range,skill:true});}},
   SR:{interval:1/WEAPONS.SR.rate,dmg:WEAPONS.SR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SR.range,skill:true,pierce:true});}},
-  BLADE:{interval:0.9,dmg:WEAPONS.BLADE.dmg,fire:(R,a,t,d)=>{bladeSwing(R,a,Math.atan2(t.y-a.y,t.x-a.x),110,d*1.5,Math.PI/8);}}
+  BLADE:{interval:0.9,dmg:WEAPONS.BLADE.dmg,fire:(R,a,t,d)=>{bladeSwing(R,a,Math.atan2(t.y-a.y,t.x-a.x),73,d*1.5,Math.PI/8);}}
 };
 function weaponCap(R){
   const n=R.online?Math.max(1,N.activeSlots().length):1;
