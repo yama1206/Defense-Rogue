@@ -69,6 +69,10 @@ const MONSTERS=[
   {id:48,name:'旋風魔',tier:'上級',group:'精霊',move:'浮遊',attack:'吸引・風刃',base:'normal',behavior:'wave',art:'assets/monsters/48-senpuma.webp'},
   {id:49,name:'鏡面魔',tier:'中ボス',group:'精霊',move:'浮遊',attack:'攻撃反射',base:'normal',behavior:'armor',art:'assets/monsters/49-kyomenma.webp'},
   {id:50,name:'虚空門',tier:'大ボス',group:'精霊',move:'瞬間移動',attack:'瞬間移動・モンスター召喚',base:'tank',behavior:'fan',art:'assets/monsters/50-kokuukumon.webp'},
+  {id:51,name:'腐羽鷲',tier:'一般',group:'鳥',move:'飛行',attack:'空中急降下・腐食の羽',base:'fast',behavior:'charge',art:'assets/monsters/51-fushuushuu.webp'},
+  {id:52,name:'禿鷹',tier:'上級',group:'鳥',move:'飛行',attack:'腐肉の吐き散らし',base:'normal',behavior:'fan',art:'assets/monsters/52-hagetaka.webp'},
+  {id:53,name:'斑梟',tier:'上級',group:'鳥',move:'飛行',attack:'羽ばたきの鱗粉',base:'normal',behavior:'wave',art:'assets/monsters/53-hankyou.webp'},
+  {id:54,name:'毒鴉',tier:'一般',group:'鳥',move:'飛行',attack:'連続の啄み',base:'fast',behavior:'barrage',art:'assets/monsters/54-dokuan.webp'},
 ];
 
 // 雑魚の絵の割り当て（クエストごと）。id は上の MONSTERS の id。
