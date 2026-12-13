@@ -610,6 +610,12 @@ function updateFacilities(R,dt){
   }
 }
 const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
+// 迎撃（通常）の敵の波：約30秒ごとに多い時と少ない時を繰り返す。最大は今の2倍。フェーズが進むほど増える。
+const WAVE_PERIOD=30,WAVE_MIN=.25,WAVE_MAX=2;
+function waveMulAt(R){
+  const wave=WAVE_MIN+(WAVE_MAX-WAVE_MIN)*(.5-.5*Math.cos(Math.PI*2*R.t/WAVE_PERIOD));
+  return wave*Math.min(1,.5+.15*(R.phase-1));
+}
 // 敵の降りてくる速さ（全体の体感を落ち着かせる倍率）
 const ENEMY_SPEED_MUL=.68;
 // 特殊任務（救出・探索・防衛）の判定。目的地には味方が MISSION_REACH 以内に入ると到着。
@@ -670,7 +676,7 @@ function update(dt){
   if(R.spawnCd<=0&&!R.bossStarted&&R.phaseT<phaseSecondsOf(R.stage)){
     // フェーズの始めの数秒は敵を少なめに出す（落ち着いて立ち上がれるように）
     const early=R.phaseT<EARLY_PHASE_SECONDS?EARLY_PHASE_DENSITY:1;
-    const n=Math.max(1,Math.round(waveBurst(R.phase)*ENEMY_DENSITY*early*(roamMission()?ROAM_ENEMY_MUL:1))),step=R.phase-1,late=Math.max(0,R.phase-5);
+    const n=Math.max(1,Math.round(waveBurst(R.phase)*ENEMY_DENSITY*early*(roamMission()?ROAM_ENEMY_MUL:waveMulAt(R)))),step=R.phase-1,late=Math.max(0,R.phase-5);
     const stage=R.challenge?CHALLENGE_FIELD:R.stage??FREE_FIELD,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
     const tankShare=stage.tank+late*(R.challenge ? .022 : .009);

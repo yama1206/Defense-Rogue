@@ -52,7 +52,7 @@ function charCardOf(R,slot){
 }
 function applyChar(R,slot){R.charLv??={};R.charLv[slot]=charLvOf(R,slot)+1;}
 // 強化カードの表示データ。固有カード（CHAR_PICK）はキャラから作る。
-function cardOf(R,slot,id){return id===CHAR_PICK?charCardOf(R,slot):CARDS[id];}
+function cardOf(R,slot,id){return id===CHAR_PICK?charCardOf(R,slot):isEvolvePick(id)?evolutionCardOf(EVOLVE_PICK_BASE-id):CARDS[id];}
 // 武器カードの攻撃力（1発あたり・キャラの強化は含まない）。Lvごとの増え方は追加武器の計算と同じ。Lv0は「なし」。
 function weaponPowerAt(weaponId,lv){
   const w=EXTRA_WEAPONS[weaponId];
