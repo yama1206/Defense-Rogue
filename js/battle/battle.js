@@ -612,6 +612,8 @@ const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 const ENEMY_SPEED_MUL=.68;
 // 特殊任務（救出・探索・防衛）の判定。目的地には味方が MISSION_REACH 以内に入ると到着。
 const MISSION_REACH=46;
+const ROAM_ENEMY_MUL=2; // 探索・救出は敵の数を増やす（遠くで消える分を補う。仮）
+const ROAM_DESPAWN_R=1100; // 探索・救出で、生きている味方からこれ以上離れた敵は消える（仮）
 const ROAM_SPAWN_R=460; // 探索・救出で、敵が味方のまわりから湧く距離（画面の外）
 function roamMission(){const m=typeof run!=='undefined'&&run?missionObjective(run.stage):null;return !!m&&m.kind!=='defend';}
 // 探索・救出の敵の湧き位置：生きている味方の中心
@@ -666,7 +668,7 @@ function update(dt){
   if(R.spawnCd<=0&&!R.bossStarted&&R.phaseT<phaseSecondsOf(R.stage)){
     // フェーズの始めの数秒は敵を少なめに出す（落ち着いて立ち上がれるように）
     const early=R.phaseT<EARLY_PHASE_SECONDS?EARLY_PHASE_DENSITY:1;
-    const n=Math.max(1,Math.round(waveBurst(R.phase)*ENEMY_DENSITY*early)),step=R.phase-1,late=Math.max(0,R.phase-5);
+    const n=Math.max(1,Math.round(waveBurst(R.phase)*ENEMY_DENSITY*early*(roamMission()?ROAM_ENEMY_MUL:1))),step=R.phase-1,late=Math.max(0,R.phase-5);
     const stage=R.challenge?CHALLENGE_FIELD:R.stage??FREE_FIELD,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
     const tankShare=stage.tank+late*(R.challenge ? .022 : .009);
@@ -714,6 +716,8 @@ function update(dt){
   for(const e of R.enemies){
     e.slow=Math.max(0,(e.slow||0)-dt);e.mark=Math.max(0,(e.mark||0)-dt);
     if(e.hp<=0)continue;
+    // 探索・救出：味方から遠く離れた敵は消える（倒した扱いにはしない）
+    if(roamNow&&!e.boss&&!e.breached&&alive.length&&Math.min(...alive.map(a=>Math.hypot(a.x-e.x,a.y-e.y)))>ROAM_DESPAWN_R){e.vanish=true;continue;}
     if(e.boss){updateChapterBoss(R,e,alive,dt);continue;}
     const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
     const beh=monsterBehavior(e.mon);
@@ -792,6 +796,7 @@ function update(dt){
   advancePlayerBullets(R,dt);
 
   R.enemies=R.enemies.filter(e=>{
+    if(e.vanish)return false;
     if(e.hp>0)return true;
     if(e.boss){R.bossDefeated=true;R.total++;return false;}
     R.kills++;R.total++;R.xp+=1;
