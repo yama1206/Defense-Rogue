@@ -423,7 +423,11 @@ function phaseChest(R){
   return items;
 }
 // 宝箱の結果表示（何が何Lvになったか）。表示中は時間を止める。
-const chestOwnerName=(R,slot)=>{const c=R.allies?.find(a=>a.owner===slot)?.c;return c?displayName(c):'味方';};
+// 宝箱で選ばれた人の表示名は、キャラ名ではなくその人のプレイヤー名にする。
+const chestOwnerName=(R,slot)=>{
+  if(!R.online||slot===N.slot)return N.name();
+  return N.roster?.find(p=>p.slot===slot)?.name||'味方';
+};
 function sanitizeChest(c){
   if(!c||typeof c!=='object'||!Array.isArray(c.items))return null;
   return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),from:Number.isInteger(x?.from)?x.from:0,to:Number.isInteger(x?.to)?x.to:0,desc:String(x?.desc??'').slice(0,80)}))};
