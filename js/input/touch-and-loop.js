@@ -393,9 +393,17 @@ addEventListener('resize',()=>{
     run.bullets=[];run.enemyShots=[];run.blastImpacts=[];
   }
 });
+// タイトルの最初のタップでは進まず、音だけ有効にする。もう一度タップすると進む。
+let titleTapped=false;
 function enterCampus(){
   const title=$('titleOv'),home=$('menuOv');
   if(!title.classList.contains('show')||GACHA_PREVIEW)return;
+  if(!titleTapped){
+    titleTapped=true;
+    AUDIO.arm();
+    $('enterAcademy').textContent='もう一度タップしてはじめる';
+    return;
+  }
   title.classList.remove('show');
   home.classList.add('show');
   home.scrollTop=0;
