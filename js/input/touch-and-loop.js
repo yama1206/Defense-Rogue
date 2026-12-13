@@ -401,6 +401,7 @@ function enterCampus(){
   home.scrollTop=0;
   $('homeTitle').focus?.({preventScroll:true});
   maybeStartTutorial();
+  maybeShowLoginBonus();
 }
 $('titleOv').onclick=enterCampus;
 // Reload the newest build: bypass cached copies with a timestamp query.

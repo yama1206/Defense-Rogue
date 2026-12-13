@@ -993,18 +993,72 @@ function mailGift(m){
 function mailGiftName(g){
   return g.kind==='coins'?'コイン':g.kind==='points'?'学園ポイント':g.kind==='limitedTickets'?'限定チケット':g.kind==='expBooks'?'経験値の書':displayName(charOf(g.student))+'の専用ピース';
 }
-// ログインボーナス：毎日1通。月・水・金はコイン100、それ以外は経験値の書5冊。直近7日分を届ける。
-const LOGIN_BONUS_DAYS=7,LOGIN_BONUS_COINS=100,LOGIN_BONUS_BOOKS=5,LOGIN_COIN_WEEKDAYS=[1,3,5];
+const activeSchoolMail=()=>SCHOOL_MAIL.slice().sort((a,b)=>b.date.localeCompare(a.date));
+// ログインボーナス：ログインした日に1回受け取る。月・水・金はコイン100、それ以外は経験値の書5冊。
+// 受け取った日は loginBonusDays に残し、画面の曜日表に赤丸で出す。
+const LOGIN_BONUS_COINS=100,LOGIN_BONUS_BOOKS=5,LOGIN_COIN_WEEKDAYS=[1,3,5],LOGIN_WEEK_LABELS=['月','火','水','木','金','土','日'];
 const localDateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-function loginBonusMails(now=new Date()){
-  return Array.from({length:LOGIN_BONUS_DAYS},(_,i)=>{
-    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),key=localDateKey(d),coin=LOGIN_COIN_WEEKDAYS.includes(d.getDay());
-    const gift=coin?{kind:'coins',amount:LOGIN_BONUS_COINS}:{kind:'expBooks',amount:LOGIN_BONUS_BOOKS};
-    return {id:'login-'+key,date:key,subject:`ログインボーナス（${key.replaceAll('-','.')}）`,
-      body:`先生へ\n\n毎日のログインボーナスです。${coin?'今日は月・水・金の日なので、コインをお届けします。':'経験値の書をお届けします。'}\n\n迎撃学園 事務局`,gift};
-  });
+let loginBonusDays=[];
+const readLoginDays=raw=>Array.isArray(raw)?raw.filter(k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)).slice(-14):[];
+const loginBonusOf=d=>{
+  const coin=LOGIN_COIN_WEEKDAYS.includes(d.getDay());
+  return {key:localDateKey(d),coin,gift:coin?{kind:'coins',amount:LOGIN_BONUS_COINS}:{kind:'expBooks',amount:LOGIN_BONUS_BOOKS}};
+};
+// 今週（月曜始まり）の7日分
+const loginWeekDates=(now=new Date())=>{const dow=(now.getDay()+6)%7;return Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow+i));};
+// 今日分を受け取る。受け取れたら付与した内容を返す（すでに受け取り済みなら null）
+function claimLoginBonus(now=new Date()){
+  const b=loginBonusOf(now);
+  if(loginBonusDays.includes(b.key))return null;
+  const isCoin=b.gift.kind==='coins',previous=isCoin?coins:expBooks,max=isCoin?Number.MAX_SAFE_INTEGER:9999;
+  if(previous>max-b.gift.amount)return null;
+  if(isCoin)coins+=b.gift.amount;else expBooks+=b.gift.amount;
+  const before=loginBonusDays;
+  loginBonusDays=[...before,b.key].slice(-14);
+  if(!save()){
+    if(isCoin)coins=previous;else expBooks=previous;
+    loginBonusDays=before;
+    return null;
+  }
+  return b.gift;
 }
-const activeSchoolMail=()=>[...loginBonusMails(),...SCHOOL_MAIL].sort((a,b)=>b.date.localeCompare(a.date));
+function renderLoginBonus(justKey=null,now=new Date()){
+  const todayKey=localDateKey(now);
+  const cells=loginWeekDates(now).map((d,i)=>{
+    const b=loginBonusOf(d),claimed=loginBonusDays.includes(b.key),cell=document.createElement('div');
+    cell.className='login-day'+(b.key===todayKey?' today':'')+(b.key>todayKey?' future':'');
+    const label=document.createElement('strong');label.textContent=LOGIN_WEEK_LABELS[i];
+    const date=document.createElement('span');date.className='login-date';date.textContent=`${d.getMonth()+1}/${d.getDate()}`;
+    const icon=document.createElement('span');icon.className='login-icon '+(b.gift.kind==='coins'?'coin':'book');icon.textContent=b.gift.kind==='coins'?'🪙':'📘';
+    const amount=document.createElement('span');amount.className='login-amount';
+    amount.textContent=b.gift.kind==='coins'?`コイン ${b.gift.amount}`:`経験値の書 ${b.gift.amount}`;
+    cell.append(label,date,icon,amount);
+    if(claimed){
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('aria-hidden','true');
+      svg.setAttribute('class','login-circle'+(b.key===justKey?' draw':''));
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('d','M52 12 C82 10 92 30 90 52 C88 78 66 91 46 88 C20 85 8 66 12 44 C16 22 34 12 56 14');
+      svg.append(path);cell.append(svg);
+    }
+    return cell;
+  });
+  $('loginWeek').replaceChildren(...cells);
+  $('loginWeekLabel').textContent=`${now.getMonth()+1}月 ${now.getDate()}日の週`;
+}
+function openLoginBonus(now=new Date()){
+  const gift=claimLoginBonus(now);
+  renderLoginBonus(gift?localDateKey(now):null,now);
+  $('loginResult').textContent=gift?`${gift.kind==='coins'?'コイン':'経験値の書'} ${gift.amount}${gift.kind==='coins'?'個':'冊'}を受け取りました！`:'今日のボーナスは受け取り済みです。';
+  $('loginOv').classList.add('show');
+  $('loginClose').focus?.({preventScroll:true});
+}
+// ログイン時、今日まだ受け取っていなければ開く（初回のチュートリアルが開いているときは開かない）
+function maybeShowLoginBonus(now=new Date()){
+  if(loginBonusDays.includes(localDateKey(now))||$('tutorialOv').classList.contains('show'))return;
+  openLoginBonus(now);
+}
+$('loginClose').onclick=()=>{$('loginOv').classList.remove('show');renderMenu();};
 function mailAttention(m){
   return !schoolMailRead.has(m.id)||!!mailGift(m)&&!schoolMailClaimed.has(m.id);
 }
@@ -1120,6 +1174,7 @@ try{
     drillStars=readDrillStars(s.drillStars);
     breakStars=readBreakStars(s.breakStars);
     expBooks=Number.isSafeInteger(Number(s.expBooks))&&Number(s.expBooks)>0?Math.min(9999,Number(s.expBooks)):0;
+    loginBonusDays=readLoginDays(s.loginBonusDays);
     const minimumTeacherXP=(campaignSave.cleared-campaignSave.pending.length)*TEACHER_CLEAR_XP;
     teacherXP=Math.max(minimumTeacherXP,campaignAmount(s.teacherXP));
     challengeSave=readChallengeSave(s.challenge);
@@ -1142,7 +1197,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }
