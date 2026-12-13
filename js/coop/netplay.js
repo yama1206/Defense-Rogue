@@ -313,6 +313,14 @@ const N={
     if(st?.join){const b=document.createElement('button');b.className='btn';b.textContent='部屋に参加';b.onclick=()=>this.join(id,true);box.appendChild(b);}
   }
 };
+// 診断用の一行をゲスト画面の下に出す（原因調査のあと消す）
+function diagLine(t){
+  let line=document.getElementById('dbgLine');
+  if(!line){line=document.createElement('div');line.id='dbgLine';
+    line.style.cssText='position:fixed;left:0;bottom:0;z-index:99998;background:rgba(0,0,0,.7);color:#9f9;font:10px/1.3 monospace;padding:2px 4px;pointer-events:none';
+    document.body.appendChild(line);}
+  line.textContent=t;
+}
 // 相手から届いたプロフィールを、表示できる形に整える（届いた値は信用しない）
 function readProfile(p){
   const skinOk=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(v);
@@ -419,12 +427,8 @@ Object.assign(N,{
         if(this.tick===before&&Number.isSafeInteger(d.seq)&&d.seq>before)hud.textContent='戦場データを受け取れませんでした。ホストと版を揃えて入り直してください。';
         // 診断用の一行（原因調査のあと消す）：味方・自分の位置・カメラ・画面サイズ
         if(run){
-          let line=document.getElementById('dbgLine');
-          if(!line){line=document.createElement('div');line.id='dbgLine';
-            line.style.cssText='position:fixed;left:0;bottom:0;z-index:99998;background:rgba(0,0,0,.7);color:#9f9;font:10px/1.3 monospace;padding:2px 4px;pointer-events:none';
-            document.body.appendChild(line);}
           const mine=manualUnit(run,this.slot);
-          line.textContent=`診断 味方${run.allies.length} 敵${run.enemies.length} 自分${mine?`(${Math.round(mine.x)},${Math.round(mine.y)})`:'なし'} カメラ(${Math.round(camera.x)},${Math.round(camera.y)}) 画面${W}x${H} 停止${run.paused?1:0}`;
+          diagLine(`診断 味方${run.allies.length} 敵${run.enemies.length} 自分${mine?`(${Math.round(mine.x)},${Math.round(mine.y)})`:'なし'} カメラ(${Math.round(camera.x)},${Math.round(camera.y)}) 画面${W}x${H} 停止${run.paused?1:0} 表示中:${[...document.querySelectorAll('.ov.show')].map(e=>e.id).join(',')}`);
         }
       }
       return;
