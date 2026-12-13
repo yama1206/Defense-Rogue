@@ -77,6 +77,17 @@ function drawMissionArrow(){
   ctx.fill();ctx.stroke();
   ctx.restore();
 }
+// 左を向くか：撃っている間は撃つ向き、動いている間は移動する向き、止まっているときは最後の向きのまま
+function facingLeft(a){
+  const now=performance.now();
+  if(a._px!==undefined){
+    const dx=a.x-a._px,dy=a.y-a._py;
+    if(Math.hypot(dx,dy)>.25&&Math.abs(dx)>=Math.abs(dy)*.5){a._moveLeft=dx<0;a._moveAt=now;}
+  }
+  a._px=a.x;a._py=a.y;
+  if(!(a.flash>0)&&a._moveAt!==undefined&&now-a._moveAt<250)return a._moveLeft;
+  return Math.cos(a.gunAngle??-1.3)<0;
+}
 function draw(){
   if(run)updateCamera(run);
   const g=ctx.createLinearGradient(0,0,0,H);
@@ -146,7 +157,7 @@ function draw(){
         ctx.drawImage(sprite,frame.x,frame.y,sw,sh,x,y,width,height);
         if(fired)drawSpriteFlash(a,x+fired.mx*width,y+fired.my*height);
       }
-      else if(Math.cos(a.gunAngle??-1.3)<0){
+      else if(facingLeft(a)){
         ctx.save();ctx.translate(a.x,0);ctx.scale(-1,1);
         ctx.drawImage(sprite,-width/2,a.y-height+bob,width,height);ctx.restore();
       }else ctx.drawImage(sprite,a.x-width/2,a.y-height+bob,width,height);
