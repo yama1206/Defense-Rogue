@@ -263,7 +263,23 @@ function firingDirection(angle){
   const dx=Math.cos(angle),dy=Math.sin(angle);
   return Math.abs(dy)>Math.abs(dx)?dy<0?0:1:dx<0?2:3;
 }
+// ふぶき（braid）は、撃つ方向を向いた立ち絵に切り替える（上＝後ろ姿、下＝前で撃つ、右・左＝氷を放つ）。
+// 左は右の絵を反転して使う。当たり判定は変えない。
+const BRAID_FIRE={
+  0:{src:'assets/images/fubuki-poses/up.webp',mx:.5,my:.3},
+  1:{src:'assets/images/fubuki-poses/fire.webp',mx:.5,my:.6},
+  2:{src:'assets/images/fubuki-fire/left.webp',mx:.12,my:.5},
+  3:{src:'assets/images/fubuki-fire/right.webp',mx:.9,my:.5}
+};
+function braidFireFrame(a){
+  if(!(a.flash>0)||a.c.wpn==='BLADE')return null;
+  const d=BRAID_FIRE[firingDirection(a.gunAngle??-Math.PI/2)];
+  const img=POSE_CACHE['braid-fire-'+d.src]||(POSE_CACHE['braid-fire-'+d.src]=Object.assign(new Image(),{src:d.src}));
+  if(!img.complete||!img.naturalWidth)return null;
+  return {img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,mx:d.mx,my:d.my};
+}
 function firingFrame(a){
+  if(a.skin==='braid')return braidFireFrame(a);
   const frames=FIRE_RECTS[a.skin];
   if(!frames||a.c.wpn==='BLADE')return null;
   if(!directionalFireAtlas){

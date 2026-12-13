@@ -125,7 +125,7 @@ function draw(){
     ctx.beginPath();ctx.arc(a.x,a.y,unitRange(a,run),0,Math.PI*2);ctx.stroke();
     ctx.setLineDash([]);}
     const color=PLAYER_COLORS[a.owner]||'#abb5ca';
-    const fired=FACE_FIRE_DIRECTION?firingFrame(a):null,direction=firingDirection(a.gunAngle??-Math.PI/2);
+    const fired=(FACE_FIRE_DIRECTION||a.skin==='braid')?firingFrame(a):null,direction=firingDirection(a.gunAngle??-Math.PI/2);
     const layeredShot=FACE_FIRE_DIRECTION&&!fired&&a.flash>0&&a.c.wpn!=='BLADE';
     const pose=layeredShot?(direction===0?'up':direction===1?'down':null):unitPose(a);
     const frame=fired||poseFrame(a,pose),sprite=frame?.img||loadSkin(a.skin);
