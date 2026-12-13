@@ -407,7 +407,8 @@ const missionCleared=(stage,index)=>index<campaignSave.cleared&&!campaignSave.pe
 let selectedMission=CAMPAIGN[0].id;
 let teacherName='先生';
 // 身分証のアイコン（シルエットか手に入れた仲間）・枠（0金・1銀・2緑）・自己紹介・フレンドコード
-let teacherIcon={kind:'sil',gender:'f'},teacherFrame=0,teacherIntro='',playerCode=makePlayerCode();
+let teacherIcon={kind:'sil',gender:'f'},teacherFrame=0,teacherIntro='',teacherFav=null,playerCode=makePlayerCode();
+const sanitizeFav=(v,owned)=>typeof v==='string'&&owned.includes(v)?v:null;
 function makePlayerCode(){return String(Math.floor(Math.random()*1e8)).padStart(8,'0');}
 function sanitizeTeacherIcon(v,owned){
   if(v&&v.kind==='sil'&&(v.gender==='m'||v.gender==='f'))return {kind:'sil',gender:v.gender};
@@ -556,11 +557,12 @@ function renderTeacherIcon(){
   const c=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
   $('teacherIconView').innerHTML=c?`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`:TEACHER_SILHOUETTE[teacherIcon.gender];
   $('teacherIconBtn').className='campus-id-emblem teacher-frame-'+teacherFrame;
+  $('teacherFavBtn').textContent='お気に入り：'+(teacherFav??'なし');
 }
 // アイコン・枠・自己紹介の編集（下書きを作って、決定で反映する）
 let profileDraft=null;
 function openProfile(){
-  profileDraft={icon:{...teacherIcon},frame:teacherFrame};
+  profileDraft={icon:{...teacherIcon},frame:teacherFrame,fav:teacherFav};
   $('teacherIntroInput').value=teacherIntro;
   renderProfileDraft();
   $('profileOv').classList.add('show');
@@ -569,6 +571,17 @@ function renderProfileDraft(){
   const d=profileDraft;
   document.querySelectorAll('#profileOv [data-gender]').forEach(b=>b.classList.toggle('on',d.icon.kind==='sil'&&d.icon.gender===b.dataset.gender));
   document.querySelectorAll('#profileOv [data-frame]').forEach(b=>b.classList.toggle('on',Number(b.dataset.frame)===d.frame));
+  const favs=$('profileFavs');
+  favs.replaceChildren(...owned.map(name=>{
+    const c=charOf(name);if(!c)return null;
+    const b=document.createElement('button');
+    b.type='button';b.className='profile-pick'+(d.fav===name?' on':'');
+    b.setAttribute('aria-label','お気に入り '+name);
+    b.innerHTML=`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`;
+    b.onclick=()=>{d.fav=name;renderProfileDraft();};
+    return b;
+  }).filter(Boolean));
+  $('profileFavNone').classList.toggle('on',d.fav===null);
   const box=$('profileChars');
   box.replaceChildren(...owned.map(name=>{
     const c=charOf(name);if(!c)return null;
@@ -584,12 +597,14 @@ document.querySelectorAll('#profileOv [data-gender]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('#profileOv [data-frame]').forEach(b=>b.onclick=()=>{profileDraft.frame=Number(b.dataset.frame);renderProfileDraft();});
 $('profileCancel').onclick=()=>$('profileOv').classList.remove('show');
 $('profileSave').onclick=()=>{
-  teacherIcon={...profileDraft.icon};teacherFrame=profileDraft.frame;
+  teacherIcon={...profileDraft.icon};teacherFrame=profileDraft.frame;teacherFav=profileDraft.fav;
   teacherIntro=sanitizeIntro($('teacherIntroInput').value);
   $('profileOv').classList.remove('show');
   renderTeacherIcon();save();
 };
 $('teacherIconBtn').onclick=e=>{e.stopPropagation();openProfile();};
+$('teacherFavBtn').onclick=e=>{e.stopPropagation();openProfile();};
+$('profileFavNone').onclick=()=>{profileDraft.fav=null;renderProfileDraft();};
 function creditCompletedChapters(){
   const bonuses=[];
   for(const chapter of CAMPAIGN_CHAPTERS){
@@ -1220,6 +1235,7 @@ try{
     teacherName=sanitizeTeacherName(s.teacherName);
     teacherIcon=sanitizeTeacherIcon(s.teacherIcon,owned);teacherFrame=sanitizeFrame(s.teacherFrame);teacherIntro=sanitizeIntro(s.teacherIntro);
     playerCode=/^[0-9]{8}$/.test(s.playerCode)?s.playerCode:makePlayerCode();
+    teacherFav=sanitizeFav(s.teacherFav,owned);
     for(const id of owned){
       const level=studentLevelOf(studentLevels[id]);
       const xp=s.studentXP?.[id];
@@ -1262,7 +1278,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,teacherIcon,teacherFrame,teacherIntro,playerCode,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,teacherIcon,teacherFrame,teacherIntro,teacherFav,playerCode,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }

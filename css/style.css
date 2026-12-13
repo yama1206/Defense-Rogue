@@ -1050,3 +1050,6 @@ canvas{touch-action:none}
 #profileOv .profile-row [data-frame].on{outline:2px solid #ffe08a}
 #profileOv .profile-row [data-gender].on{border-color:#ffe08a;box-shadow:0 0 8px #ffe08a88}
 .friend-code{font-size:22px;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:#ffe9b0}
+
+/* 身分証のお気に入りキャラ */
+.teacher-fav{justify-self:start;padding:3px 8px;border:1px solid #cbad6966;border-radius:8px;background:#0f1f26;color:#ffe2a2;font:inherit;font-size:11px;cursor:pointer}
