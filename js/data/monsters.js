@@ -104,7 +104,7 @@ const MONSTERS=[
 // 中ボス・大型（大ボス／中ボス）は、ボス専用に取っておくため雑魚には割り当てない。
 const MONSTER_QUESTS={
   // キャンペーン 第1章（陸路：橋・街道・学園前の坂・正門）
-  'campaign-chapter-1':{zako:3,tank:9},
+  'campaign-chapter-1':{zako:8,tank:9},
   // キャンペーン 第2章（運河・水門・渡し場）
   'campaign-chapter-2':{zako:30,tank:32},
   // キャンペーン 第3章（丘・風車）
