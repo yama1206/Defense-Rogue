@@ -382,9 +382,9 @@ function stopAtCover(R,enemy,nextY,dt){
 // ---- 範囲魔法・召喚魔法 ----
 // 持ち主ごとの数は「1個＋アップグレード3回＝4個」まで（UPGRADE_MAX_LEVEL=3）
 const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=20,ZONE_PER_OWNER=4;
-const GOLEM_LIFE=5,GOLEM_REUSE_DELAY=3,GOLEM_MAX_PER_OWNER=4,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1,GOLEM_PULL_R=150,GOLEM_PULL_STOP=14,GOLEM_PULL_SPEED=90,GOLEM_AOE_R=40;
+const GOLEM_LIFE=5,GOLEM_REUSE_DELAY=3,GOLEM_MAX_PER_OWNER=4,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
 // 敵がゴーレムに気づく距離（ごく近いときだけ狙われる）。ゴーレムの体力は、呼び出した人の体力の50%
-const GOLEM_SIGHT=48;
+const GOLEM_SIGHT=96;
 // 範囲魔法：狙った位置に陣を張る。陣の中の敵へ、一定間隔でダメージを与え続ける
 function castZone(R,a,p,damage){
   a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
@@ -434,21 +434,16 @@ function updateGolems(R,dt){
   for(const g of R.golems){
     if(g.hp<=0)continue;
     g.life-=dt;g.tick-=dt;
-    // その場に立ち、周りの敵（ボス以外）を引き寄せて、狭い範囲をまとめて攻撃する
-    for(const e of R.enemies){
-      if(e.hp<=0||e.boss||e.breached||e.y<-e.r)continue;
-      const dx=g.x-e.x,dy=g.y-e.y,d=Math.hypot(dx,dy);
-      if(d>GOLEM_PULL_R||d<=GOLEM_PULL_STOP)continue;
-      const step=Math.min(d-GOLEM_PULL_STOP,GOLEM_PULL_SPEED*dt*(e.slow>0?.4:1));
-      e.x+=dx/d*step;e.y+=dy/d*step;
-    }
-    if(g.tick<=0){
+    const target=nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r),g.x,g.y);
+    if(!target)continue;
+    const d=Math.hypot(target.x-g.x,target.y-g.y);
+    if(d>GOLEM_REACH){
+      const step=Math.min(d-GOLEM_REACH,GOLEM_SPEED*dt);
+      g.x+=(target.x-g.x)/d*step;g.y+=(target.y-g.y)/d*step;
+    }else if(g.tick<=0){
       g.tick=GOLEM_TICK;
-      for(const e of R.enemies){
-        if(e.hp<=0||e.y<-e.r||Math.hypot(e.x-g.x,e.y-g.y)>GOLEM_AOE_R+(e.r||0))continue;
-        const used=damageEnemy(e,g.dmg,g.element);
-        if(used)pop(e.x,e.y-e.r,String(Math.ceil(used)),'#f5d58a');
-      }
+      const used=damageEnemy(target,g.dmg,g.element);
+      if(used)pop(target.x,target.y-target.r,String(Math.ceil(used)),'#f5d58a');
     }
   }
   R.golems=R.golems.filter(g=>g.life>0&&g.hp>0);
