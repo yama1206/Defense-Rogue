@@ -413,7 +413,10 @@ Object.assign(N,{
         this.mode='lobby';this.waitBetweenMissions();
         this.send(c,{t:'lobbyTraining',trained:studentLevels,stamina:trainingStamina});this.status(this.challenge?'ホストの再出撃を待っています。':'ホストが次の作戦を選んでいます。');this.render();
       }else if(this.mode==='game'&&d.t==='snap'&&d.id===this.gameId){
+        const before=this.tick;
         this.applySnapshot(d);
+        // 戦場データが検証で弾かれた場合は、無言で止まらないように画面に出す（原因調査用）。
+        if(this.tick===before&&Number.isSafeInteger(d.seq)&&d.seq>before)hud.textContent='戦場データを受け取れませんでした。ホストと版を揃えて入り直してください。';
       }
       return;
     }
