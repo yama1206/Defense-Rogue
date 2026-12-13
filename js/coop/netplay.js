@@ -317,7 +317,7 @@ const N={
 function readProfile(p){
   const skinOk=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(v);
   const icon=p?.icon?.kind==='char'&&skinOk(p.icon.skin)?{kind:'char',skin:p.icon.skin}:{kind:'sil',gender:p?.icon?.gender==='m'?'m':'f'};
-  const fav=p?.fav&&skinOk(p.fav.skin)?{name:netName(p.fav.name),skin:p.fav.skin,breaks:Number.isInteger(p.fav.breaks)?Math.max(0,Math.min(BREAK_STEPS,p.fav.breaks)):0}:null;
+  const fav=p?.fav&&skinOk(p.fav.skin)?{name:netName(p.fav.name),skin:p.fav.skin,breaks:Number.isInteger(p.fav.breaks)?Math.max(0,Math.min(LIMIT_MAX,p.fav.breaks)):0}:null;
   return {name:netName(p?.name),icon,frame:Number.isInteger(p?.frame)&&p.frame>=0&&p.frame<=2?p.frame:0,intro:sanitizeIntro(p?.intro),fav,ach:Number.isInteger(p?.ach)?Math.max(0,Math.min(9999,p.ach)):0};
 }
 Object.assign(N,{

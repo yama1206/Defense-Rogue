@@ -558,7 +558,7 @@ function myProfile(){
   const ic=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
   const fc=teacherFav?charOf(teacherFav):null;
   return {name:teacherName,icon:ic?{kind:'char',skin:ic.skin}:{kind:'sil',gender:teacherIcon.gender},frame:teacherFrame,intro:teacherIntro,
-    fav:fc?{name:displayName(fc),skin:fc.skin,breaks:breaksOf(teacherFav)}:null,ach:claimedAchievements.size};
+    fav:fc?{name:displayName(fc),skin:fc.skin,breaks:validLimit(limitLevels[teacherFav])}:null,ach:claimedAchievements.size};
 }
 function renderTeacherIcon(){
   const c=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
