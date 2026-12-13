@@ -1021,3 +1021,6 @@ canvas{touch-action:none}
 .login-circle.draw path{stroke-dashoffset:320;animation:loginDraw .7s ease-out .15s forwards}
 @keyframes loginDraw{to{stroke-dashoffset:0}}
 .login-result{font-weight:700;min-height:1.4em;margin:2px 0}
+#loginOv{cursor:pointer}
+.login-result.prompt{animation:loginPrompt 1.2s ease-in-out infinite}
+@keyframes loginPrompt{50%{opacity:.45}}

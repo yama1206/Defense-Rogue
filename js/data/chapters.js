@@ -1042,13 +1042,25 @@ function renderLoginBonus(justKey=null,now=new Date()){
   $('loginWeek').replaceChildren(...cells);
   $('loginWeekLabel').textContent=`${now.getMonth()+1}月 ${now.getDate()}日の週`;
 }
+// 開いただけでは受け取らない。今日まだ受け取っていなければ「タップで受け取る」と出す。
 function openLoginBonus(now=new Date()){
-  const gift=claimLoginBonus(now);
-  renderLoginBonus(gift?localDateKey(now):null,now);
-  $('loginResult').textContent=gift?`${gift.kind==='coins'?'コイン':'経験値の書'} ${gift.amount}${gift.kind==='coins'?'個':'冊'}を受け取りました！`:'今日のボーナスは受け取り済みです。';
+  const pending=!loginBonusDays.includes(localDateKey(now));
+  renderLoginBonus(null,now);
+  $('loginResult').textContent=pending?'画面をタップして受け取る':'今日のボーナスは受け取り済みです。';
+  $('loginResult').classList.toggle('prompt',pending);
   $('loginOv').classList.add('show');
   $('loginClose').focus?.({preventScroll:true});
 }
+// 画面をタップしたら、赤丸を描いて受け取る
+function tapLoginBonus(now=new Date()){
+  if(!$('loginOv').classList.contains('show'))return;
+  const gift=claimLoginBonus(now);
+  if(!gift)return;
+  renderLoginBonus(localDateKey(now),now);
+  $('loginResult').textContent=`${gift.kind==='coins'?'コイン':'経験値の書'} ${gift.amount}${gift.kind==='coins'?'個':'冊'}を受け取りました！`;
+  $('loginResult').classList.remove('prompt');
+}
+$('loginOv').addEventListener('click',e=>{if(!e.target.closest('#loginClose'))tapLoginBonus();});
 // ログイン時、今日まだ受け取っていなければ開く（初回のチュートリアルが開いているときは開かない）
 function maybeShowLoginBonus(now=new Date()){
   if(loginBonusDays.includes(localDateKey(now))||$('tutorialOv').classList.contains('show'))return;
