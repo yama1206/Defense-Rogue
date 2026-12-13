@@ -988,12 +988,23 @@ function readMailIds(ids){
 function mailGift(m){
   const g=m.gift;
   return g&&Number.isSafeInteger(g.amount)&&g.amount>0&&g.amount<=999999&&
-    (g.kind==='points'||g.kind==='coins'||g.kind==='limitedTickets'||(g.kind==='pieces'&&!!charOf(g.student)))?g:null;
+    (g.kind==='points'||g.kind==='coins'||g.kind==='limitedTickets'||g.kind==='expBooks'||(g.kind==='pieces'&&!!charOf(g.student)))?g:null;
 }
 function mailGiftName(g){
-  return g.kind==='coins'?'コイン':g.kind==='points'?'学園ポイント':g.kind==='limitedTickets'?'限定チケット':displayName(charOf(g.student))+'の専用ピース';
+  return g.kind==='coins'?'コイン':g.kind==='points'?'学園ポイント':g.kind==='limitedTickets'?'限定チケット':g.kind==='expBooks'?'経験値の書':displayName(charOf(g.student))+'の専用ピース';
 }
-const activeSchoolMail=()=>SCHOOL_MAIL.slice().sort((a,b)=>b.date.localeCompare(a.date));
+// ログインボーナス：毎日1通。月・水・金はコイン100、それ以外は経験値の書5冊。直近7日分を届ける。
+const LOGIN_BONUS_DAYS=7,LOGIN_BONUS_COINS=100,LOGIN_BONUS_BOOKS=5,LOGIN_COIN_WEEKDAYS=[1,3,5];
+const localDateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function loginBonusMails(now=new Date()){
+  return Array.from({length:LOGIN_BONUS_DAYS},(_,i)=>{
+    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),key=localDateKey(d),coin=LOGIN_COIN_WEEKDAYS.includes(d.getDay());
+    const gift=coin?{kind:'coins',amount:LOGIN_BONUS_COINS}:{kind:'expBooks',amount:LOGIN_BONUS_BOOKS};
+    return {id:'login-'+key,date:key,subject:`ログインボーナス（${key.replaceAll('-','.')}）`,
+      body:`先生へ\n\n毎日のログインボーナスです。${coin?'今日は月・水・金の日なので、コインをお届けします。':'経験値の書をお届けします。'}\n\n迎撃学園 事務局`,gift};
+  });
+}
+const activeSchoolMail=()=>[...loginBonusMails(),...SCHOOL_MAIL].sort((a,b)=>b.date.localeCompare(a.date));
 function mailAttention(m){
   return !schoolMailRead.has(m.id)||!!mailGift(m)&&!schoolMailClaimed.has(m.id);
 }
@@ -1043,16 +1054,16 @@ function claimSchoolMail(){
   if(!g||schoolMailClaimed.has(m.id)||g.kind==='pieces'&&!owned.includes(g.student))return;
   const target=g.kind==='points'?campaignSave:g.kind==='pieces'?limitPieces:null;
   const key=g.kind==='pieces'?g.student:'academyPoints';
-  const ticket=g.kind==='limitedTickets';
-  const previous=target?(target[key]??0):ticket?limitedTickets:coins;
-  const max=g.kind==='coins'?Number.MAX_SAFE_INTEGER:g.kind==='points'?999999:ticket?999:LIMIT_PIECE_MAX;
+  const ticket=g.kind==='limitedTickets',book=g.kind==='expBooks';
+  const previous=target?(target[key]??0):ticket?limitedTickets:book?expBooks:coins;
+  const max=g.kind==='coins'?Number.MAX_SAFE_INTEGER:g.kind==='points'?999999:ticket?999:book?9999:LIMIT_PIECE_MAX;
   if(!Number.isSafeInteger(previous)||previous<0||previous>max-g.amount){
     $('mailStatus').textContent='所持上限を超えるため受け取れません。';return;
   }
-  if(target)target[key]=previous+g.amount;else if(ticket)limitedTickets+=g.amount;else coins+=g.amount;
+  if(target)target[key]=previous+g.amount;else if(ticket)limitedTickets+=g.amount;else if(book)expBooks+=g.amount;else coins+=g.amount;
   schoolMailClaimed.add(m.id);
   if(!save(m.id)){
-    if(target)target[key]=previous;else if(ticket)limitedTickets=previous;else coins=previous;
+    if(target)target[key]=previous;else if(ticket)limitedTickets=previous;else if(book)expBooks=previous;else coins=previous;
     schoolMailClaimed.delete(m.id);
     $('mailStatus').textContent='保存できなかったため受け取れませんでした。別のタブを閉じ、ページを再読み込みしてお試しください。';
     return;

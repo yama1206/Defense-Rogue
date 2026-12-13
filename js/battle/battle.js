@@ -691,9 +691,9 @@ function update(dt){
       const element=rollEnemyElement(R.stage);
       const skin=chapter?.skins?.[type],factor=skin==='shellGuard'?1.12:1;
       const ang=rnd()*Math.PI*2,x=c0.x+Math.cos(ang)*ringR,ry=c0.y+Math.sin(ang)*ringR;
-      const flying=!!stage.flyers&&rnd()<stage.flyers;const mon=flying?MONSTERS[FLYING_MON_IDS[Math.floor(rnd()*FLYING_MON_IDS.length)]-1]:pickMonster(R,type),beh=monsterBehavior(mon);
-      const hpMul=beh?.hpMul??1;
-      R.enemies.push({type,element,mon,flying,x,y:ry,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
+      const flying=!!stage.flyers&&rnd()<stage.flyers;const mon=flying?FLYING_MON_IDS[Math.floor(rnd()*FLYING_MON_IDS.length)]:pickMonster(R,type),beh=monsterBehavior(mon);
+      const hpMul=(beh?.hpMul??1)*monsterStat(mon,'hpMul'),spdMul=monsterStat(mon,'spdMul'),atkMul=monsterStat(mon,'atkMul');
+      R.enemies.push({type,element,mon,flying,x,y:ry,vy:((T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0))*spdMul,hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1)*atkMul,iv:T.iv*(beh?.ivMul??1)*monsterStat(mon,'ivMul'),atk:.3,ph:rnd()*6,engaged:false});
     }
     R.spawned+=n;
   }
@@ -731,13 +731,15 @@ function update(dt){
     if(e.boss){updateChapterBoss(R,e,alive,dt);continue;}
     const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
     const beh=monsterBehavior(e.mon);
-    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1))*dt,10,WW()-10);
+    const mv=movePatternOf(e.mon);
+    const pulseMul=mv.pulse?.5+.5*Math.abs(Math.sin(R.t*mv.pulse+e.ph)):1;
+    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1)*(mv.sway??1))*dt,10,WW()-10);
     const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
     const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<ENGAGE),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
     // 通常は学園へ向かう。探索・救出では近くの味方へ向かう（学園は突破判定だけに使う）
     const c=BASE_CENTER(),goal=roamNow?(nearest(alive.filter(a=>a.hp>0),e.x,e.y)??c):c,toX=goal.x-e.x,toY=goal.y-e.y,toD=Math.hypot(toX,toY)||1;
-    const step=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1);
+    const step=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1)*(mv.speed??1)*pulseMul;
     e.engaged=!!eng;
     e.atk-=dt;
     // 弾を撃つのは遠距離の敵（一部）だけ。それ以外の敵は、ぶつかった味方に直接ダメージを与える。
