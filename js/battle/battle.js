@@ -382,7 +382,7 @@ function stopAtCover(R,enemy,nextY,dt){
 // ---- 範囲魔法・召喚魔法 ----
 // 持ち主ごとの数は「1個＋アップグレード3回＝4個」まで（UPGRADE_MAX_LEVEL=3）
 const ZONE_RADIUS=58,ZONE_LIFE=4,ZONE_TICK=.5,ZONE_MAX=20,ZONE_PER_OWNER=4;
-const GOLEM_LIFE=8,GOLEM_REUSE_DELAY=3,GOLEM_MAX_PER_OWNER=4,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
+const GOLEM_LIFE=5,GOLEM_REUSE_DELAY=3,GOLEM_MAX_PER_OWNER=4,GOLEM_SPEED=55,GOLEM_REACH=22,GOLEM_TICK=1;
 // 敵がゴーレムに気づく距離（ごく近いときだけ狙われる）。ゴーレムの体力は、呼び出した人の体力の50%
 const GOLEM_SIGHT=48;
 // 範囲魔法：狙った位置に陣を張る。陣の中の敵へ、一定間隔でダメージを与え続ける
@@ -411,8 +411,9 @@ function updateZones(R,dt){
 }
 // 召喚魔法：小さなゴーレムを呼び出す。ゴーレムは一定時間、一番近い敵へ向かって殴る
 function castSummon(R,a,p,damage){
-  // ゴーレムが残っている間と、消えてから GOLEM_REUSE_DELAY 秒の間は、次のゴーレムを出せない
-  if((R.golems??[]).some(g=>g.owner===a.owner&&g.hp>0&&g.life>0)||(R.summonCd?.[a.owner]??0)>0)return;
+  // 出してから（基本の効果時間＋GOLEM_REUSE_DELAY）秒たつまで、次は出せない。効果時間延長Lv3なら、効果時間のほうが長くなり、常にいる状態になる
+  if((R.summonCd?.[a.owner]??0)>0)return;
+  (R.summonCd??={})[a.owner]=GOLEM_LIFE+GOLEM_REUSE_DELAY;
   a.gunAngle=Math.atan2(p.y-(a.y-15),p.x-a.x);a.flash=.145;
   const golems=(R.golems??=[]);
   // 出る数：アップグレード前は1体。武器を重ねる（進化版も含む）たびに1体ずつ増える（最大GOLEM_MAX_PER_OWNER体）
@@ -430,7 +431,6 @@ function updateGolems(R,dt){
   R.summonCd??={};
   for(const k of Object.keys(R.summonCd))R.summonCd[k]=Math.max(0,R.summonCd[k]-dt);
   if(!R.golems?.length)return;
-  const before=new Set(R.golems.map(g=>g.owner));
   for(const g of R.golems){
     if(g.hp<=0)continue;
     g.life-=dt;g.tick-=dt;
@@ -447,8 +447,6 @@ function updateGolems(R,dt){
     }
   }
   R.golems=R.golems.filter(g=>g.life>0&&g.hp>0);
-  // ゴーレムが消えた人は、GOLEM_REUSE_DELAY 秒後から次を出せる
-  for(const o of before)if(!R.golems.some(g=>g.owner===o))R.summonCd[o]=GOLEM_REUSE_DELAY;
 }
 // ゴーレムの体力：敵の攻撃を受けると減る。0になったら消える
 function damageGolem(g,dmg){
