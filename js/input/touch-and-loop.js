@@ -338,7 +338,21 @@ $('speedBtn').onclick=()=>setBattleSpeed(battleSpeed%4+1);
 $('battleMenuBtn').onclick=()=>toggleBattleMenu();
 $('battleMenuClose').onclick=()=>toggleBattleMenu(false);
 renderBattleSpeed();
+// 1フレームの処理で例外が出ても画面の更新を止めない。エラー内容は画面上に出す（原因調査用）。
+let errShown=0;
+function showFrameError(e){
+  if(errShown++>=3)return;
+  let box=document.getElementById('frameErrBox');
+  if(!box){box=document.createElement('div');box.id='frameErrBox';
+    box.style.cssText='position:fixed;left:4px;right:4px;top:4px;z-index:99999;background:rgba(40,0,0,.9);color:#ffb0b0;font:11px/1.35 monospace;padding:6px;border-radius:6px;white-space:pre-wrap;pointer-events:none;max-height:40vh;overflow:hidden';
+    document.body.appendChild(box);}
+  box.textContent+=`[${new Date().toLocaleTimeString()}] ${e&&e.message||e}\n${(e&&e.stack||'').split('\n').slice(0,3).join('\n')}\n`;
+}
 function frame(now){
+  try{frameBody(now);}catch(e){showFrameError(e);}
+  requestAnimationFrame(frame);
+}
+function frameBody(now){
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
   if(run&&!run.paused&&!run.over&&N.role!=='guest'&&!battleMenuOpen){
     for(let i=0;i<battleSpeed&&!run.paused&&!run.over;i++)update(dt);
@@ -362,7 +376,7 @@ function frame(now){
       $('challengeOv').dataset.month=String(rewardMonth());renderChallenge();
     }
   }
-  draw();requestAnimationFrame(frame);
+  draw();
 }
 addEventListener('blur',()=>clearBattleTouch(true));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearBattleTouch(true);});
