@@ -1047,28 +1047,28 @@ function openLoginBonus(now=new Date()){
   const pending=!loginBonusDays.includes(localDateKey(now));
   renderLoginBonus(null,now);
   if(pending)AUDIO.fx('loginChime');
-  $('loginResult').textContent=pending?'画面をタップして受け取る':'今日のボーナスは受け取り済みです。';
+  $('loginResult').textContent=pending?'画面をタップして受け取る':'今日のボーナスは受け取り済みです。（タップで閉じる）';
   $('loginResult').classList.toggle('prompt',pending);
   $('loginOv').classList.add('show');
-  $('loginClose').focus?.({preventScroll:true});
 }
 // 画面をタップしたら、赤丸を描いて受け取る
 function tapLoginBonus(now=new Date()){
   if(!$('loginOv').classList.contains('show'))return;
   const gift=claimLoginBonus(now);
-  if(!gift)return;
+  // 受け取り済み（または受け取った後）の、もう一度のタップで閉じる
+  if(!gift){closeLoginBonus();return;}
   AUDIO.fx('loginPen');
   renderLoginBonus(localDateKey(now),now);
-  $('loginResult').textContent=`${gift.kind==='coins'?'コイン':'経験値の書'} ${gift.amount}${gift.kind==='coins'?'個':'冊'}を受け取りました！`;
+  $('loginResult').textContent=`${gift.kind==='coins'?'コイン':'経験値の書'} ${gift.amount}${gift.kind==='coins'?'個':'冊'}を受け取りました！（タップで閉じる）`;
   $('loginResult').classList.remove('prompt');
 }
-$('loginOv').addEventListener('click',e=>{if(!e.target.closest('#loginClose'))tapLoginBonus();});
+function closeLoginBonus(){$('loginOv').classList.remove('show');renderMenu();}
+$('loginOv').addEventListener('click',()=>tapLoginBonus());
 // ログイン時、今日まだ受け取っていなければ開く（初回のチュートリアルが開いているときは開かない）
 function maybeShowLoginBonus(now=new Date()){
   if(loginBonusDays.includes(localDateKey(now))||$('tutorialOv').classList.contains('show'))return;
   openLoginBonus(now);
 }
-$('loginClose').onclick=()=>{$('loginOv').classList.remove('show');renderMenu();};
 function mailAttention(m){
   return !schoolMailRead.has(m.id)||!!mailGift(m)&&!schoolMailClaimed.has(m.id);
 }
