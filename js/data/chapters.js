@@ -558,13 +558,13 @@ function myProfile(){
   const ic=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
   const fc=teacherFav?charOf(teacherFav):null;
   return {name:teacherName,icon:ic?{kind:'char',skin:ic.skin}:{kind:'sil',gender:teacherIcon.gender},frame:teacherFrame,intro:teacherIntro,
-    fav:fc?{name:teacherFav,skin:fc.skin,breaks:breaksOf(teacherFav)}:null,ach:claimedAchievements.size};
+    fav:fc?{name:displayName(fc),skin:fc.skin,breaks:breaksOf(teacherFav)}:null,ach:claimedAchievements.size};
 }
 function renderTeacherIcon(){
   const c=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
   $('teacherIconView').innerHTML=c?`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`:TEACHER_SILHOUETTE[teacherIcon.gender];
   $('teacherIconBtn').className='campus-id-emblem teacher-frame-'+teacherFrame;
-  $('teacherFavBtn').textContent='お気に入り：'+(teacherFav??'なし');
+  $('teacherFavBtn').textContent='お気に入り：'+(teacherFav?displayName(charOf(teacherFav)):'なし');
 }
 // アイコン・枠・自己紹介の編集（下書きを作って、決定で反映する）
 let profileDraft=null;
@@ -583,7 +583,7 @@ function renderProfileDraft(){
     const c=charOf(name);if(!c)return null;
     const b=document.createElement('button');
     b.type='button';b.className='profile-pick'+(d.fav===name?' on':'');
-    b.setAttribute('aria-label','お気に入り '+name);
+    b.setAttribute('aria-label','お気に入り '+displayName(c));
     b.innerHTML=`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`;
     b.onclick=()=>{d.fav=name;renderProfileDraft();};
     return b;
