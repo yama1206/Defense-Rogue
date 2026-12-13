@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>迎撃学園</title>
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.216">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.217">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="迎撃学園">
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.216">
+<link rel="stylesheet" href="css/style.css?v=0.7.217">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -39,7 +39,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.216</span>
+  <span class="title-version">v0.7.217</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -645,25 +645,50 @@
     <button class="chip" id="questClose" type="button">閉じる</button>
   </div>
 </section>
+<section id="idMenuOv" class="ov quest-ov" aria-labelledby="idMenuTitle">
+  <div class="quest-box">
+    <h3 id="idMenuTitle">先生の身分証</h3>
+    <p class="note">変えたい項目を選んでください。</p>
+    <button class="btn" id="idNameBtn" type="button">名前を変える</button>
+    <button class="chip" id="idIconBtn" type="button">アイコンを設定</button>
+    <button class="chip" id="idIntroBtn" type="button">自己紹介文</button>
+    <button class="chip" id="idFavBtn" type="button">お気に入りキャラ</button>
+    <button class="chip" id="idMenuClose" type="button">閉じる</button>
+  </div>
+</section>
 <section id="profileOv" class="ov quest-ov" aria-labelledby="profileTitle">
   <div class="quest-box profile-box">
-    <h3 id="profileTitle">先生のアイコン</h3>
+    <h3 id="profileTitle">アイコン設定</h3>
     <p class="note">シルエットか、手に入れた仲間からアイコンを選べます。</p>
-    <div class="profile-row"><button class="profile-pick" type="button" data-gender="f" aria-label="女性のシルエット"><svg viewBox="0 0 64 64"><path d="M32 9c-10 0-15 7-15 16v8c0 6 2 11 5 14l-2 9h26l-2-9c3-3 5-8 5-14v-8c0-9-5-16-17-16z"/><path d="M12 60c0-13 8-20 20-20s20 7 20 20z"/></svg></button><button class="profile-pick" type="button" data-gender="m" aria-label="男性のシルエット"><svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="11"/><path d="M21 19c0-8 5-12 11-12s11 4 11 12c-3-3-7-4-11-4s-8 1-11 4z"/><path d="M12 60c0-14 8-22 20-22s20 8 20 22z"/></svg></button></div>
+<div class="profile-row"><button class="profile-pick" type="button" data-gender="f" aria-label="女性のシルエット"><svg viewBox="0 0 64 64"><path d="M32 9c-10 0-15 7-15 16v8c0 6 2 11 5 14l-2 9h26l-2-9c3-3 5-8 5-14v-8c0-9-5-16-17-16z"/><path d="M12 60c0-13 8-20 20-20s20 7 20 20z"/></svg></button><button class="profile-pick" type="button" data-gender="m" aria-label="男性のシルエット"><svg viewBox="0 0 64 64"><circle cx="32" cy="22" r="11"/><path d="M21 19c0-8 5-12 11-12s11 4 11 12c-3-3-7-4-11-4s-8 1-11 4z"/><path d="M12 60c0-14 8-22 20-22s20 8 20 22z"/></svg></button></div>
     <div class="profile-chars" id="profileChars"></div>
-    <p class="note">お気に入りのキャラ</p>
-    <div class="profile-chars" id="profileFavs"></div>
-    <button class="chip" id="profileFavNone" type="button">なし</button>
     <p class="note">枠</p>
     <div class="profile-row">
       <button class="chip" type="button" data-frame="0">金の枠</button>
       <button class="chip" type="button" data-frame="1">銀の枠</button>
       <button class="chip" type="button" data-frame="2">緑の枠</button>
     </div>
-    <label class="note" for="teacherIntroInput">自己紹介（60文字まで）</label>
-    <textarea id="teacherIntroInput" maxlength="60" rows="3" style="font:inherit;padding:10px;border-radius:10px;border:1px solid #aecbea66;background:#0d1626;color:#fff;width:100%;box-sizing:border-box"></textarea>
     <button class="btn" id="profileSave" type="button">決定</button>
     <button class="chip" id="profileCancel" type="button">やめる</button>
+  </div>
+</section>
+<section id="introOv" class="ov quest-ov" aria-labelledby="introTitle">
+  <div class="quest-box">
+    <h3 id="introTitle">自己紹介文</h3>
+    <p class="note">60文字まで。</p>
+    <textarea id="introEditInput" maxlength="60" rows="4" style="font:inherit;padding:10px;border-radius:10px;border:1px solid #aecbea66;background:#0d1626;color:#fff;width:100%;box-sizing:border-box"></textarea>
+    <button class="btn" id="introSave" type="button">決定</button>
+    <button class="chip" id="introCancel" type="button">やめる</button>
+  </div>
+</section>
+<section id="favOv" class="ov quest-ov" aria-labelledby="favTitle">
+  <div class="quest-box profile-box">
+    <h3 id="favTitle">お気に入りキャラ</h3>
+    <p class="note">身分証に出すキャラを選べます。</p>
+    <div class="profile-chars" id="favEditChars"></div>
+    <button class="chip" id="favEditNone" type="button">なし</button>
+    <button class="btn" id="favSave" type="button">決定</button>
+    <button class="chip" id="favCancel" type="button">やめる</button>
   </div>
 </section>
 <section id="friendOv" class="ov app-screen" aria-labelledby="friendTitle">
@@ -767,26 +792,26 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/version.js?v=0.7.216"></script>
-<script src="js/boot.js?v=0.7.216"></script>
-<script src="js/core/random.js?v=0.7.216"></script>
-<script src="js/data/monsters.js?v=0.7.216"></script>
-<script src="js/data/weapons.js?v=0.7.216"></script>
-<script src="js/data/phase-cards.js?v=0.7.216"></script>
-<script src="js/core/save.js?v=0.7.216"></script>
-<script src="js/core/equipment.js?v=0.7.216"></script>
-<script src="js/core/gear-raid.js?v=0.7.216"></script>
-<script src="js/data/chapters.js?v=0.7.216"></script>
-<script src="js/ui/menu.js?v=0.7.216"></script>
-<script src="js/core/run.js?v=0.7.216"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.216"></script>
-  <script src="js/audio/audio.js?v=0.7.216"></script>
-<script src="js/ai-assist.js?v=0.7.216"></script>
-<script src="js/battle/battle.js?v=0.7.216"></script>
-<script src="js/ground-tiles.js?v=0.7.216"></script>
-<script src="js/render.js?v=0.7.216"></script>
-<script src="js/coop/netplay.js?v=0.7.216"></script>
-<script src="js/ui/tutorial.js?v=0.7.216"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.216"></script>
+<script src="js/version.js?v=0.7.217"></script>
+<script src="js/boot.js?v=0.7.217"></script>
+<script src="js/core/random.js?v=0.7.217"></script>
+<script src="js/data/monsters.js?v=0.7.217"></script>
+<script src="js/data/weapons.js?v=0.7.217"></script>
+<script src="js/data/phase-cards.js?v=0.7.217"></script>
+<script src="js/core/save.js?v=0.7.217"></script>
+<script src="js/core/equipment.js?v=0.7.217"></script>
+<script src="js/core/gear-raid.js?v=0.7.217"></script>
+<script src="js/data/chapters.js?v=0.7.217"></script>
+<script src="js/ui/menu.js?v=0.7.217"></script>
+<script src="js/core/run.js?v=0.7.217"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.217"></script>
+  <script src="js/audio/audio.js?v=0.7.217"></script>
+<script src="js/ai-assist.js?v=0.7.217"></script>
+<script src="js/battle/battle.js?v=0.7.217"></script>
+<script src="js/ground-tiles.js?v=0.7.217"></script>
+<script src="js/render.js?v=0.7.217"></script>
+<script src="js/coop/netplay.js?v=0.7.217"></script>
+<script src="js/ui/tutorial.js?v=0.7.217"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.217"></script>
 </body>
 </html>

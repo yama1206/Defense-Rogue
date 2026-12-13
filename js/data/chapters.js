@@ -536,8 +536,8 @@ function openTeacherName(){
   $('nameOv').classList.add('show');
   $('teacherNameInput').focus?.({preventScroll:true});
 }
-$('teacherIdCard').onclick=openTeacherName;
-$('teacherIdCard').onkeydown=e=>{if(e.target===$('teacherIdCard')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTeacherName();}};
+$('teacherIdCard').onclick=openIdMenu;
+$('teacherIdCard').onkeydown=e=>{if(e.target===$('teacherIdCard')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openIdMenu();}};
 $('teacherNameCancel').onclick=()=>$('nameOv').classList.remove('show');
 $('teacherNameSave').onclick=()=>{
   teacherName=sanitizeTeacherName($('teacherNameInput').value);
@@ -566,11 +566,18 @@ function renderTeacherIcon(){
   $('teacherIconBtn').className='campus-id-emblem teacher-frame-'+teacherFrame;
   $('teacherFavBtn').textContent='お気に入り：'+(teacherFav?displayName(charOf(teacherFav)):'なし');
 }
-// アイコン・枠・自己紹介の編集（下書きを作って、決定で反映する）
+// 身分証を押すと、変える項目を選ぶ画面が出る
+function openIdMenu(){$('idMenuOv').classList.add('show');$('idNameBtn').focus?.({preventScroll:true});}
+function closeIdMenu(){$('idMenuOv').classList.remove('show');}
+$('idNameBtn').onclick=()=>{closeIdMenu();openTeacherName();};
+$('idIconBtn').onclick=()=>{closeIdMenu();openProfile();};
+$('idIntroBtn').onclick=()=>{closeIdMenu();openIntro();};
+$('idFavBtn').onclick=()=>{closeIdMenu();openFav();};
+$('idMenuClose').onclick=closeIdMenu;
+// アイコンと枠（下書きを作って、決定で反映する）
 let profileDraft=null;
 function openProfile(){
-  profileDraft={icon:{...teacherIcon},frame:teacherFrame,fav:teacherFav};
-  $('teacherIntroInput').value=teacherIntro;
+  profileDraft={icon:{...teacherIcon},frame:teacherFrame};
   renderProfileDraft();
   $('profileOv').classList.add('show');
 }
@@ -578,23 +585,12 @@ function renderProfileDraft(){
   const d=profileDraft;
   document.querySelectorAll('#profileOv [data-gender]').forEach(b=>b.classList.toggle('on',d.icon.kind==='sil'&&d.icon.gender===b.dataset.gender));
   document.querySelectorAll('#profileOv [data-frame]').forEach(b=>b.classList.toggle('on',Number(b.dataset.frame)===d.frame));
-  const favs=$('profileFavs');
-  favs.replaceChildren(...owned.map(name=>{
-    const c=charOf(name);if(!c)return null;
-    const b=document.createElement('button');
-    b.type='button';b.className='profile-pick'+(d.fav===name?' on':'');
-    b.setAttribute('aria-label','お気に入り '+displayName(c));
-    b.innerHTML=`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`;
-    b.onclick=()=>{d.fav=name;renderProfileDraft();};
-    return b;
-  }).filter(Boolean));
-  $('profileFavNone').classList.toggle('on',d.fav===null);
   const box=$('profileChars');
   box.replaceChildren(...owned.map(name=>{
     const c=charOf(name);if(!c)return null;
     const b=document.createElement('button');
     b.type='button';b.className='profile-pick'+(d.icon.kind==='char'&&d.icon.name===name?' on':'');
-    b.setAttribute('aria-label',name);
+    b.setAttribute('aria-label',displayName(c));
     b.innerHTML=`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`;
     b.onclick=()=>{d.icon={kind:'char',name};renderProfileDraft();};
     return b;
@@ -604,14 +600,34 @@ document.querySelectorAll('#profileOv [data-gender]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('#profileOv [data-frame]').forEach(b=>b.onclick=()=>{profileDraft.frame=Number(b.dataset.frame);renderProfileDraft();});
 $('profileCancel').onclick=()=>$('profileOv').classList.remove('show');
 $('profileSave').onclick=()=>{
-  teacherIcon={...profileDraft.icon};teacherFrame=profileDraft.frame;teacherFav=profileDraft.fav;
-  teacherIntro=sanitizeIntro($('teacherIntroInput').value);
+  teacherIcon={...profileDraft.icon};teacherFrame=profileDraft.frame;
   $('profileOv').classList.remove('show');
   renderTeacherIcon();save();
 };
+// 自己紹介文
+function openIntro(){$('introEditInput').value=teacherIntro;$('introOv').classList.add('show');}
+$('introCancel').onclick=()=>$('introOv').classList.remove('show');
+$('introSave').onclick=()=>{teacherIntro=sanitizeIntro($('introEditInput').value);$('introOv').classList.remove('show');save();};
+// お気に入りキャラ
+let favDraft=null;
+function openFav(){favDraft=teacherFav;renderFavDraft();$('favOv').classList.add('show');}
+function renderFavDraft(){
+  $('favEditChars').replaceChildren(...owned.map(name=>{
+    const c=charOf(name);if(!c)return null;
+    const b=document.createElement('button');
+    b.type='button';b.className='profile-pick'+(favDraft===name?' on':'');
+    b.setAttribute('aria-label','お気に入り '+displayName(c));
+    b.innerHTML=`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`;
+    b.onclick=()=>{favDraft=name;renderFavDraft();};
+    return b;
+  }).filter(Boolean));
+  $('favEditNone').classList.toggle('on',favDraft===null);
+}
+$('favEditNone').onclick=()=>{favDraft=null;renderFavDraft();};
+$('favCancel').onclick=()=>$('favOv').classList.remove('show');
+$('favSave').onclick=()=>{teacherFav=favDraft;$('favOv').classList.remove('show');renderTeacherIcon();save();};
 $('teacherIconBtn').onclick=e=>{e.stopPropagation();openProfile();};
-$('teacherFavBtn').onclick=e=>{e.stopPropagation();openProfile();};
-$('profileFavNone').onclick=()=>{profileDraft.fav=null;renderProfileDraft();};
+$('teacherFavBtn').onclick=e=>{e.stopPropagation();openIdMenu();};
 function creditCompletedChapters(){
   const bonuses=[];
   for(const chapter of CAMPAIGN_CHAPTERS){
