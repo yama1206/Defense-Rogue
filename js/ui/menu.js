@@ -241,22 +241,24 @@ fillWeaponFilter();
 function renderPickList(){
   const f=pickFilters(),list=$('pickList');
   const lvOf=n=>studentLevelOf(studentLevels[n]);
+  // 特別推薦状で昇格したキャラは、昇格後のレア度（SSR）で表示・並べ替え・絞り込みをする
+  const rarOf=c=>unitRarity(c,c.name===promotedStarter);
   const shown=owned.filter(n=>{
     const c=charOf(n);
-    return (!f.rar||c.rar===f.rar)&&(!f.el||c.element===f.el)&&(!f.wpn||c.wpn===f.wpn);
+    return (!f.rar||rarOf(c)===f.rar)&&(!f.el||c.element===f.el)&&(!f.wpn||c.wpn===f.wpn);
   }).sort((a,b)=>{
     const ca=charOf(a),cb=charOf(b);
     const byName=displayName(ca).localeCompare(displayName(cb),'ja');
     if(f.sort==='level')return lvOf(b)-lvOf(a)||byName;
     if(f.sort==='name')return byName;
-    return RARITY_ORDER[ca.rar]-RARITY_ORDER[cb.rar]||lvOf(b)-lvOf(a)||byName;
+    return RARITY_ORDER[rarOf(ca)]-RARITY_ORDER[rarOf(cb)]||lvOf(b)-lvOf(a)||byName;
   });
   list.replaceChildren();
   for(const n of shown){
     const c=charOf(n),b=document.createElement('button');
-    b.className='chip charChip pick-rar-'+c.rar+(party[0]===n?' sel':'');
+    b.className='chip charChip pick-rar-'+rarOf(c)+(party[0]===n?' sel':'');
     const label=document.createElement('span');label.className='char-name';label.textContent=displayName(c);
-    const rar=document.createElement('small');rar.className='roster-rarity';rar.textContent=c.rar;
+    const rar=document.createElement('small');rar.className='roster-rarity';rar.textContent=rarOf(c);
     const lv=document.createElement('small');lv.className='roster-level';lv.textContent='Lv.'+lvOf(n);
     const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性 ・ '+(WEAPONS[c.wpn]?.short??c.wpn);
     b.append(skinThumb(c.skin),label,rar,lv,element);
