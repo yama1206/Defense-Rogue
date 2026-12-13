@@ -160,6 +160,10 @@ const N={
       const d=await this.query(id,{t:'ask'});
       if(this.friends.has(id))this.states.set(id,{online:d?.t==='status',join:d?.t==='status'&&d.join===true});
       if(this.friends.has(id)&&d?.t==='status'&&d.profile){this.profiles.set(id,readProfile(d.profile));this.saveProfiles();}
+      // フレンドが名前を変えていたら、一覧の名前も新しい名前に直して保存する
+      if(this.friends.has(id)&&d?.t==='status'&&typeof d.name==='string'&&netName(d.name)!==this.friends.get(id)){
+        this.friends.set(id,netName(d.name));netStorage('dd_friends',[...this.friends].map(([id,name])=>({id,name})));
+      }
     }));}finally{this.refreshing=false;this.render();}
   },
   request(){
@@ -282,8 +286,10 @@ const N={
       box.appendChild(e);
     };
     for(const [id,name] of this.requests)row(name+'（'+id+'）から申請',[['承認',()=>this.approve(id),this.busy],['拒否',()=>{this.requests.delete(id);this.render();}]]);
-    for(const [id,name] of this.friends){
+    for(const [id,storedName] of this.friends){
       const state=this.states.get(id);
+      // 詳細と同じく、受け取ったプロフィールの名前を優先する
+      const name=this.profiles.get(id)?.name||storedName;
       row(name+' · '+(state?.join?'部屋あり':state?.online?'オンライン':state?'通信未確認':'未確認'),[
         ['詳細',()=>{this.selectedFriend=id;this.render();}],
         ['参加',()=>this.join(id,true),busy||!state?.join],
