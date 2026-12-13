@@ -620,6 +620,8 @@ function waveMulAt(R){
 }
 // 敵の降りてくる速さ（全体の体感を落ち着かせる倍率）
 const ENEMY_SPEED_MUL=.68;
+// 敵の体力の全体倍率（苦戦するくらいの強さ）。1.0で従来どおり
+const ENEMY_HP_MUL=1.2;
 // 特殊任務（救出・探索・防衛）の判定。目的地には味方が MISSION_REACH 以内に入ると到着。
 const MISSION_REACH=46;
 const ROAM_ENEMY_MUL=2; // 探索・救出は敵の数を増やす（遠くで消える分を補う。仮）
@@ -682,7 +684,7 @@ function update(dt){
     const stage=R.challenge?CHALLENGE_FIELD:R.stage??FREE_FIELD,groupSize=R.online?Math.max(1,N.activeSlots().length):1;
     R.spawnCd=waveInterval(stage,R.phase,groupSize);
     const tankShare=stage.tank+late*(R.challenge ? .022 : .009);
-    const sc=(1+(R.challenge ? .19 : .105)*step)*(1+.025*late)*stage.hp*(1+.13*(groupSize-1));
+    const sc=(1+(R.challenge ? .19 : .13)*step)*(1+.025*late)*stage.hp*(1+.13*(groupSize-1));
     const roam=roamMission();
     const c0=roam?roamSpawnCenter(R):BASE_CENTER(),ringR=roam?ROAM_SPAWN_R:Math.min(WW(),WH())/2-6;
     for(let i=0;i<n;i++){
@@ -693,7 +695,7 @@ function update(dt){
       const ang=rnd()*Math.PI*2,x=c0.x+Math.cos(ang)*ringR,ry=c0.y+Math.sin(ang)*ringR;
       const flying=!!stage.flyers&&rnd()<stage.flyers;const mon=flying?FLYING_MON_IDS[Math.floor(rnd()*FLYING_MON_IDS.length)]:pickMonster(R,type),beh=monsterBehavior(mon);
       const hpMul=(beh?.hpMul??1)*monsterStat(mon,'hpMul'),spdMul=monsterStat(mon,'spdMul'),atkMul=monsterStat(mon,'atkMul');
-      R.enemies.push({type,element,mon,flying,x,y:ry,vy:((T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0))*spdMul,hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1)*atkMul,iv:T.iv*(beh?.ivMul??1)*monsterStat(mon,'ivMul'),atk:.3,ph:rnd()*6,engaged:false});
+      R.enemies.push({type,element,mon,flying,x,y:ry,vy:((T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0))*spdMul,hp:T.hp*sc*factor*hpMul*ENEMY_HP_MUL,max:T.hp*sc*factor*hpMul*ENEMY_HP_MUL,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1)*atkMul,iv:T.iv*(beh?.ivMul??1)*monsterStat(mon,'ivMul'),atk:.3,ph:rnd()*6,engaged:false});
     }
     R.spawned+=n;
   }
