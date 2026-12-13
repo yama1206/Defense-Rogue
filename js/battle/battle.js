@@ -526,7 +526,7 @@ function canEvolve(R,slot,k){
 }
 function evolutionCardOf(k){
   const e=WEAPON_EVOLUTIONS[k];
-  return {evolve:true,icon:e.weapon,t:'進化：'+e.name,d:e.desc??`${WEAPONS[e.weapon].name}が進化する。攻撃力アップ・攻撃間隔短縮`};
+  return {evolve:true,icon:e.weapon,t:'進化：'+e.name,d:e.desc??`${(WEAPONS[e.weapon]??EXTRA_WEAPONS[e.weapon])?.name??e.name}が進化する。攻撃力アップ・攻撃間隔短縮`};
 }
 function evolveWeapon(R,slot,k){
   const e=WEAPON_EVOLUTIONS[k],mine=(R.weaponLevels[slot]??={});
