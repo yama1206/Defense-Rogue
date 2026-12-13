@@ -363,6 +363,7 @@ function frameBody(now){
     updateHUD();
   }
   else if(run)tickBlastImpacts(run,dt);
+  if(run?.online&&N.role==='guest')stepUnits(run,dt);
   controlPulse(now);N.pulse(now);AUDIO.tick(run&&!run.over?'battle':'menu');
   if(now>=refreshAt){
     refreshAt=now+5500;

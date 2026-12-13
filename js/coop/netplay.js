@@ -458,7 +458,7 @@ Object.assign(N,{
       t:'snap',id:this.gameId,seq:++this.tick,phase:R.phase,need:R.need,phaseT:R.phaseT,kills:R.kills,total:R.total,coins:R.coins,
       waveRules:NET_WAVE_RULES,
       campaignReport:R.reward?.rating?[R.reward.rating.seconds,R.reward.rating.down,R.reward.rating.breaches]:undefined,
-      over:R.over,won:R.won===true,paused:R.paused,chest:R.chestReport??null,cardPending:R.cardPending,cardPicks:R.cardPicks,weapons:R.weaponLevels,cardIdsBy:R.cardIdsBy,stBy:R.stBy,charLv:R.charLv,upgrades:R.upgradeLevels,level:R.level,xp:R.xp,
+      over:R.over,won:R.won===true,paused:R.paused,chest:R.chestReport??null,cardPending:R.cardPending,cardPicks:R.cardPicks,weapons:R.weaponLevels,cardIdsBy:R.cardIdsBy,stBy:R.stBy,charLv:R.charLv,upgrades:R.upgradeLevels,cards:R.cardLevelsBy,level:R.level,xp:R.xp,
       allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10),a.promoted===true]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged,e.element??null,e.mon??0]),
       bossIndex:R.enemies.findIndex(e=>e.boss),
@@ -525,9 +525,11 @@ Object.assign(N,{
       s.phase===waves.length);
     const report=won&&row(s.campaignReport,3)?campaignRating(stage,s.campaignReport[0],s.campaignReport[1],s.campaignReport[2]):null;
     if(won&&stage&&!this.missionAward)this.missionAward=creditStageWin(stage,report);
+    const prevUnits=run?.online?{allies:run.allies||[],enemies:run.enemies||[]}:null;
     run={online:true,stage,won,reward:this.missionAward,growthReward:run?.growthReward,drillBooks:run?.drillBooks,phase:s.phase,need:s.need,phaseT:Math.max(0,Math.min(phaseSecondsOf(stage),Number(s.phaseT)||0)),kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
       weaponLevels:sanitizeWeapons(s.weapons),chestReport:sanitizeChest(s.chest),cardPending:Array.isArray(s.cardPending)&&s.cardPending.every(i=>Number.isInteger(i)&&i>=0&&i<COOP_SLOTS)?s.cardPending:[],cardPicks:sanitizePicks(s.cardPicks),level:Number.isInteger(s.level)?s.level:1,xp:Number.isInteger(s.xp)?s.xp:0,cardIdsBy:sanitizeCardIdsBy(s.cardIdsBy),
       upgradeLevels:sanitizeUpgrades(s.upgrades),
+      cardLevelsBy:sanitizeCardLevelsBy(s.cards),
       stBy:sanitizeStBy(s.stBy),
       charLv:sanitizeCharLv(s.charLv),
       allies:s.allies.map(([name,owner,x,hp,maxHp,dead,skin,y,idx,skillCd,promoted])=>({c:charOf(name),skin,owner,x,y,idx,skillCd,promoted,rar:unitRarity(charOf(name),promoted),hp,maxHp,dead})),
@@ -566,6 +568,7 @@ Object.assign(N,{
     if(arr(s.trained,COOP_SLOTS*MAX_PARTY,r=>row(r,2)&&Number.isInteger(r[0])&&r[1]===studentLevelOf(r[1]))){
       const trained=new Map(s.trained);for(const a of run.allies)a.studentLevel=trained.get(a.idx)||1;
     }
+    smoothUnits(prevUnits,run);
     takeSounds(s.sounds);
     if(run.chestReport){if(!$('chestOv').classList.contains('show'))showChestReport(run);}
     else $('chestOv').classList.remove('show');

@@ -366,6 +366,42 @@ function sanitizeStBy(o){
   }
   return out;
 }
+// ゲストの動きをなめらかにする：ホストの送信は約10回/秒なので、受け取った位置へ毎フレーム少しずつ寄せる。
+// 前の画面と近い位置にいる味方・敵は、前に表示していた位置から寄せ始める（とびが出ないように）。
+function smoothUnits(prev,next){
+  const near=(p,n)=>Math.hypot(p.x-n.x,p.y-n.y)<120;
+  for(const n of next.allies){
+    const tx=n.x,ty=n.y;n.tx=tx;n.ty=ty;
+    const p=prev?.allies.find(a=>a.idx===n.idx);
+    if(p&&near(p,n)){n.x=p.x;n.y=p.y;}
+  }
+  for(const [i,n] of next.enemies.entries()){
+    const tx=n.x,ty=n.y;n.tx=tx;n.ty=ty;
+    const p=prev?.enemies[i];
+    if(p&&p.type===n.type&&near(p,n)){n.x=p.x;n.y=p.y;}
+  }
+}
+function stepUnits(R,dt){
+  const k=1-Math.exp(-dt*14);
+  for(const u of [...(R.allies||[]),...(R.enemies||[])]){
+    if(u.tx===undefined)continue;
+    u.x+=(u.tx-u.x)*k;u.y+=(u.ty-u.y)*k;
+  }
+}
+// 各プレイヤーが持つ強化カードのLv（スロット → カードID → Lv）。ゲストの左上の表示に使う。
+function sanitizeCardLevelsBy(o){
+  const out={};
+  if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
+    const s=Number(k);
+    if(!Number.isInteger(s)||s<0||s>=COOP_SLOTS||!v||typeof v!=='object')continue;
+    out[s]={};
+    for(const [id,lv] of Object.entries(v)){
+      const i=Number(id);
+      if(Number.isInteger(i)&&CARDS[i]&&!CARDS[i].retired&&Number.isInteger(lv)&&lv>0&&lv<=UPGRADE_MAX_LEVEL)out[s][i]=lv;
+    }
+  }
+  return out;
+}
 function sanitizeCardIdsBy(o){
   const out={};
   if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){
