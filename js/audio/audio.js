@@ -337,7 +337,8 @@ function startMission(){
 }
 function pop(x,y,t,c){run.pops.push({x,y,t,c,life:0.8});}
 
-function xpNeed(level){return 6+3*level;}
+// 戦闘中のレベルに必要な経験値。敵が増えて倒す数が増えたぶん、上がりにくいように2倍にしている。
+function xpNeed(level){return 12+6*level;}
 function hasPicked(R,slot){return Object.prototype.hasOwnProperty.call(R.cardPicks||{},slot);}
 function sanitizePicks(o){
   const out={};
