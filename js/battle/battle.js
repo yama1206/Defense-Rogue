@@ -682,10 +682,7 @@ function update(dt){
       const T={normal:{hp:10,v:45,r:12,dmg:3,iv:1.4},fast:{hp:6,v:90,r:9,dmg:2,iv:1.0},tank:{hp:40,v:28,r:18,dmg:6,iv:2.2}}[type];
       const element=rollEnemyElement(R.stage);
       const skin=chapter?.skins?.[type],factor=skin==='shellGuard'?1.12:1;
-      const ang=rnd()*Math.PI*2;
-      // 通常は学園の上（世界の上の縁）から、学園の幅の中で湧く。探索・救出は従来どおり味方のまわり。
-      const x=roam?c0.x+Math.cos(ang)*ringR:BASE_CENTER().x+(rnd()*2-1)*Math.min(WW()*.4,700);
-      const ry=roam?c0.y+Math.sin(ang)*ringR:10;
+      const ang=rnd()*Math.PI*2,x=c0.x+Math.cos(ang)*ringR,ry=c0.y+Math.sin(ang)*ringR;
       const mon=pickMonster(R,type),beh=monsterBehavior(mon);
       const hpMul=beh?.hpMul??1;
       R.enemies.push({type,element,mon,x,y:ry,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
