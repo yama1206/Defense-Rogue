@@ -9,7 +9,7 @@ const BGM_PATTERNS={
     bass:[40,48,50,47], arp:[[52,59,64],[48,55,60],[50,57,62],[47,54,59]]
   }
 };
-const FX_TYPES=new Set(['ZONE','SUMMON','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR']);
+const FX_TYPES=new Set(['ZONE','SUMMON','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR','loginChime','loginPen']);
 const AUDIO={
   ctx:null,music:null,effects:null,out:null,noise:null,step:0,next:0,mode:null,level:{bgm:.55,se:.7},last:new Map(),
   titleBuf:null,titleSrc:null,titleFailed:false,titleLoading:false,
@@ -101,6 +101,9 @@ const AUDIO={
       case 'recruitPickupLock':for(const [i,f] of [392,587,784,1175].entries())note(f,f,.30,.09,'sine',t+i*.09);break;
       case 'recruitR':note(523,784,.16,.12,'triangle');break;
       case 'recruitSR':for(const [i,f] of [523,659,880].entries())note(f,f,.21,.13,'triangle',t+i*.075);break;
+      // ログインボーナス：開いたとき「シャラ〜」、赤丸を描くとき「シャッ」
+      case 'loginChime':for(const [i,f] of [1568,2093,2637,3136,2637,3136].entries())note(f,f*1.004,.34,.07,'sine',t+i*.055);hit(.22,7200,.05);break;
+      case 'loginPen':hit(.075,5200,.2);note(900,360,.05,.07,'triangle');break;
       case 'recruitSSR':for(const [i,f] of [392,523,659,784,1047,1319].entries())note(f,f,.33,.135,'triangle',t+i*.070);break;
     }
   },

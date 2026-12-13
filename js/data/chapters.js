@@ -1046,6 +1046,7 @@ function renderLoginBonus(justKey=null,now=new Date()){
 function openLoginBonus(now=new Date()){
   const pending=!loginBonusDays.includes(localDateKey(now));
   renderLoginBonus(null,now);
+  if(pending)AUDIO.fx('loginChime');
   $('loginResult').textContent=pending?'画面をタップして受け取る':'今日のボーナスは受け取り済みです。';
   $('loginResult').classList.toggle('prompt',pending);
   $('loginOv').classList.add('show');
@@ -1056,6 +1057,7 @@ function tapLoginBonus(now=new Date()){
   if(!$('loginOv').classList.contains('show'))return;
   const gift=claimLoginBonus(now);
   if(!gift)return;
+  AUDIO.fx('loginPen');
   renderLoginBonus(localDateKey(now),now);
   $('loginResult').textContent=`${gift.kind==='coins'?'コイン':'経験値の書'} ${gift.amount}${gift.kind==='coins'?'個':'冊'}を受け取りました！`;
   $('loginResult').classList.remove('prompt');
