@@ -372,7 +372,7 @@ Object.assign(N,{
   },
   begin(){
     closeStory(false,false);
-    $('netOv').classList.remove('show');$('menuOv').classList.remove('show');$('campaignOv').classList.remove('show');
+    $('netOv').classList.remove('show');$('menuOv').classList.remove('show');$('campaignOv').classList.remove('show');$('friendOv').classList.remove('show');
     $('netExit').hidden=false;hud.style.display='block';fightUI(true);
     hud.textContent='協力プレイを開始…';
   },
