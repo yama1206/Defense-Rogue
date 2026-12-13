@@ -47,6 +47,9 @@ const N={
     const entries=netStorage('dd_friends');
     if(Array.isArray(entries))for(const e of entries.slice(0,32))if(e&&DD_CODE.test(e.id)&&e.id!==this.id)this.friends.set(e.id,netName(e.name));
     $('myFriend').textContent=this.id;
+    // 前に受け取ったフレンドの情報（オフラインでも最後の内容を出す）
+    const saved=netStorage('dd_friend_profiles');
+    if(Array.isArray(saved))for(const e of saved.slice(0,32))if(e&&DD_CODE.test(e.id)&&e.p)this.profiles.set(e.id,readProfile(e.p));
     // アプリを開いている間はオンライン（フレンドから見えるように、つなぎ口を開けておく）
     this.connect().then(()=>this.refresh()).catch(()=>{});
     $('netName').value=netStorage('dd_net_name')||'';
@@ -156,7 +159,7 @@ const N={
     try{for(let i=0;i<ids.length;i+=6)await Promise.all(ids.slice(i,i+6).map(async id=>{
       const d=await this.query(id,{t:'ask'});
       if(this.friends.has(id))this.states.set(id,{online:d?.t==='status',join:d?.t==='status'&&d.join===true});
-      if(this.friends.has(id)&&d?.t==='status'&&d.profile)this.profiles.set(id,readProfile(d.profile));
+      if(this.friends.has(id)&&d?.t==='status'&&d.profile){this.profiles.set(id,readProfile(d.profile));this.saveProfiles();}
     }));}finally{this.refreshing=false;this.render();}
   },
   request(){
@@ -284,11 +287,12 @@ const N={
       row(name+' · '+(state?.join?'部屋あり':state?.online?'オンライン':state?'通信未確認':'未確認'),[
         ['詳細',()=>{this.selectedFriend=id;this.render();}],
         ['参加',()=>this.join(id,true),busy||!state?.join],
-        ['削除',()=>{this.friends.delete(id);this.states.delete(id);this.profiles.delete(id);if(this.selectedFriend===id)this.selectedFriend=null;netStorage('dd_friends',[...this.friends].map(([id,name])=>({id,name})));this.render();}]
+        ['削除',()=>{this.friends.delete(id);this.states.delete(id);this.profiles.delete(id);this.saveProfiles();if(this.selectedFriend===id)this.selectedFriend=null;netStorage('dd_friends',[...this.friends].map(([id,name])=>({id,name})));this.render();}]
       ]);
     }
     this.renderFriendDetail();
   },
+  saveProfiles(){netStorage('dd_friend_profiles',[...this.profiles].map(([id,p])=>({id,p})));},
   renderFriendDetail(){
     const box=$('friendDetail'),id=this.selectedFriend;
     if(!id||!this.friends.has(id)){box.hidden=true;box.replaceChildren();return;}
@@ -300,9 +304,10 @@ const N={
     const nm=document.createElement('strong');nm.textContent=p?.name??this.friends.get(id);head.appendChild(nm);
     const lines=[
       p?.intro?p.intro:'（自己紹介はまだありません）',
-      p?.fav?`お気に入り：${p.fav.name}（凸 ${p.fav.breaks}）`:(p?'お気に入り：なし':'お気に入り：未確認'),
-      p?`アチーブメント：${p.ach}件`:'アチーブメント：未確認',
-      `状態：${st?.join?'部屋あり（参加できます）':st?.online?'オンライン':st?'オフライン':'未確認'}`
+      p?.fav?`お気に入り：${p.fav.name}（凸 ${p.fav.breaks}）`:(p?'お気に入り：なし':'お気に入り：まだ受け取っていません'),
+      p?`アチーブメント：${p.ach}件`:'アチーブメント：まだ受け取っていません',
+      `状態：${st?.join?'部屋あり（参加できます）':st?.online?'オンライン':st?'オフライン':'未確認'}`,
+      p&&!st?.online?'※オフラインのため、最後に受け取った内容です。相手がオンラインのときに更新されます。':''
     ];
     box.replaceChildren(head,...lines.map(t=>{const e=document.createElement('p');e.textContent=t;return e;}));
     if(st?.join){const b=document.createElement('button');b.className='btn';b.textContent='部屋に参加';b.onclick=()=>this.join(id,true);box.appendChild(b);}
