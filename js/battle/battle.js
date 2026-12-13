@@ -24,8 +24,8 @@ function trait(a,key){
   return passive*equipMul(a.c.name,key==='dmg'?'atk':key,a.owner)*moveUp;
 }
 // 迎撃学園（拠点）は世界の中心に固定。敵は周りから、この縁へ向かってくる。
-// 手動で動かすときの最低速度（範囲魔法・召喚魔法は速さ0なので、そのままだと動けなかった）
-const MOVE_MIN_SPEED=120;
+// 全キャラ共通の基礎移動速度（武器による差はなし。個人の速さ特性で増減する）
+const MOVE_SPEED=170;
 const BASE_R=60; // 学園の縁（表示幅120pxに合わせた突破半径）
 const BASE_CENTER=()=>({x:WW()/2,y:WH()/2});
 // 最初は遮蔽物を置かない。遮蔽物・設備は学園から出す（電撃銃・バリア）
@@ -83,7 +83,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function walkTo(a,x,y,dt){
   x=clamp(x,18,WW()-18);y=clamp(y,18,WH()-13);
   const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy)||1;
-  const m=Math.min(1,weaponOf(a.c).speed*trait(a,'speed')*dt/len);
+  const m=Math.min(1,MOVE_SPEED*trait(a,'speed')*dt/len);
   a.x+=dx*m;a.y+=dy*m;
 }
 function manualUnit(R,owner){
@@ -704,7 +704,7 @@ function update(dt){
     if(manual[a.owner]===a){
       const p=R.moves[a.owner];
       if(p){
-        const elapsed=Math.min(dt,Math.max(0,p.t)),speed=Math.max(weaponOf(a.c).speed,MOVE_MIN_SPEED)*trait(a,'speed');
+        const elapsed=Math.min(dt,Math.max(0,p.t)),speed=MOVE_SPEED*trait(a,'speed');
         a.x=clamp(a.x+p.dx*speed*elapsed,18,WW()-18);a.y=clamp(a.y+p.dy*speed*elapsed,18,WH()-13);
         p.t-=dt;if(p.t<=0)R.moves[a.owner]=null;
       }

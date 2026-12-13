@@ -66,7 +66,7 @@ function moveAlly(a,dt,alive,R){
     }
   }
   const free=enemies.filter(e=>!e.engaged);
-  let tx=a.x,spd=w.speed;
+  let tx=a.x,spd=MOVE_SPEED;
 
   if(a.hp/a.maxHp<0.3){
     // 瀕死：画面端へ退避（速度は落ちる）
