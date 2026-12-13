@@ -417,6 +417,15 @@ Object.assign(N,{
         this.applySnapshot(d);
         // 戦場データが検証で弾かれた場合は、無言で止まらないように画面に出す（原因調査用）。
         if(this.tick===before&&Number.isSafeInteger(d.seq)&&d.seq>before)hud.textContent='戦場データを受け取れませんでした。ホストと版を揃えて入り直してください。';
+        // 診断用の一行（原因調査のあと消す）：味方・自分の位置・カメラ・画面サイズ
+        if(run){
+          let line=document.getElementById('dbgLine');
+          if(!line){line=document.createElement('div');line.id='dbgLine';
+            line.style.cssText='position:fixed;left:0;bottom:0;z-index:99998;background:rgba(0,0,0,.7);color:#9f9;font:10px/1.3 monospace;padding:2px 4px;pointer-events:none';
+            document.body.appendChild(line);}
+          const mine=manualUnit(run,this.slot);
+          line.textContent=`診断 味方${run.allies.length} 敵${run.enemies.length} 自分${mine?`(${Math.round(mine.x)},${Math.round(mine.y)})`:'なし'} カメラ(${Math.round(camera.x)},${Math.round(camera.y)}) 画面${W}x${H} 停止${run.paused?1:0}`;
+        }
       }
       return;
     }
