@@ -305,7 +305,7 @@ function updateChapterBoss(R,e,alive,dt){
   const owl=boss?.pattern==='feathers',paper=boss?.pattern==='paper';
   if(toD>stand+.5){
     // まだ遠い：学園へ向かって進む（止まる距離を越えないように詰める）
-    const step=Math.min(e.vy*dt*(e.slow>0?.4:1),toD-stand);
+    const step=Math.min(BOSS_SPEED_MUL*e.vy*dt*(e.slow>0?.4:1),toD-stand);
     e.x+=toX/toD*step;e.y+=toY/toD*step;
     e.engaged=false;
     e.orbit=null;
@@ -624,7 +624,9 @@ function waveMulAt(R){
   return wave*Math.min(1,.5+.15*(R.phase-1));
 }
 // 敵の降りてくる速さ（全体の体感を落ち着かせる倍率）
-const ENEMY_SPEED_MUL=.68;
+const ENEMY_SPEED_MUL=.34;
+// ボスの移動速度の倍率（通常の敵と同じく半分）
+const BOSS_SPEED_MUL=.5;
 // 敵の体力の全体倍率（苦戦するくらいの強さ）。1.0で従来どおり
 const ENEMY_HP_MUL=1.2;
 // 特殊任務（救出・探索・防衛）の判定。目的地には味方が MISSION_REACH 以内に入ると到着。
