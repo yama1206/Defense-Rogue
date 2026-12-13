@@ -1066,3 +1066,13 @@ canvas{touch-action:none}
 .friend-icon.frame-2{border-color:#9ccf9a;border-style:dashed}
 .friend-icon svg{width:78%;height:78%;fill:currentColor}
 .friend-icon img{width:100%;height:100%;object-fit:cover}
+
+/* 色んな記録：タブと敵の図鑑 */
+.catalog-tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.catalog-tabs .chip[aria-pressed="true"]{outline:2px solid currentColor}
+#catalogRarityBox[hidden],#catalogList[hidden],#monsterList[hidden]{display:none}
+#monsterList{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.monster-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:10px;background:rgba(255,255,255,.06);text-align:center}
+.monster-card img{width:72px;height:72px;object-fit:contain}
+.monster-card strong{font-size:14px}
+.monster-card small{font-size:11px;line-height:1.4;opacity:.8}

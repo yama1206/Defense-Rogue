@@ -288,7 +288,23 @@ $('skipSortiePick').onchange=e=>{skipSortiePick=e.target.checked;save();};
 $('controlScheme').onchange=e=>{controlScheme=e.target.value==='drag'?'drag':'stick';save();};
 let catalogCharacter=null,catalogScroll=0,catalogReturn=null;
 function catalogRarity(c){return unitRarity(c,c.name===promotedStarter);}
+let catalogTab='chars';
+function renderMonsterCatalog(){
+  const list=$('monsterList');list.replaceChildren();
+  $('catalogCount').textContent=`${MONSTERS.length}種`;
+  for(const m of MONSTERS){
+    const card=document.createElement('div'),name=document.createElement('strong'),info=document.createElement('small'),img=new Image();
+    card.className='monster-card';img.alt='';img.loading='lazy';img.decoding='async';img.src=m.art;
+    name.textContent=m.name;info.textContent=`${m.tier}・${m.group}・${m.move}｜攻撃：${m.attack}`;
+    card.append(img,name,info);list.append(card);
+  }
+}
 function renderCatalog(){
+  const monsters=catalogTab==='monsters';
+  $('catalogTabChar').setAttribute('aria-pressed',String(!monsters));
+  $('catalogTabMon').setAttribute('aria-pressed',String(monsters));
+  $('catalogRarityBox').hidden=monsters;$('catalogList').hidden=monsters;$('monsterList').hidden=!monsters;
+  if(monsters){renderMonsterCatalog();return;}
   const filter=$('catalogFilter').value||'all',list=$('catalogList');
   const choices=CHARS.filter(c=>filter==='all'||catalogRarity(c)===filter);
   if(!choices.some(c=>c.name===catalogCharacter))catalogCharacter=choices[0]?.name??null;
@@ -356,6 +372,8 @@ function renderStudentDetail(box,c){
   setSsrPresentation(art,scene,rig,c);
 }
 $('catalogFilter').onchange=renderCatalog;
+$('catalogTabChar').onclick=()=>{catalogTab='chars';renderCatalog();};
+$('catalogTabMon').onclick=()=>{catalogTab='monsters';renderCatalog();};
 
 const GACHA_POOLS=Object.fromEntries(['SSR','SR','R'].map(rar=>[rar,CHARS.filter(c=>c.rar===rar&&!c.limited)]));
 const LIMITED_BANNERS=[

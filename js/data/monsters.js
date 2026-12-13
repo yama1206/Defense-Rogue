@@ -74,7 +74,7 @@ const MONSTERS=[
   {id:30,name:'サメ',tier:'一般',group:'魚類',move:'高速遊泳',attack:'高速突進',base:'fast',behavior:'charge',hpMul:1.00,spdMul:1.20,atkMul:1.20,ivMul:1.00,moveKey:'swim',art:'assets/monsters/30-danchoushame.webp'},
   {id:31,name:'エイ',tier:'中ボス',group:'魚類',move:'浮遊',attack:'広範囲衝撃波',base:'tank',behavior:'fan',hpMul:1.60,spdMul:0.70,atkMul:1.20,ivMul:1.10,moveKey:'float',art:'assets/monsters/31-tensuiegi.webp'},
   {id:32,name:'シャコ',tier:'上級',group:'甲殻類',move:'遊泳',attack:'瞬間的な打撃',base:'fast',behavior:'barrage',hpMul:0.90,spdMul:1.00,atkMul:1.30,ivMul:0.90,moveKey:'swim',art:'assets/monsters/32-tsuchiken-ebi.webp'},
-  {id:33,name:'マングローブ',tier:'一般',group:'植物',move:'根で歩行',attack:'根による拘束',base:'normal',behavior:'wave',hpMul:1.20,spdMul:0.60,atkMul:1.00,ivMul:1.00,moveKey:'crawl',art:'assets/monsters/33-hokonjuu.webp'},
+  {id:33,name:'トレント',tier:'一般',group:'植物',move:'根で歩行',attack:'根による拘束',base:'normal',behavior:'wave',hpMul:1.20,spdMul:0.60,atkMul:1.00,ivMul:1.00,moveKey:'crawl',art:'assets/monsters/33-hokonjuu.webp'},
   {id:34,name:'ウツボカズラ',tier:'一般',group:'植物',move:'固定・伸長',attack:'噛みつき・酸液',base:'normal',behavior:'barrage',hpMul:1.00,spdMul:0.20,atkMul:1.00,ivMul:0.90,moveKey:'rooted',art:'assets/monsters/34-kuijinka.webp'},
   {id:35,name:'ベニテングダケ',tier:'一般',group:'菌類',move:'ずんぐり移動',attack:'毒胞子散布',base:'normal',behavior:'fan',hpMul:1.10,spdMul:0.50,atkMul:1.00,ivMul:1.00,moveKey:'walk',art:'assets/monsters/35-dokuhoudake.webp'},
   {id:36,name:'サボテン',tier:'一般',group:'植物',move:'転がり',attack:'全方向針飛ばし',base:'normal',behavior:'fan',hpMul:1.20,spdMul:1.00,atkMul:0.90,ivMul:1.10,moveKey:'roll',art:'assets/monsters/36-harikyuusenjimbaru.webp'},
@@ -140,6 +140,7 @@ function pickMonster(R,type){
   const key=R.challenge?'challenge':R.stage?.event?'event':R.stage?.training?'training':'campaign-'+(campaignChapter(R.stage)?.id??'chapter-1');
   const q=MONSTER_QUESTS[key]??{};
   // 雑魚は候補から1種類を選ぶ（候補が複数あるメインクエストは、1回の戦闘で3種類ほど出る）
-  const pool=[].concat(type==='tank'?(q.tank??q.zako):q.zako).filter(id=>id&&!isBigMonster(id));
+  // フェーズが進むほど種類が増える：1フェーズ目は候補の1種類、2フェーズ目は2種類、3フェーズ目以降は全部
+  const pool=[].concat(type==='tank'?(q.tank??q.zako):q.zako).filter(id=>id&&!isBigMonster(id)).slice(0,Math.max(1,R.phase??1));
   return pool.length?pool[Math.floor(rnd()*pool.length)]:0;
 }

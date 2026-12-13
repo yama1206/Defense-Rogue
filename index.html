@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>迎撃学園</title>
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.247">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon/apple-touch-icon.png?v=0.7.248">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="迎撃学園">
 <meta name="claude:search" content="Mobile tower defense shooter where an AI-controlled party of up to four selected allies per player with four weapon types (HG, SMG, AR, SR) auto-fires at enemies descending from above, enemies attack back, breaches damage the whole party, with phase upgrade cards and a character gacha.">
 <!-- 構成：css/style.css と js/ 以下（下の順番どおりに読み込む） -->
-<link rel="stylesheet" href="css/style.css?v=0.7.247">
+<link rel="stylesheet" href="css/style.css?v=0.7.248">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -40,7 +40,7 @@
 <section id="titleOv" class="ov academy-title show" aria-labelledby="titleWordmark">
   <picture class="title-scene"><img id="titleArt" src="assets/images/ui/titleart.webp" alt="朝の通学路を、四季の4人が学園へ向かって歩いている"></picture>
   <!-- Release: bump the version below for each public update and use it as the last line of the release message. -->
-  <span class="title-version">v0.7.247</span>
+  <span class="title-version">v0.7.248</span>
   <button class="title-update" id="titleUpdate" type="button" aria-label="ゲームを最新版に更新">更新</button>
   <div class="title-panel"><header class="title-heading">
     <div class="title-emblem"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
@@ -120,7 +120,7 @@
       </button>
       <button class="btn campus-stop campus-training" type="button" id="catalogBtn">
         <span class="campus-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h5"/></svg></span>
-        <span class="campus-stop-copy"><span class="campus-stop-place">資料室</span><strong>キャラクター図鑑</strong><small id="catalogHomeHint">学生データ</small></span>
+        <span class="campus-stop-copy"><span class="campus-stop-place">資料室</span><strong>色んな記録</strong><small id="catalogHomeHint">学生データ</small></span>
       </button>
       <button class="btn campus-stop campus-friend" type="button" id="friendBtn">
         <span class="campus-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.8-3.4 3-5.2 5.5-5.2s4.7 1.8 5.5 5.2M16 11a2.7 2.7 0 1 0 0-5.4M17.5 14.6c1.8.5 2.9 2.2 3.3 4.9"/></svg></span>
@@ -352,14 +352,19 @@
   <div class="screen-inner">
     <header class="screen-header">
       <button class="chip float-back" id="catalogBack" type="button">戻る</button>
-      <h2 id="catalogTitle" tabindex="-1">キャラクター図鑑</h2>
+      <h2 id="catalogTitle" tabindex="-1">色んな記録</h2>
     </header>
     <div class="screen-card" id="catalogRoster">
+      <div class="catalog-tabs" role="group" aria-label="記録の種類">
+        <button class="chip" id="catalogTabChar" type="button" aria-pressed="true">キャラクター図鑑</button>
+        <button class="chip" id="catalogTabMon" type="button" aria-pressed="false">敵の図鑑</button>
+      </div>
       <div class="catalog-tools">
-        <label>レア度 <select id="catalogFilter" class="chip"><option value="all">すべて</option><option>SSR</option><option>SR</option><option>R</option></select></label>
+        <label id="catalogRarityBox">レア度 <select id="catalogFilter" class="chip"><option value="all">すべて</option><option>SSR</option><option>SR</option><option>R</option></select></label>
         <span id="catalogCount"></span>
       </div>
       <div id="catalogList" aria-label="キャラクター一覧"></div>
+      <div id="monsterList" aria-label="敵の一覧" hidden></div>
     </div>
   </div>
 </section>
@@ -793,26 +798,26 @@
   <button class="btn" id="retryBtn">メニューへ</button>
 </div>
 
-<script src="js/version.js?v=0.7.247"></script>
-<script src="js/boot.js?v=0.7.247"></script>
-<script src="js/core/random.js?v=0.7.247"></script>
-<script src="js/data/monsters.js?v=0.7.247"></script>
-<script src="js/data/weapons.js?v=0.7.247"></script>
-<script src="js/data/phase-cards.js?v=0.7.247"></script>
-<script src="js/core/save.js?v=0.7.247"></script>
-<script src="js/core/equipment.js?v=0.7.247"></script>
-<script src="js/core/gear-raid.js?v=0.7.247"></script>
-<script src="js/data/chapters.js?v=0.7.247"></script>
-<script src="js/ui/menu.js?v=0.7.247"></script>
-<script src="js/core/run.js?v=0.7.247"></script>
-<script src="js/ui/upgrade-icons.js?v=0.7.247"></script>
-  <script src="js/audio/audio.js?v=0.7.247"></script>
-<script src="js/ai-assist.js?v=0.7.247"></script>
-<script src="js/battle/battle.js?v=0.7.247"></script>
-<script src="js/ground-tiles.js?v=0.7.247"></script>
-<script src="js/render.js?v=0.7.247"></script>
-<script src="js/coop/netplay.js?v=0.7.247"></script>
-<script src="js/ui/tutorial.js?v=0.7.247"></script>
-<script src="js/input/touch-and-loop.js?v=0.7.247"></script>
+<script src="js/version.js?v=0.7.248"></script>
+<script src="js/boot.js?v=0.7.248"></script>
+<script src="js/core/random.js?v=0.7.248"></script>
+<script src="js/data/monsters.js?v=0.7.248"></script>
+<script src="js/data/weapons.js?v=0.7.248"></script>
+<script src="js/data/phase-cards.js?v=0.7.248"></script>
+<script src="js/core/save.js?v=0.7.248"></script>
+<script src="js/core/equipment.js?v=0.7.248"></script>
+<script src="js/core/gear-raid.js?v=0.7.248"></script>
+<script src="js/data/chapters.js?v=0.7.248"></script>
+<script src="js/ui/menu.js?v=0.7.248"></script>
+<script src="js/core/run.js?v=0.7.248"></script>
+<script src="js/ui/upgrade-icons.js?v=0.7.248"></script>
+  <script src="js/audio/audio.js?v=0.7.248"></script>
+<script src="js/ai-assist.js?v=0.7.248"></script>
+<script src="js/battle/battle.js?v=0.7.248"></script>
+<script src="js/ground-tiles.js?v=0.7.248"></script>
+<script src="js/render.js?v=0.7.248"></script>
+<script src="js/coop/netplay.js?v=0.7.248"></script>
+<script src="js/ui/tutorial.js?v=0.7.248"></script>
+<script src="js/input/touch-and-loop.js?v=0.7.248"></script>
 </body>
 </html>
