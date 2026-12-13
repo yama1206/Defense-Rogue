@@ -104,17 +104,17 @@ const MONSTERS=[
 // 中ボス・大型（大ボス／中ボス）は、ボス専用に取っておくため雑魚には割り当てない。
 const MONSTER_QUESTS={
   // キャンペーン 第1章（陸路：橋・街道・学園前の坂・正門）
-  'campaign-chapter-1':{zako:8,tank:9},
+  'campaign-chapter-1':{zako:[8,19,21],tank:9},
   // キャンペーン 第2章（運河・水門・渡し場）
-  'campaign-chapter-2':{zako:30,tank:32},
+  'campaign-chapter-2':{zako:[27,28,30],tank:32},
   // キャンペーン 第3章（丘・風車）
-  'campaign-chapter-3':{zako:33,tank:25},
+  'campaign-chapter-3':{zako:[33,35,36],tank:25},
   // イベント「灯りの帰り道」
   'event':{zako:23,tank:47},
   // 訓練施設（基礎迎撃演習）はやさしめ
   'training':{zako:6,tank:9},
   // チャレンジ（月替わり）
-  'challenge':{zako:[19,21,22],tank:37},
+  'challenge':{zako:22,tank:37},
 };
 
 const monsterArtOf=id=>MONSTERS[id-1].art;
@@ -139,7 +139,7 @@ const isBigMonster=id=>{const t=MONSTERS[id-1]?.tier;return t==='中ボス'||t==
 function pickMonster(R,type){
   const key=R.challenge?'challenge':R.stage?.event?'event':R.stage?.training?'training':'campaign-'+(campaignChapter(R.stage)?.id??'chapter-1');
   const q=MONSTER_QUESTS[key]??{};
-  // 雑魚は候補から1種類を選ぶ（候補が複数ある挑戦は、1回の挑戦で3種類ほど出る）
+  // 雑魚は候補から1種類を選ぶ（候補が複数あるメインクエストは、1回の戦闘で3種類ほど出る）
   const pool=[].concat(type==='tank'?(q.tank??q.zako):q.zako).filter(id=>id&&!isBigMonster(id));
   return pool.length?pool[Math.floor(rnd()*pool.length)]:0;
 }
