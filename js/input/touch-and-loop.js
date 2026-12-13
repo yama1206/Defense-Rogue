@@ -183,6 +183,7 @@ for(const name of ['training','gacha','catalog','achievements','mail','friend','
     if(name==='achievements')$('achievementNotice').textContent='';
     $('menuOv').classList.remove('show');screen.classList.add('show');screen.scrollTop=0;
     renderMenu();$(name+'Title').focus?.();
+    if(name==='friend')N.withReady(()=>N.refresh());
   };
   $(name+'Back').onclick=()=>{
     screen.classList.remove('show');$('menuOv').classList.add('show');
@@ -369,7 +370,7 @@ function frameBody(now){
     if($('campaignOv').classList.contains('show'))renderCampaignStamina();
     if($('eventOv').classList.contains('show'))renderEventSortie();
     if(N.mode==='waiting'&&eventStage(N.mission))N.render();
-    if($('oddsOv').classList.contains('show')&&$('oddsOv').dataset.active!==(activeBanner()?.id??''))renderOdds();if($('netOv').classList.contains('show')&&!N.mode)N.refresh();
+    if($('oddsOv').classList.contains('show')&&$('oddsOv').dataset.active!==(activeBanner()?.id??''))renderOdds();if(($('netOv').classList.contains('show')||$('friendOv').classList.contains('show'))&&!N.mode)N.refresh();
     challengeExpired();
     if($('gachaOv').classList.contains('show')){
       if(previewEnded()&&$('gachaPreviewNote').dataset.ended!=='true')renderMenu();

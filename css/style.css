@@ -1053,3 +1053,13 @@ canvas{touch-action:none}
 
 /* 身分証のお気に入りキャラ */
 .teacher-fav{justify-self:start;padding:3px 8px;border:1px solid #cbad6966;border-radius:8px;background:#0f1f26;color:#ffe2a2;font:inherit;font-size:11px;cursor:pointer}
+
+/* マルチプレイのフレンド詳細 */
+.friend-detail{display:grid;gap:8px;justify-items:start}
+.friend-detail p{margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.friend-head{display:flex;align-items:center;gap:10px}
+.friend-icon{width:52px;height:52px;border-radius:50%;border:2px solid #e5c27a;background:#10222b;display:grid;place-items:center;overflow:hidden;color:#dbe9e4;flex:none}
+.friend-icon.frame-1{border-color:#c9d6de}
+.friend-icon.frame-2{border-color:#9ccf9a;border-style:dashed}
+.friend-icon svg{width:78%;height:78%;fill:currentColor}
+.friend-icon img{width:100%;height:100%;object-fit:cover}

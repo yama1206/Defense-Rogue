@@ -553,6 +553,13 @@ function renderTeacher(){
   $('teacherXPText').textContent=`次のレベルまで ${p.need-p.xp} XP`;
   $('campaignTeacher').textContent=`${level}｜次のレベルまで ${p.need-p.xp} XP`;
 }
+// フレンドに送る自分のプロフィール（アイコン・枠・自己紹介・お気に入りキャラと凸数・アチーブメント数）
+function myProfile(){
+  const ic=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
+  const fc=teacherFav?charOf(teacherFav):null;
+  return {name:teacherName,icon:ic?{kind:'char',skin:ic.skin}:{kind:'sil',gender:teacherIcon.gender},frame:teacherFrame,intro:teacherIntro,
+    fav:fc?{name:teacherFav,skin:fc.skin,breaks:breaksOf(teacherFav)}:null,ach:claimedAchievements.size};
+}
 function renderTeacherIcon(){
   const c=teacherIcon.kind==='char'?charOf(teacherIcon.name):null;
   $('teacherIconView').innerHTML=c?`<img alt="" src="assets/images/party-mini/${c.skin}.webp">`:TEACHER_SILHOUETTE[teacherIcon.gender];
