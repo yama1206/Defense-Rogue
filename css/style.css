@@ -83,8 +83,9 @@ canvas{touch-action:none}
 /* 戦闘中の左上アイコン（取った武器・固有・強化） */
 #upgradeStrip{position:fixed;left:max(8px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 123px);z-index:2;display:flex;flex-wrap:wrap;gap:4px;width:min(64vw,250px);pointer-events:none}
 #upgradeStrip:empty{display:none}
-.xp-bar{flex:0 0 100%;height:8px;border-radius:4px;background:rgba(10,16,30,.7);border:1px solid rgba(160,200,255,.45);overflow:hidden;box-sizing:border-box}
-.xp-fill{height:100%;background:linear-gradient(90deg,#6ec8ff,#b5f0ff);transition:width .15s linear}
+#xpBar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 2px);height:6px;z-index:3;border-radius:3px;background:rgba(10,16,30,.7);border:1px solid rgba(160,200,255,.45);overflow:hidden;box-sizing:border-box;pointer-events:none}
+#xpBar[hidden]{display:none}
+#xpFill{height:100%;width:0;background:linear-gradient(90deg,#6ec8ff,#b5f0ff);transition:width .15s linear}
 .wtile{position:relative;display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 4px;border-radius:8px;border:2px solid var(--u,#8ddcff);background:#101a2ce6;color:#fff;font:700 10px/1 system-ui,sans-serif;box-shadow:0 0 6px var(--u,#8ddcff66)}
 .wtile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .wicon{display:block;width:26px;height:26px;object-fit:contain;pointer-events:none;user-select:none}

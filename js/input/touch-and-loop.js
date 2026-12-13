@@ -42,6 +42,7 @@ function fightUI(on){
   $('battleControls').hidden=!on;$('audioBtn').hidden=true;$('battleAuto').hidden=!on;
   if(on)renderBattleAuto();
   if(!on){clearBattleTouch();openSoundPanel(false);$('upgradeStrip').replaceChildren();}
+  if(!on)$('xpBar').hidden=true;
 }
 function worldPoint(e){return{x:(e.clientX-viewX)/viewScale+camera.x,y:(e.clientY-viewY)/viewScale+camera.y};}
 function renderBattleAuto(){
