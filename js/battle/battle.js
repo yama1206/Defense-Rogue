@@ -464,7 +464,7 @@ const EXTRA_WEAPONS={
   SUMMON:{interval:1/WEAPONS.SUMMON.rate,dmg:WEAPONS.SUMMON.dmg,fire:(R,a,t,d)=>castSummon(R,a,t,d)},
   AR:{interval:1/WEAPONS.AR.rate,dmg:WEAPONS.AR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.AR.range,skill:true});}},
   SR:{interval:1/WEAPONS.SR.rate,dmg:WEAPONS.SR.dmg,fire:(R,a,t,d)=>{bulletAt(R,a,t.x,t.y,{damage:d,range:WEAPONS.SR.range,skill:true,pierce:true});}},
-  BLADE:{interval:0.9,dmg:WEAPONS.BLADE.dmg,fire:(R,a,t,d)=>{bladeSwing(R,a,Math.atan2(t.y-a.y,t.x-a.x),73,d*1.5,Math.PI/8);}}
+  BLADE:{interval:0.9,dmg:WEAPONS.BLADE.dmg,fire:(R,a,t,d)=>{bladeSwing(R,a,a.moveAng??Math.atan2(t.y-a.y,t.x-a.x),73,d*1.5,Math.PI*3/16);}}
 };
 function weaponCap(R){
   const n=R.online?Math.max(1,N.activeSlots().length):1;
@@ -719,6 +719,8 @@ function update(dt){
     }
     else moveAlly(a,dt,alive,R);
     const dx=a.x-x0,dy=a.y-y0;
+    // 動いた向きを覚えておく（訓練刀は、動いている方向へ斬る）
+    if(Math.hypot(dx,dy)>.05)a.moveAng=Math.atan2(dy,dx);
     a.vertical=Math.abs(dy)>Math.max(.01,Math.abs(dx)*.55)?Math.sign(dy):0;
   }
 
