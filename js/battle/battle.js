@@ -40,7 +40,7 @@ function bladeSwing(R,a,angle,radius,damage,arc,markSeconds=0){
   const ox=a.x,oy=a.y;
   const cx=Math.cos(angle),cy=Math.sin(angle),edge=Math.cos(arc);
   for(const e of R.enemies){
-    if(e.hp<=0||e.y<-e.r)continue;
+    if(e.hp<=0||e.y<-e.r||e.flying)continue;
     const dx=e.x-ox,dy=e.y-oy,d=Math.hypot(dx,dy);
     if(d>radius||arc<Math.PI&&d>1&&(cx*dx+cy*dy)/d<edge)continue;
     if(damageEnemy(e,damage,a.c.element)>0){hits++;if(markSeconds&&e.hp>0)e.mark=Math.max(e.mark||0,markSeconds);}
@@ -54,7 +54,7 @@ function updateBlade(a,R,aim,dt){
   a.fireCd-=dt;
   if(a.fireCd>0)return;
   const range=unitRange(a,R);
-  const target=aim||nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=range),a.x,a.y);
+  const target=aim||nearest(R.enemies.filter(e=>e.hp>0&&!e.flying&&e.y>=-e.r&&Math.hypot(e.x-a.x,e.y-a.y)<=range),a.x,a.y);
   if(!target)return;
   const angle=Math.hypot(target.x-a.x,target.y-a.y)>1?Math.atan2(target.y-a.y,target.x-a.x):(a.gunAngle??-Math.PI/2);
   bladeSwing(R,a,angle,range*(stOf(R,a.owner).areaMul??1),baseAttack(a.c,a.level,a.promoted,a.studentLevel)*stOf(R,a.owner).dmgMul,1.03);
@@ -589,7 +589,7 @@ function updateFacilities(R,dt){
     R.electricCd=(R.electricCd??0)-dt;
     const g=electricGunPos();
     if(R.electricCd<=0){
-      const tgt=nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r&&Math.hypot(e.x-g.x,e.y-g.y)<=ELECTRIC_GUN.range),g.x,g.y);
+      const tgt=nearest(R.enemies.filter(e=>e.hp>0&&!e.flying&&e.y>=-e.r&&Math.hypot(e.x-g.x,e.y-g.y)<=ELECTRIC_GUN.range),g.x,g.y);
       if(tgt){
         R.electricCd=ELECTRIC_GUN.cd;
         damageEnemy(tgt,ELECTRIC_GUN.dmg,null);
@@ -609,6 +609,8 @@ function updateFacilities(R,dt){
     }
   }
 }
+// 飛行敵の絵（モンスター51〜54：鳥）。飛行敵は迎撃砲と電撃銃では狙えない
+const FLYING_MON_IDS=[51,52,53,54];
 const EARLY_PHASE_SECONDS=20,EARLY_PHASE_DENSITY=.5;
 // 迎撃（通常）の敵の波：約30秒ごとに多い時と少ない時を繰り返す。最大は今の2倍。フェーズが進むほど増える。
 const WAVE_PERIOD=30,WAVE_MIN=.25,WAVE_MAX=2;
@@ -689,9 +691,9 @@ function update(dt){
       const element=rollEnemyElement(R.stage);
       const skin=chapter?.skins?.[type],factor=skin==='shellGuard'?1.12:1;
       const ang=rnd()*Math.PI*2,x=c0.x+Math.cos(ang)*ringR,ry=c0.y+Math.sin(ang)*ringR;
-      const mon=pickMonster(R,type),beh=monsterBehavior(mon);
+      const flying=!!stage.flyers&&rnd()<stage.flyers;const mon=flying?MONSTERS[FLYING_MON_IDS[Math.floor(rnd()*FLYING_MON_IDS.length)]-1]:pickMonster(R,type),beh=monsterBehavior(mon);
       const hpMul=beh?.hpMul??1;
-      R.enemies.push({type,element,mon,x,y:ry,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
+      R.enemies.push({type,element,mon,flying,x,y:ry,vy:(T.v+Math.min(23,step*2.6))*ENEMY_SPEED_MUL-(skin==='shellGuard'?5:0),hp:T.hp*sc*factor*hpMul,max:T.hp*sc*factor*hpMul,r:T.r,dmg:T.dmg*(1+late*(R.challenge ? .10 : .04))*(stage.dmg??1),iv:T.iv*(beh?.ivMul??1),atk:.3,ph:rnd()*6,engaged:false});
     }
     R.spawned+=n;
   }
