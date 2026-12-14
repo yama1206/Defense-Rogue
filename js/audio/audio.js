@@ -73,6 +73,18 @@ const AUDIO={
     g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
     n.connect(f);f.connect(g);g.connect(bus);n.start(t,0,d);n.onended=()=>{n.disconnect();f.disconnect();g.disconnect();};
   },
+  chestPing(i,n,last){
+    if(this.ctx?.state!=='running'||this.level.se<=0)return;
+    const t=this.ctx.currentTime+.01,bus=this.effects;
+    const steps=[0,2,4,7,9,11,12,14,16,19];
+    const f=523.25*Math.pow(2,steps[Math.min(i,steps.length-1)]/12);
+    this.tone(bus,t,f,f*1.5,.16,.16,'triangle');
+    this.tone(bus,t,f*2,f*2,.24,.06,'sine');
+    if(last&&n>=3){
+      this.noiseHit(bus,t+.02,.2,2200,.2*(n>=5?1.3:1));
+      [523.25,659.25,783.99,1046.5].forEach((fr,k)=>this.tone(bus,t+.05+k*.045,fr,fr,n>=5?.6:.4,.12,'triangle'));
+    }
+  },
   fx(kind,own=true){
     if(this.ctx?.state!=='running'||this.level.se<=0||!FX_TYPES.has(kind))return;
     const t=this.ctx.currentTime+.008, stamp=kind+(own?'1':'0');
@@ -492,41 +504,62 @@ function openChestReport(R,items){
   if(R.online)N.snapshot();
 }
 // 宝箱の演出：箱が揺れて開き、火花と光が飛び、強化が1つずつ飛び出してLvが跳ねる。
-const CHEST_OPEN_AT=1.5,CHEST_FLASH_AT=1.9,CHEST_ITEM_GAP=.32;
+// 強化の演出：強化が1つずつ上から叩き込まれ、そのたびに音程が上がる。3連以上はラッシュ、5連は大ラッシュ。
+const CHEST_FLASH_AT=.35,CHEST_ITEM_GAP=.42;
+let chestToken=null;
 function showChestReport(R){
   const r=R.chestReport;if(!r)return;
-  $('chestTitle').textContent=`フェーズ ${r.phase} 終了｜宝箱オープン！`;
-  const sparks=$('chestSparks');sparks.replaceChildren();
-  for(let i=0;i<28;i++){
-    const s=document.createElement('span');s.className='chest-spark';
-    const a=Math.random()*Math.PI*2,dist=90+Math.random()*120;
-    s.style.setProperty('--x',`${Math.cos(a)*dist}px`);s.style.setProperty('--y',`${Math.sin(a)*dist-30}px`);
-    s.style.animationDelay=`${CHEST_FLASH_AT+Math.random()*.15}s`;
-    sparks.appendChild(s);
-  }
+  const n=r.items.length,token={};chestToken=token;
+  const ov=$('chestOv');
+  ov.classList.toggle('rush',n>=3);ov.classList.toggle('mega',n>=5);
+  $('chestTitle').textContent=`フェーズ ${r.phase} 終了！`;
+  const banner=$('chestBanner');
+  banner.classList.remove('show');
+  banner.textContent=n>=5?'大強化ラッシュ！！':n>=3?`強化ラッシュ ×${n}`:'';
   const list=$('chestList');list.replaceChildren();
-  const items=r.items.length?r.items:[{who:'',name:'強化できるものがありませんでした',from:null,to:null}];
+  const items=n?r.items:[{who:'',name:'強化できるものがありませんでした',from:null,to:null}];
+  const hitAt=i=>CHEST_FLASH_AT+i*CHEST_ITEM_GAP;
   items.forEach((it,i)=>{
     const li=document.createElement('li');
-    li.style.animationDelay=`${CHEST_FLASH_AT+i*CHEST_ITEM_GAP}s`;
+    li.style.animationDelay=`${hitAt(i)}s`;
     if(it.from===null)li.textContent=it.name;
     else{
+      if(it.to>=UPGRADE_MAX_LEVEL)li.classList.add('hi');
       const lv=document.createElement('span');lv.className='lvup';lv.textContent=`Lv.${it.from} → ${it.to}`;
-      lv.style.animationDelay=`${CHEST_FLASH_AT+i*CHEST_ITEM_GAP+.3}s`;
+      lv.style.animationDelay=`${hitAt(i)+.12}s`;
       li.append(`${it.who}：${it.name}　`,lv);
       if(it.desc){const d=document.createElement('small');d.className='chest-desc';d.textContent=it.desc;li.append(d);}
     }
     list.appendChild(li);
   });
+  if(n){
+    items.forEach((_,i)=>setTimeout(()=>{if(chestToken===token)chestHitFx(i,n,i===n-1);},hitAt(i)*1000));
+    if(n>=3)setTimeout(()=>{if(chestToken===token)banner.classList.add('show');},hitAt(0)*1000);
+  }
   const host=!R.online||N.role==='host';
-  const btnAt=CHEST_FLASH_AT+items.length*CHEST_ITEM_GAP+.4;
+  const btnAt=hitAt(items.length)+.3;
   const next=$('chestNext');next.hidden=!host;$('chestWait').hidden=host;
   next.classList.remove('fade-late');void next.offsetWidth;next.style.animationDelay=`${btnAt}s`;next.classList.add('fade-late');
-  $('chestOv').classList.remove('show');void $('chestOv').offsetWidth;
-  $('chestOv').classList.add('show');
+  ov.classList.remove('show');void ov.offsetWidth;
+  ov.classList.add('show');
+}
+// 1回の強化ごとの衝撃：火花・閃光・画面の揺れ・音
+function chestHitFx(i,n,last){
+  const sparks=$('chestSparks');
+  for(let k=0;k<(n>=5?26:16);k++){
+    const s=document.createElement('span');s.className='chest-spark';
+    const a=Math.random()*Math.PI*2,dist=90+Math.random()*(n>=5?170:120);
+    s.style.setProperty('--x',`${Math.cos(a)*dist}px`);s.style.setProperty('--y',`${Math.sin(a)*dist-30}px`);
+    sparks.appendChild(s);
+    setTimeout(()=>s.remove(),1000);
+  }
+  const flash=$('chestFlash');flash.classList.remove('burst');void flash.offsetWidth;flash.classList.add('burst');
+  const panel=$('chestPanel');panel.classList.remove('hit');void panel.offsetWidth;panel.classList.add('hit');
+  AUDIO.chestPing(i,n,last);
 }
 function closeChestReport(){
   if(!run?.chestReport)return;
+  chestToken=null;
   run.chestReport=null;run.paused=false;
   $('chestOv').classList.remove('show');
   advancePhase(run);
