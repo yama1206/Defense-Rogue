@@ -318,7 +318,8 @@ function renderCatalog(){
   for(const c of choices){
     const b=document.createElement('button'),name=document.createElement('strong'),tag=document.createElement('small');
     b.type='button';b.className='chip catalog-pick';b.dataset.id=c.name;b.dataset.rarity=catalogRarity(c);
-    const thumb=skinThumb(c.skin);thumb.alt='';thumb.loading='lazy';
+    // 図鑑の一覧は、ふぶきだけ斜め向きのミニキャラ（出撃選択と同じ絵）
+    const thumb=PICK_MINI_ART[c.skin]?Object.assign(document.createElement('img'),{src:PICK_MINI_ART[c.skin]}):skinThumb(c.skin);thumb.alt='';thumb.loading='lazy';
     name.textContent=displayName(c);tag.textContent=catalogRarity(c)+'・'+(owned.includes(c.name)?'所持':'未所持');
     b.append(thumb,name,tag);
     b.onclick=()=>openCatalogDetail(c.name,b);
@@ -350,7 +351,8 @@ function renderCatalogDetail(){
   renderStudentDetail(box,c);
 }
 // 図鑑だけはミニキャラの立ち絵を使う（それ以外は従来どおり）
-const CATALOG_MINI_ART={braid:'assets/images/fubuki-poses/down.webp'};
+// 図鑑の詳細の絵（ふぶきは全身イラスト）
+const CATALOG_MINI_ART={braid:'assets/images/catalog-detail/braid.webp'};
 function catalogPortrait(c){const img=document.createElement('img');img.alt='';img.decoding='async';img.src=CATALOG_MINI_ART[c.skin]??gachaArt(c);return img;}
 function renderStudentDetail(box,c){
   box.replaceChildren();
