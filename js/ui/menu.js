@@ -162,15 +162,16 @@ function renderStudentTraining(){
   $('drillXP').textContent=`クリアで経験値の書 ＋1 / 人`;
   $('facilitySolo').disabled=$('facilityHost').disabled=short||!team.length;
   $('facilitySolo').textContent=short?'スタミナ不足':'1人で演習';
-  const skipOk=!!lead&&drillStars[lead]?.stars===3&&!run&&!N.mode&&!short;
+  const skipper=drillSkipper();
+  const skipOk=!!skipper&&!run&&!N.mode&&!short;
   const slider=$('drillSkipCount'),maxN=Math.max(1,Math.min(DRILL_SKIP_MAX,Math.floor(amount/DRILL_GROWTH.cost)));
   slider.max=maxN;if(Number(slider.value)>maxN)slider.value=maxN;
   slider.disabled=!skipOk;
   const n=Math.min(Number(slider.value)||1,maxN);
   $('drillSkipLabel').textContent=`スキップ回数 ${n}回（スタミナ ${n*DRILL_GROWTH.cost} 消費）`;
   $('facilitySkip').disabled=!skipOk;
-  $('facilitySkip').textContent=skipOk?`${displayName(charOf(lead))}を${n}回スキップ（経験値の書 ＋${n}）`:
-    (lead&&drillStars[lead]?.stars===3?'スタミナ不足':'スキップできます');
+  $('facilitySkip').textContent=skipOk?`${displayName(charOf(skipper))}を${n}回スキップ（経験値の書 ＋${n}）`:
+    (skipper?'スタミナ不足':'星3を取るとスキップできます');
   $('expBookInfo').textContent=`経験値の書：所持 ${expBooks}冊（使うと好きなキャラに経験値 ＋${EXP_BOOK_XP}）`;
   renderOnce($('expMemberList'),JSON.stringify([stateKey(team),expBooks]),()=>team.map(id=>{
     const c=charOf(id),level=studentLevelOf(studentLevels[id]),xp=studentXP[id]||0,cap=levelCapOf(id),atCap=level>=cap,maxed=level>=STUDENT_LEVEL_MAX;

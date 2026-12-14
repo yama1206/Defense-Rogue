@@ -326,6 +326,8 @@ function readDrillStars(raw){
 }
 // 星3のキャラは、戦闘を省いて強化（経験値）だけ受け取れる。スタミナは通常どおり使う。
 // 星3のキャラは、戦闘を省いて経験値の書を選んだ回数ぶん受け取れる（1回ごとにスタミナを使う）
+// スキップに使うキャラ：持っているキャラのうち、演習で星3を取った最初の1人（どのキャラでもよい）
+const drillSkipper=()=>owned.find(id=>drillStars[id]?.stars===3)??null;
 function skipDrill(name,count=1){
   if(run||N.mode||drillStars[name]?.stars!==3)return null;
   let done=0;
