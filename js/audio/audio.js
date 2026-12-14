@@ -467,19 +467,27 @@ function bumpCard(R,slot,id){
 }
 // フェーズ終わりの宝箱。強化される人をランダムに選び、その人が持つ武器・強化カードのレベルを上げる。
 // 確率で1・3・5回。
+// 宝箱の強化先の候補（その人がまだ上げられるもの）
+function chestOptionsFor(R,slot){
+  const own=Object.keys(R.cardLevelsBy[slot]??{}).map(Number).filter(i=>CARDS[i]&&!CARDS[i].retired&&(R.cardLevelsBy[slot][i]??0)<UPGRADE_MAX_LEVEL);
+  let ids=own;
+  if(!ids.length)ids=CARDS.map((c,i)=>i).filter(i=>!CARDS[i].retired&&!CARDS[i].weapon&&!CARDS[i].heal&&(!CARDS[i].available||CARDS[i].available(R,slot))&&(R.cardLevelsBy[slot]?.[i]??0)<UPGRADE_MAX_LEVEL);
+  const opts=ids.slice();
+  if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL)opts.push('char');
+  return opts;
+}
+// 宝箱：まずプレイヤーを1人選び、その人だけを強化する（確率で1・3・5回）。
 function phaseChest(R){
   const roll=rnd(),count=roll<.6?1:roll<.9?3:5,items=[];
   const slots=R.online?N.activeSlots():[0];
+  const candidates=slots.filter(s=>chestOptionsFor(R,s).length);
+  const pool=candidates.length?candidates:slots;
+  const slot=pool[Math.floor(rnd()*pool.length)],who=chestOwnerName(R,slot);
+  R.chestPick={slot};
   for(let n=0;n<count;n++){
-    const owners=slots.filter(s=>charLvOf(R,s)<UPGRADE_MAX_LEVEL||Object.keys(R.cardLevelsBy[s]??{}).map(Number).some(i=>CARDS[i]&&!CARDS[i].retired&&(R.cardLevelsBy[s][i]??0)<UPGRADE_MAX_LEVEL));
-    const slot=owners.length?owners[Math.floor(rnd()*owners.length)]:slots[Math.floor(rnd()*slots.length)];
-    const own=Object.keys(R.cardLevelsBy[slot]??{}).map(Number).filter(i=>CARDS[i]&&!CARDS[i].retired&&(R.cardLevelsBy[slot][i]??0)<UPGRADE_MAX_LEVEL);
-    let ids=own;
-    if(!ids.length)ids=CARDS.map((c,i)=>i).filter(i=>!CARDS[i].retired&&!CARDS[i].weapon&&!CARDS[i].heal&&(!CARDS[i].available||CARDS[i].available(R,slot))&&(R.cardLevelsBy[slot]?.[i]??0)<UPGRADE_MAX_LEVEL);
-    const opts=ids.slice();
-    if(charLvOf(R,slot)<UPGRADE_MAX_LEVEL)opts.push('char');
+    const opts=chestOptionsFor(R,slot);
     if(!opts.length)break;
-    const pick=opts[Math.floor(rnd()*opts.length)],who=chestOwnerName(R,slot);
+    const pick=opts[Math.floor(rnd()*opts.length)];
     if(pick==='char'){const from=charLvOf(R,slot);R.charLv??={};R.charLv[slot]=from+1;const pn=charOwnerOf(R,slot).passive.name;items.push({who,name:'固有：'+pn,from,to:from+1,desc:`${pn}が強化されます`});}
     else{const from=R.cardLevelsBy[slot]?.[pick]??0;CARDS[pick].f(R,slot);bumpCard(R,slot,pick);items.push({who,name:CARDS[pick].t,from,to:from+1,desc:CARDS[pick].d});}
   }
@@ -505,7 +513,7 @@ function openChestReport(R,items){
 }
 // 宝箱の演出：箱が揺れて開き、火花と光が飛び、強化が1つずつ飛び出してLvが跳ねる。
 // 強化の演出：強化が1つずつ上から叩き込まれ、そのたびに音程が上がる。3連以上はラッシュ、5連は大ラッシュ。
-const CHEST_FLASH_AT=.35,CHEST_ITEM_GAP=.42;
+const CHEST_ROULETTE_S=1.2,CHEST_FLASH_AT=.35,CHEST_ITEM_GAP=.42;
 let chestToken=null;
 function showChestReport(R){
   const r=R.chestReport;if(!r)return;
@@ -515,10 +523,10 @@ function showChestReport(R){
   $('chestTitle').textContent=`フェーズ ${r.phase} 終了！`;
   const banner=$('chestBanner');
   banner.classList.remove('show');
-  banner.textContent=n>=5?'大強化ラッシュ！！':n>=3?`強化ラッシュ ×${n}`:'';
+  banner.textContent='';
   const list=$('chestList');list.replaceChildren();
   const items=n?r.items:[{who:'',name:'強化できるものがありませんでした',from:null,to:null}];
-  const hitAt=i=>CHEST_FLASH_AT+i*CHEST_ITEM_GAP;
+  const hitAt=i=>CHEST_ROULETTE_S+CHEST_FLASH_AT+i*CHEST_ITEM_GAP;
   items.forEach((it,i)=>{
     const li=document.createElement('li');
     li.style.animationDelay=`${hitAt(i)}s`;
@@ -533,8 +541,22 @@ function showChestReport(R){
     list.appendChild(li);
   });
   if(n){
+    const winner=items[0].who;
+    const names=[...new Set(R.online?N.activeSlots().map(sl=>chestOwnerName(R,sl)):[N.name()])];
+    // 1) プレイヤー名がぐるぐる回って、選ばれた人で止まる
+    // 回る音（名前の切り替え）は最初は速く、だんだん遅くなる
+    const ticks=names.length>1?14:0;
+    for(let k=0;k<ticks;k++){
+      const x=(k+1)/ticks,at=CHEST_ROULETTE_S*(1-(1-x)*(1-x));
+      setTimeout(()=>{if(chestToken===token)banner.textContent=names[k%names.length];},at*1000);
+    }
+    setTimeout(()=>{
+      if(chestToken!==token)return;
+      banner.textContent=`${winner} が強化！`;
+      banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');
+    },CHEST_ROULETTE_S*1000);
     items.forEach((_,i)=>setTimeout(()=>{if(chestToken===token)chestHitFx(i,n,i===n-1);},hitAt(i)*1000));
-    if(n>=3)setTimeout(()=>{if(chestToken===token)banner.classList.add('show');},hitAt(0)*1000);
+    if(n>=3)setTimeout(()=>{if(chestToken===token){banner.textContent=n>=5?'大強化ラッシュ！！':`強化ラッシュ ×${n}`;banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');}},hitAt(0)*1000);
   }
   const host=!R.online||N.role==='host';
   const btnAt=hitAt(items.length)+.3;
