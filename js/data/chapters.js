@@ -912,15 +912,15 @@ function setStoryPortrait(portrait,actor,kind){
   if(portrait.src!==src)portrait.src=src;
 }
 const STORY_SCENES={
-  '1-1':{intro:{cast:['shizuku','tsubasa'],lines:[['teacher','救難信号です。みんな、準備はいい？'],['tsubasa','迎撃砲の準備は任せて！'],['shizuku','……敵が近づいてる。まずは周りの安全を確保しよう。'],['teacher','ここを守りきれば、取り残された人に手が届く。行こう。']]},
-    outro:{cast:['shizuku','tsubasa'],lines:[['shizuku','最初の波は退けられたね。'],['tsubasa','先生、指示が早くて助かったよ！'],['teacher','ありがとう。次は住宅街の奥に入るよ。']]}},
-  '1-2':{intro:{cast:['shizuku','tsubasa'],lines:[['shizuku','周りの敵が減ったね。今のうちに奥へ行こう。'],['tsubasa','救難信号の出どころ、絶対見つけよう。'],['teacher','気をつけて進もう、無理はしないで。']]},
-    outro:{cast:['shizuku','tsubasa'],lines:[['tsubasa','この辺の資材、研究所の人が必要だと言ってなかったかな？ これで電撃銃を作れるかも！'],['shizuku','……先生、何か気配がするよ、まだ終わりじゃない。']]}},
-  '1-3':{intro:{cast:['shizuku','tsubasa'],lines:[['teacher','電撃銃が使えるようになった。敵の動きが鈍くなるはず。'],['tsubasa','これで前より楽になるはず！'],['shizuku','ただ、敵は増えてる。落ち着いて、一体ずつ。']]},
-    outro:{cast:['shizuku','tsubasa'],lines:[['shizuku','電撃で足が止まったね。助かった。'],['tsubasa','発信源に近い住宅街が見えてきたね。'],['teacher','あと少しだ。学園で行けるのはここまでだ、救出は君たちだけで向かってもらう。']]}},
-  '1-4':{intro:{cast:['shizuku','tsubasa'],lines:[['teacher','ここから先は、君たちに任せるしかない、気をつけて。'],['shizuku','……私が前に出る。つばさは後ろを守って。'],['tsubasa','了解！ 絶対に倒れないでね。']]},
+  '1-1':{intro:{cast:['shizuku','hinata'],lines:[['teacher','救難信号です。みんな、準備はいい？'],['hinata','迎撃砲の準備は任せて！'],['shizuku','……敵が近づいてる。まずは周りの安全を確保しよう。'],['teacher','ここを守りきれば、取り残された人に手が届く。行こう。']]},
+    outro:{cast:['shizuku','hinata'],lines:[['shizuku','最初の波は退けられたね。'],['hinata','先生、指示が早くて助かったよ！'],['teacher','ありがとう。次は住宅街の奥に入るよ。']]}},
+  '1-2':{intro:{cast:['shizuku','hinata'],lines:[['shizuku','周りの敵が減ったね。今のうちに奥へ行こう。'],['hinata','救難信号の出どころ、絶対見つけよう。'],['teacher','気をつけて進もう、無理はしないで。']]},
+    outro:{cast:['shizuku','hinata'],lines:[['hinata','この辺の資材、研究所の人が必要だと言ってなかったかな？ これで電撃銃を作れるかも！'],['shizuku','……先生、何か気配がするよ、まだ終わりじゃない。']]}},
+  '1-3':{intro:{cast:['shizuku','hinata'],lines:[['teacher','電撃銃が使えるようになった。敵の動きが鈍くなるはず。'],['hinata','これで前より楽になるはず！'],['shizuku','ただ、敵は増えてる。落ち着いて、一体ずつ。']]},
+    outro:{cast:['shizuku','hinata'],lines:[['shizuku','電撃で足が止まったね。助かった。'],['hinata','発信源に近い住宅街が見えてきたね。'],['teacher','あと少しだ。学園で行けるのはここまでだ、救出は君たちだけで向かってもらう。']]}},
+  '1-4':{intro:{cast:['shizuku','hinata'],lines:[['teacher','ここから先は、君たちに任せるしかない、気をつけて。'],['shizuku','……私が前に出る。つばさは後ろを守って。'],['hinata','了解！ 絶対に倒れないでね。']]},
     outro:{cast:['miuraHinata','miuraYuto'],lines:[['miuraHinata','…………誰？ 弟には近づかないで。','speak'],['miuraYuto','お姉ちゃん、この人たち、助けてくれたの？','surprise'],['miuraHinata','……ありがとう。でも、まだ信用はしないから。','wary'],['shizuku','大丈夫だよ。学園で、ゆっくり話そう。']]}},
-  '1-5':{intro:{cast:['shizuku','tsubasa'],lines:[['teacher','一連の戦闘で集まってきたか、ここで迎撃をする。'],['tsubasa','大群が来るよ！ 負けないんだから！'],['shizuku','……守るものが増えた。絶対に、ここで止める。']]},
+  '1-5':{intro:{cast:['shizuku','hinata'],lines:[['teacher','一連の戦闘で集まってきたか、ここで迎撃をする。'],['hinata','大群が来るよ！ 負けないんだから！'],['shizuku','……守るものが増えた。絶対に、ここで止める。']]},
     outro:{cast:['miuraHinata','miuraYuto'],lines:[['miuraYuto','わぁ、学園って大きいんだね！ すごい！','relief'],['miuraHinata','悠斗、勝手に走らないの。……皆さん、弟を助けてくれて、ありがとう。','relief'],['teacher','どういたしまして。学園は、次の場所へ出発する。'],['shizuku','先生、姉弟のこと、学園でちゃんと守ろうね。']]}}
 };
 let storyUI=null;
