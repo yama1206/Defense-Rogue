@@ -215,7 +215,7 @@ function unitPose(a){
 const STARTER_POSES={'レイン':0,'ミナ':1,'ヨル':2,'エマ':3};
 const POSE_ROSTER=['shizuku','luna','hinata','yukari','kanade','komugi','aoi','midori','yume','koharu','mahiru','iroha'];
 const POSE_CACHE={};
-const REDRAWN_POSES={"braid":{"up":"assets/images/party-mini/braid.webp","down":"assets/images/party-mini/braid.webp","fire":"assets/images/party-mini/braid.webp"},"kanade":{"up":"assets/images/redrawn-poses/kanade-up.webp","down":"assets/images/redrawn-poses/kanade-down.webp","fire":"assets/images/redrawn-poses/kanade-fire.webp"},"aoi":{"up":"assets/images/redrawn-poses/aoi-up.webp","down":"assets/images/redrawn-poses/aoi-down.webp","fire":"assets/images/redrawn-poses/aoi-fire.webp"}};
+const REDRAWN_POSES={"braid":{"up":"assets/images/party-mini/braid-up.webp","down":"assets/images/party-mini/braid-down.webp","fire":"assets/images/party-mini/braid-fire.webp"},"kanade":{"up":"assets/images/redrawn-poses/kanade-up.webp","down":"assets/images/redrawn-poses/kanade-down.webp","fire":"assets/images/redrawn-poses/kanade-fire.webp"},"aoi":{"up":"assets/images/redrawn-poses/aoi-up.webp","down":"assets/images/redrawn-poses/aoi-down.webp","fire":"assets/images/redrawn-poses/aoi-fire.webp"}};
 const TSUBASA_POSES={"fire": "assets/images/tsubasa-poses/fire.webp", "up": "assets/images/tsubasa-poses/up.webp", "down": "assets/images/tsubasa-poses/down.webp"};
 function poseFrame(a,pose){
   if(!pose)return null;
