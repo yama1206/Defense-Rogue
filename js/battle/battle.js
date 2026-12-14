@@ -28,6 +28,8 @@ function trait(a,key){
 const MOVE_SPEED=170;
 const BASE_R=60; // 学園の縁（表示幅120pxに合わせた突破半径）
 const BASE_CENTER=()=>({x:WW()/2,y:WH()/2});
+// 出撃時の味方の出現位置。run がまだ無い作成時でも、探索・救出の広い世界に合わせた中心を使う
+const spawnCenterFor=stage=>{const m=missionObjective(stage);const roam=!!m&&m.kind!=='defend';return{x:W*(roam?ROAM_SCALE_X:WORLD_SCALE_X)/2,y:H*(roam?ROAM_SCALE_Y:WORLD_SCALE_Y)/2};};
 // 最初は遮蔽物を置かない。遮蔽物・設備は学園から出す（電撃銃・バリア）
 function makeCover(){return [];}
 function unitRange(a,R){
