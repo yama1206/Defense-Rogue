@@ -1,5 +1,7 @@
 // 出撃メンバーの枠で、立ち絵の代わりに使うミニキャラ
 const PARTY_MINI_ART={braid:'assets/images/fubuki-mini/front.webp'};
+// 出撃キャラの選択画面で使う、ミニキャラ（ふぶきは斜め向き）
+const PICK_MINI_ART={braid:'assets/images/party-mini/braid-pick.webp'};
 // ---- メニュー ----
 function renderMenu(){renderMenuStamina();$("upgradeStrip").replaceChildren();
   renderMailBadge();
@@ -262,7 +264,9 @@ function renderPickList(){
     const rar=document.createElement('small');rar.className='roster-rarity';rar.textContent=rarOf(c);
     const lv=document.createElement('small');lv.className='roster-level';lv.textContent='Lv.'+lvOf(n);
     const element=document.createElement('small');element.className='element-'+c.element;element.textContent=elementLabel(c)+'属性 ・ '+(WEAPONS[c.wpn]?.short??c.wpn);
-    b.append(skinThumb(c.skin),label,rar,lv,element);
+    // 出撃キャラの選択ボタンは、ふぶきだけ斜めを向いたミニキャラを使う（立ち絵は使わない）
+    const thumb=PICK_MINI_ART[c.skin]?Object.assign(document.createElement('img'),{alt:'',decoding:'async',src:PICK_MINI_ART[c.skin]}):skinThumb(c.skin);
+    b.append(thumb,label,rar,lv,element);
     b.onclick=()=>{
       party=[n];save();
       $('pickOv').classList.remove('show');
