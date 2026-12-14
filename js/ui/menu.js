@@ -1,7 +1,7 @@
 // 出撃メンバーの枠で、立ち絵の代わりに使うミニキャラ
 const PARTY_MINI_ART={braid:'assets/images/fubuki-mini/front.webp'};
 // 出撃キャラの選択画面で使う、ミニキャラ（ふぶきは斜め向き）
-const PICK_MINI_ART={braid:'assets/images/party-mini/braid-pick.webp'};
+const PICK_MINI_ART={braid:'assets/images/party-mini/braid-pick.webp?v=0.7.281'};
 // ---- メニュー ----
 function renderMenu(){renderMenuStamina();$("upgradeStrip").replaceChildren();
   renderMailBadge();
