@@ -277,11 +277,12 @@ function firingDirection(angle){
 }
 // ふぶき（braid）は、撃つ方向を向いた立ち絵に切り替える（上＝後ろ姿、下＝前で撃つ、右・左＝氷を放つ）。
 // 左は右の絵を反転して使う。当たり判定は変えない。
+// 戦闘中の絵は、待機中と同じミニキャラを使う（立ち絵は使わない・v0.7.282）
 const BRAID_FIRE={
-  0:{src:'assets/images/fubuki-poses/up.webp',mx:.5,my:.3},
-  1:{src:'assets/images/fubuki-poses/fire.webp',mx:.5,my:.6},
-  2:{src:'assets/images/fubuki-fire/left.webp',mx:.12,my:.5},
-  3:{src:'assets/images/fubuki-fire/right.webp',mx:.9,my:.5}
+  0:{src:'assets/images/party-mini/braid-up.webp?v=0.7.282',mx:.5,my:.3},
+  1:{src:'assets/images/party-mini/braid-down.webp?v=0.7.282',mx:.5,my:.6},
+  2:{src:'assets/images/party-mini/braid-fire-left.webp?v=0.7.282',mx:.12,my:.5},
+  3:{src:'assets/images/party-mini/braid-fire.webp?v=0.7.282',mx:.9,my:.5}
 };
 function braidFireFrame(a){
   if(!(a.flash>0)||a.c.wpn==='BLADE')return null;

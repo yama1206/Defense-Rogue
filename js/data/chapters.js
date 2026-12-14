@@ -984,7 +984,7 @@ function advanceStory(){
   else{storyUI.index++;renderStory();}
 }
 function showCampaignRadio(){
-  const entry=(run.stage?.story??STORY_SCENES[run.stage?.id])?.radio[run.phase-1],box=$('radioLine');
+  const entry=(run.stage?.story??STORY_SCENES[run.stage?.id])?.radio?.[run.phase-1],box=$('radioLine');
   box.replaceChildren();box.hidden=!entry;
   if(!entry)return;
   const [actor,line,mood='listen']=entry,[name]=STORY_ACTORS[actor],src=storyPortraitSrc(actor,mood);
