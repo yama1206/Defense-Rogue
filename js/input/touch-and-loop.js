@@ -400,23 +400,23 @@ addEventListener('resize',()=>{
     run.bullets=[];run.enemyShots=[];run.blastImpacts=[];
   }
 });
-// タイトルの最初のタップでは進まず、音だけ有効にする。もう一度タップすると進む。
-let titleTapped=false;
+// タイトルは1回タップで進む。タップすると音を有効にして、2秒待ってから学園へ移る（待っている間は再タップを受けない）。
+let titleEntering=null;
 function enterCampus(){
   const title=$('titleOv'),home=$('menuOv');
-  if(!title.classList.contains('show')||GACHA_PREVIEW)return;
-  if(!titleTapped){
-    titleTapped=true;
-    AUDIO.arm();
-    $('enterAcademy').textContent='もう一度タップしてはじめる';
-    return;
-  }
-  title.classList.remove('show');
-  home.classList.add('show');
-  home.scrollTop=0;
-  $('homeTitle').focus?.({preventScroll:true});
-  maybeStartTutorial();
-  maybeShowLoginBonus();
+  if(!title.classList.contains('show')||GACHA_PREVIEW||titleEntering)return;
+  AUDIO.arm();
+  $('enterAcademy').textContent='学園へ向かっています…';
+  titleEntering=setTimeout(()=>{
+    titleEntering=null;
+    $('enterAcademy').textContent='TAP TO START';
+    title.classList.remove('show');
+    home.classList.add('show');
+    home.scrollTop=0;
+    $('homeTitle').focus?.({preventScroll:true});
+    maybeStartTutorial();
+    maybeShowLoginBonus();
+  },2000);
 }
 $('titleOv').onclick=enterCampus;
 // Reload the newest build: bypass cached copies with a timestamp query.
