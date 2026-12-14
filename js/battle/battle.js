@@ -783,14 +783,17 @@ function update(dt){
     const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
     const beh=monsterBehavior(e.mon);
     const mv=movePatternOf(e.mon);
-    const pulseMul=mv.pulse?.5+.5*Math.abs(Math.sin(R.t*mv.pulse+e.ph)):1;
+    // 跳躍：止まって、跳んでいる間だけ進む（横の揺れはさせない）
+    const leap=mv.leap;
+    const leapPhase=leap?((R.t+e.ph)%leap.period+leap.period)%leap.period:0;
+    const leapMul=leap?(leapPhase<leap.period*leap.air?1/leap.air:0):1;
     if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1)*(mv.sway??1))*dt,10,WW()-10);
     const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
     const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<ENGAGE),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
     // 通常は学園へ向かう。探索・救出では近くの味方へ向かう（学園は突破判定だけに使う）
     const c=BASE_CENTER(),goal=roamNow?(nearest(alive.filter(a=>a.hp>0),e.x,e.y)??c):c,toX=goal.x-e.x,toY=goal.y-e.y,toD=Math.hypot(toX,toY)||1;
-    const step=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1)*(mv.speed??1)*pulseMul;
+    const step=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1)*(mv.speed??1)*leapMul;
     e.engaged=!!eng;
     e.atk-=dt;
     // 弾を撃つのは遠距離の敵（一部）だけ。それ以外の敵は、ぶつかった味方に直接ダメージを与える。

@@ -20,12 +20,12 @@ const MONSTER_BEHAVIOR={
   homing:{ivMul:1.2,homing:true},            // 追尾：弾が近くの味方へ曲がる
 };
 
-// 移動パターン。speed：進む速さの倍率、sway：左右の揺れの倍率、pulse：跳ねるように速さが増減する速さ（0なら無し）。
+// 移動パターン。speed：進む速さの倍率、sway：左右の揺れの倍率、leap：止まって跳ぶ動き（period：1回の周期秒、air：跳んでいる割合。跳んでいる間だけ進む）。
 // 新しい動きを足すときは、ここに1行足す（例：burrow: {speed:.9, sway:.4}）。
 // 未実装の動き（burrow・teleport・morph）は、今は歩行と同じ動きになる。
 const MOVE_PATTERNS={
   walk:{},
-  hop:{sway:2.2,pulse:4},
+  hop:{sway:0,speed:.6,leap:{period:1.1,air:.5}},
   roll:{speed:1.15},
   snake:{sway:1.8},
   fly:{sway:1.3},
@@ -136,11 +136,18 @@ function monsterSprite(id){
 // 大型（中ボス・大ボス）は雑魚に使わない。
 const isBigMonster=id=>{const t=MONSTERS[id-1]?.tier;return t==='中ボス'||t==='大ボス';};
 // 敵1体の絵。クエストの雑魚の絵に統一する（硬い型だけ tank の絵）。
+// 跳躍する敵（ウサギ・カエル）は数を少なめにする：選ばれても、この割合だけ残し、残りは他の雑魚にする
+const HOP_SPAWN_KEEP=.4;
 function pickMonster(R,type){
   const key=R.challenge?'challenge':R.stage?.event?'event':R.stage?.training?'training':'campaign-'+(campaignChapter(R.stage)?.id??'chapter-1');
   const q=MONSTER_QUESTS[key]??{};
   // 雑魚は候補から1種類を選ぶ（候補が複数あるメインクエストは、1回の戦闘で3種類ほど出る）
   // フェーズが進むほど種類が増える：1フェーズ目は候補の1種類、2フェーズ目は2種類、3フェーズ目以降は全部
   const pool=[].concat(type==='tank'?(q.tank??q.zako):q.zako).filter(id=>id&&!isBigMonster(id)).slice(0,Math.max(1,R.phase??1));
-  return pool.length?pool[Math.floor(rnd()*pool.length)]:0;
+  let id=pool.length?pool[Math.floor(rnd()*pool.length)]:0;
+  if(id&&MONSTERS[id-1]?.moveKey==='hop'&&rnd()>HOP_SPAWN_KEEP){
+    const rest=pool.filter(x=>MONSTERS[x-1]?.moveKey!=='hop');
+    if(rest.length)id=rest[Math.floor(rnd()*rest.length)];
+  }
+  return id;
 }

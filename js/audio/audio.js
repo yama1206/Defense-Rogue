@@ -291,6 +291,14 @@ function braidFireFrame(a){
   if(!img.complete||!img.naturalWidth)return null;
   return {img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,mx:d.mx,my:d.my};
 }
+// ふぶき（braid）の待機・移動中の絵も、ミニキャラ（出撃枠と同じ front）を使う（立ち絵は使わない）
+const BRAID_IDLE_SRC='assets/images/fubuki-mini/front.webp';
+function braidIdleFrame(a){
+  if(a.skin!=='braid')return null;
+  const img=POSE_CACHE['braid-idle']||(POSE_CACHE['braid-idle']=Object.assign(new Image(),{src:BRAID_IDLE_SRC}));
+  if(!img.complete||!img.naturalWidth)return null;
+  return {img,x:0,y:0,w:img.naturalWidth,h:img.naturalHeight,mx:.5,my:.5};
+}
 function firingFrame(a){
   if(a.skin==='braid')return braidFireFrame(a);
   const frames=FIRE_RECTS[a.skin];
