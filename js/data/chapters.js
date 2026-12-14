@@ -891,7 +891,7 @@ function renderCampaign(){
 }
 // Campaign dialogue is entirely local presentation, never a networking prerequisite.
 const STORY_ACTORS={
-  tsubasa:['橘つばさ','#ffc88d'],shizuku:['水瀬しずく','#a3e7e9'],hinata:['朝日ひなた','#ffcb8b'],
+  tsubasa:['橘つばさ','#ffc88d'],shizuku:['水瀬しずく','#a3e7e9'],hinata:['あかり','#ffcb8b'],
   kanade:['黒瀬カナデ','#c1d2fa'],luna:['白銀ルナ','#d9caff'],
   miuraHinata:['三浦ひなた','#f2c6d6'],miuraYuto:['三浦悠斗','#bfe3ff'],
   teacher:['先生（あなた）','#ffe1a3'], narrator:['状況','#aec4dc']
