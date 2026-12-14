@@ -796,7 +796,8 @@ function update(dt){
     const leap=mv.leap;
     const leapPhase=leap?((R.t+e.ph)%leap.period+leap.period)%leap.period:0;
     const leapMul=leap?(leapPhase<leap.period*leap.air?1/leap.air:0):1;
-    if(e.coverLane==null||e.coverPassed)e.x=clamp(e.x+Math.sin(R.t*(gliding?3.3:2)+e.ph)*(gliding?83:20*(beh?.sway??1)*(mv.sway??1))*dt,10,WW()-10);
+    // 敵はゆらゆら揺れず、まっすぐジワジワ近づく（紙の凧だけ従来どおり揺れる）
+    if(gliding&&(e.coverLane==null||e.coverPassed))e.x=clamp(e.x+Math.sin(R.t*3.3+e.ph)*83*dt,10,WW()-10);
     const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
     const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<ENGAGE),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
