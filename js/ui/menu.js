@@ -170,7 +170,7 @@ function renderStudentTraining(){
   const n=Math.min(Number(slider.value)||1,maxN);
   $('drillSkipLabel').textContent=`スキップ回数 ${n}回（スタミナ ${n*DRILL_GROWTH.cost} 消費）`;
   $('facilitySkip').disabled=!skipOk;
-  $('facilitySkip').textContent=skipOk?`${displayName(charOf(skipper))}を${n}回スキップ（経験値の書 ＋${n}）`:
+  $('facilitySkip').textContent=skipOk?`戦いをスキップ（経験値の書 ＋${n}）`:
     (skipper?'スタミナ不足':'星3を取るとスキップできます');
   $('expBookInfo').textContent=`経験値の書：所持 ${expBooks}冊（使うと好きなキャラに経験値 ＋${EXP_BOOK_XP}）`;
   renderOnce($('expMemberList'),JSON.stringify([stateKey(team),expBooks]),()=>team.map(id=>{
