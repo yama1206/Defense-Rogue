@@ -486,7 +486,13 @@ function phaseChest(R){
   R.chestPick={slot};
   for(let n=0;n<count;n++){
     const opts=chestOptionsFor(R,slot);
-    if(!opts.length)break;
+    if(!opts.length){
+      // 強化できるものがないときは、代わりに10コイン（本人の画面でだけ受け取れる）
+      const mine=!R.online||slot===N.slot;
+      if(mine){coins+=CHEST_COIN_FALLBACK;save();}
+      items.push({who,name:`強化できるものがなかったので ${CHEST_COIN_FALLBACK}コイン`,from:null,to:null});
+      continue;
+    }
     const pick=opts[Math.floor(rnd()*opts.length)];
     if(pick==='char'){const from=charLvOf(R,slot);R.charLv??={};R.charLv[slot]=from+1;const pn=charOwnerOf(R,slot).passive.name;items.push({who,name:'固有：'+pn,from,to:from+1,desc:`${pn}が強化されます`});}
     else{const from=R.cardLevelsBy[slot]?.[pick]??0;CARDS[pick].f(R,slot);bumpCard(R,slot,pick);items.push({who,name:CARDS[pick].t,from,to:from+1,desc:CARDS[pick].d});}
@@ -502,7 +508,7 @@ const chestOwnerName=(R,slot)=>{
 };
 function sanitizeChest(c){
   if(!c||typeof c!=='object'||!Array.isArray(c.items))return null;
-  return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),from:Number.isInteger(x?.from)?x.from:0,to:Number.isInteger(x?.to)?x.to:0,desc:String(x?.desc??'').slice(0,80)}))};
+  return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),from:x?.from===null?null:Number.isInteger(x?.from)?x.from:0,to:x?.from===null?null:Number.isInteger(x?.to)?x.to:0,desc:String(x?.desc??'').slice(0,80)}))};
 }
 function openChestReport(R,items){
   R.paused=true;
@@ -513,6 +519,7 @@ function openChestReport(R,items){
 }
 // 宝箱の演出：箱が揺れて開き、火花と光が飛び、強化が1つずつ飛び出してLvが跳ねる。
 // 強化の演出：強化が1つずつ上から叩き込まれ、そのたびに音程が上がる。3連以上はラッシュ、5連は大ラッシュ。
+const CHEST_COIN_FALLBACK=10;
 const CHEST_ROULETTE_S=1.2,CHEST_FLASH_AT=.35,CHEST_ITEM_GAP=.42;
 let chestToken=null;
 function showChestReport(R){
