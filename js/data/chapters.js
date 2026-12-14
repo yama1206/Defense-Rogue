@@ -913,7 +913,7 @@ function setStoryPortrait(portrait,actor,kind){
   if(portrait.src!==src)portrait.src=src;
 }
 const STORY_SCENES={
-  '1-1':{intro:{cast:['shizuku','hinata'],lines:[['teacher','救難信号を受信した、。みんな、戦いの準備を。'],['hinata','迎撃砲の準備は任せて！'],['shizuku','……敵が近づいてる。まずは周りの安全を確保しよう。'],['teacher','ここを守りきれば、取り残された人に手が届く。行こう。']]},
+  '1-1':{intro:{cast:['shizuku','hinata'],lines:[['teacher','救難信号を受信した。みんな、戦いの準備を。'],['hinata','迎撃砲の準備は任せて！'],['shizuku','……敵が近づいてる。まずは周りの安全を確保しよう。'],['teacher','ここを守りきれば、取り残された人に手が届く。行こう。']]},
     outro:{cast:['shizuku','hinata'],lines:[['shizuku','最初の波は退けられたね。'],['hinata','先生、指示が早くて助かったよ！'],['teacher','ありがとう。次は住宅街の奥に入るよ。']]}},
   '1-2':{intro:{cast:['shizuku','hinata'],lines:[['shizuku','周りの敵が減ったね。今のうちに奥へ行こう。'],['hinata','救難信号の出どころ、絶対見つけよう。'],['teacher','気をつけて進もう、無理はしないで。']]},
     outro:{cast:['shizuku','hinata'],lines:[['hinata','この辺の資材、研究所の人が必要だと言ってなかったかな？ これで電撃銃を作れるかも！'],['shizuku','……先生、何か気配がするよ、まだ終わりじゃない。']]}},
