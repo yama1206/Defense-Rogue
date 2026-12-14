@@ -153,6 +153,7 @@ function loadBreakMaterials(raw){
   return out;
 }
 function creditSortie(R){
+  if(R.stage?.tutorial)return;
   const rule=sortieGrowth(R.stage);
   if(!rule||R.growthReward)return;
   const slot=R.online?mySlot():0;

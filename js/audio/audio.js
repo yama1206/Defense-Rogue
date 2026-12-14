@@ -446,7 +446,7 @@ function offerCards(){
   for(const s of run.cardPending)run.cardIdsBy[s]=drawUpgradeCards(run,s);
   renderCards();if(run.online)N.snapshot();
 }
-function levelUp(R){R.xp-=xpNeed(R.level);R.level++;offerCards();}
+function levelUp(R){R.xp-=xpNeed(R.level);R.level++;tutorialHint(R,'level');offerCards();}
 // 取った強化をプレイヤーごとに記録する（上限Lv3もこの人ごと）。
 function bumpCard(R,slot,id){
   const mine=(R.cardLevelsBy[slot]??={});
@@ -486,6 +486,7 @@ function sanitizeChest(c){
 }
 function openChestReport(R,items){
   R.paused=true;
+  tutorialHint(R,'chest');
   R.chestReport={phase:R.phase,items};
   showChestReport(R);
   if(R.online)N.snapshot();
@@ -789,5 +790,5 @@ function revealResult(){
   $('overOv').classList.add('show');
   ($('overStoryBtn').hidden?$('retryBtn'):$('overStoryBtn')).focus?.();
 }
-function gameOver(){run.over=true;soundEvent(run,'over');save();showResult();if(run.online)N.snapshot();}
+function gameOver(){run.over=true;if(run.stage?.tutorial){finishTutorialBattle(false);return;}soundEvent(run,'over');save();showResult();if(run.online)N.snapshot();}
 

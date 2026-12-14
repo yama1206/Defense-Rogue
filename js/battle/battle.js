@@ -127,6 +127,7 @@ function bulletAt(R,a,x,y,{target=null,damage,range,angle=0,pierce=false,skill=f
 function triggerSkill(R,a,point){
   const skill=a.c.active,{kind,p1,p2}=skill;
   if(R.over||R.paused||a.hp<=0||a.skillCd>0)return false;
+  if(a.owner===0)tutorialHint(R,'skill');
   const near=nearest(R.enemies.filter(e=>e.hp>0),a.x,a.y);
   const pos=point||near||{x:a.x,y:Math.max(0,a.y-160)};
   if((kind==='burst'||kind==='slow')&&!R.enemies.some(e=>e.hp>0&&Math.hypot(e.x-pos.x,e.y-pos.y)<=p1))return false;
@@ -860,8 +861,8 @@ function update(dt){
   R.enemies=R.enemies.filter(e=>{
     if(e.vanish)return false;
     if(e.hp>0)return true;
-    if(e.boss){R.bossDefeated=true;R.total++;return false;}
-    R.kills++;R.total++;R.xp+=1;
+    if(e.boss){R.bossDefeated=true;R.total++;markTutorialBossDefeated();return false;}
+    R.kills++;R.total++;R.xp+=1;tutorialHint(R,'kill');
     return false;
   });
   for(const a of R.allies)if(a.hp<=0&&!a.dead){a.dead=true;pop(a.x,a.y-42,'戦闘不能','#ff8080');}

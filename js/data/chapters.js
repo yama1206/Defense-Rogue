@@ -11,6 +11,7 @@ const wavesFor=stage=>Array(phaseCountOf(stage)).fill(0);
 // キャンペーンの章は3フェーズ、イベント・訓練・挑戦・自由出撃は従来どおり
 // 探索・救出は制限時間の長さ分のフェーズ数にする（1フェーズ60秒）
 const phaseCountOf=stage=>{
+  if(stage?.tutorial)return 2;
   const m=stage&&missionObjective(stage);
   if(m&&m.limit)return Math.ceil(m.limit/60);
   return stage&&!stage.event&&!stage.training?CAMPAIGN_PHASES:RUN_PHASES;
@@ -66,6 +67,8 @@ const CAMPAIGN_BOSSES={
 const CHAPTER_CLEAR_COINS=1000,CHAPTER_CLEAR_XP=1000,CHAPTER_CLEAR_TICKETS=10,EVENT_CHAPTER_CLEAR_LIMITED_TICKETS=5;
 const numJP=n=>n.toLocaleString('ja-JP');
 const campaignStage=id=>CAMPAIGN.find(s=>s.id===id)||null;
+// はじめての実戦（チュートリアル）。2フェーズ・報酬とスタミナなし。終わるとホームに戻る（js/ui/tutorial.js）。
+const TUTORIAL_BATTLE={id:'tutorial-battle',tutorial:true,training:true,title:'はじめての迎撃',place:'学園の前',waves:wavePlan(4,.6),pace:.9,hp:.8,fast:0,tank:0,color:['#202e45','#26254a']};
 const TRAINING_DRILL={id:'basic-drill',training:true,title:'基礎迎撃演習',place:'訓練施設',waves:wavePlan(9,.82),pace:1.18,hp:1.03,fast:.25,tank:.16,color:['#202e45','#26254a']};
 // レベル突破クエスト：属性ごとのボスを倒すと、その属性の突破素材が手に入る（訓練施設で演習として出撃）
 const BREAK_BOSSES={
@@ -256,6 +259,7 @@ const eventStage=id=>EVENT_STAGES.find(stage=>stage.id===id);
 const coopStage=id=>id===TRAINING_DRILL.id?TRAINING_DRILL:campaignStage(id)??eventStage(id);
 const coopStageIndex=stage=>stage.event?stage.index:campaignIndex(stage.id);
 function creditStageWin(stage,rating=null){
+  if(stage?.tutorial)return null;
   return stage?.breakthrough?creditBreak(stage,rating):stage?.event?creditEvent(stage):stage?.training?creditDrill(rating):creditMission(stage,rating);
 }
 // ---- 突破クエストの星（キャラ×属性ごとに保存。演習の星とは別）----
@@ -987,6 +991,7 @@ function afterCampaign(runResult){
 function finishMission(){
   if(!run?.stage||run.over)return;
   run.won=true;run.over=true;
+  if(run.stage.tutorial){finishTutorialBattle(true);return;}
   const seconds=Math.max(0,Math.ceil(run.t-1e-8)),down=run.allies.filter(a=>a.dead||a.hp<=0).length;
   const r=run.stage?.training?drillRating(seconds,down,run.breachCount):campaignRating(run.stage,seconds,down,run.breachCount);
   run.reward=creditStageWin(run.stage,r);
