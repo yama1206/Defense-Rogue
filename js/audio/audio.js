@@ -487,10 +487,8 @@ function phaseChest(R){
   for(let n=0;n<count;n++){
     const opts=chestOptionsFor(R,slot);
     if(!opts.length){
-      // 強化できるものがないときは、代わりに10コイン（本人の画面でだけ受け取れる）
-      const mine=!R.online||slot===N.slot;
-      if(mine){coins+=CHEST_COIN_FALLBACK;save();}
-      items.push({who,name:`強化できるものがなかったので ${CHEST_COIN_FALLBACK}コイン`,from:null,to:null});
+      // 強化できるものがないときは、代わりに10コイン。コインは参加している全員が受け取る（showChestReport で各自に入れる）。
+      items.push({who,name:`強化できるものがなかったので ${CHEST_COIN_FALLBACK}コイン（全員）`,from:null,to:null,coin:true});
       continue;
     }
     const pick=opts[Math.floor(rnd()*opts.length)];
@@ -508,7 +506,7 @@ const chestOwnerName=(R,slot)=>{
 };
 function sanitizeChest(c){
   if(!c||typeof c!=='object'||!Array.isArray(c.items))return null;
-  return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),from:x?.from===null?null:Number.isInteger(x?.from)?x.from:0,to:x?.from===null?null:Number.isInteger(x?.to)?x.to:0,desc:String(x?.desc??'').slice(0,80)}))};
+  return {phase:Number.isInteger(c.phase)?c.phase:0,items:c.items.slice(0,20).map(x=>({who:String(x?.who??'').slice(0,20),name:String(x?.name??'').slice(0,40),coin:x?.coin===true,from:x?.from===null?null:Number.isInteger(x?.from)?x.from:0,to:x?.from===null?null:Number.isInteger(x?.to)?x.to:0,desc:String(x?.desc??'').slice(0,80)}))};
 }
 function openChestReport(R,items){
   R.paused=true;
@@ -525,6 +523,9 @@ let chestToken=null;
 function showChestReport(R){
   const r=R.chestReport;if(!r)return;
   const n=r.items.length,token={};chestToken=token;
+  // 強化できなかった分のコインを、この画面を見ている人それぞれに入れる（同じ宝箱では1回だけ）
+  const coinItems=r.items.filter(it=>it.coin).length;
+  if(coinItems&&R.coinGrantedPhase!==r.phase){R.coinGrantedPhase=r.phase;coins+=coinItems*CHEST_COIN_FALLBACK;save();}
   const ov=$('chestOv');
   ov.classList.toggle('rush',n>=3);ov.classList.toggle('mega',n>=5);
   $('chestTitle').textContent=`フェーズ ${r.phase} 終了！`;
