@@ -930,7 +930,7 @@ function openStory(stage,part,done=null,returnTo=null){
   // ストーリーがないステージは、読み終わった扱いにして次へ進める
   if(!scene){done?.();return;}
   closeStory(false,false);
-  storyUI={stage,part,scene,index:0,done,returnTo};
+  storyUI={stage,part,scene,index:0,done,returnTo,slots:[...(scene.cast??[]),null,null].slice(0,2),lastSpeaker:null};
   $('storyFrame').dataset.place=stage.id;
   const chapter=stage.event?EVENT_CHAPTERS[stage.chapterIndex]:campaignChapter(stage);
   const frame=$('storyFrame');frame.dataset.event=String(!!stage.event);
@@ -948,14 +948,22 @@ function renderStory(){
   $('storyName').textContent=name;
   $('storyText').textContent=line;
   $('storyBox').style.setProperty?.('--speakerAccent',color);
+  // 話している人が立ち絵を持つなら、必ず画面に出す。空きがあればそこへ、なければ直前に話していない側と入れ替える
+  const slots=storyUI.slots;
+  if(storyPortraitSrc(id,mood)&&!slots.includes(id)){
+    const free=slots.indexOf(null);
+    slots[free>=0?free:(slots[0]===storyUI.lastSpeaker?1:0)]=id;
+  }
   ['storyLeft','storyRight'].forEach((key,i)=>{
-    const portrait=$(key),actor=scene.cast[i],speaking=actor===id;
+    const portrait=$(key),actor=slots[i],speaking=actor===id;
+    if(!actor){portrait.hidden=true;portrait.classList.remove('speaking');return;}
     const expression=speaking?mood:'listen';
     const baseDirection=actor==='kanade'&&storyPortraitSrc(actor,expression)===STORY_ART.kanade?1:STORY_BASE_FACING[actor];
     portrait.dataset.flip=String((baseDirection??(i===0?1:-1))!==(i===0?1:-1));
     setStoryPortrait(portrait,actor,expression);
     portrait.classList[speaking?'add':'remove']('speaking');
   });
+  storyUI.lastSpeaker=id;
   const last=index===scene.lines.length-1;
   const action=last?(part==='outro'&&returnTo===$('overStoryBtn')?'リザルトへ戻る':done?'出撃する':'閉じる'):'次へ';
   $('storyBox').setAttribute('aria-label',name+'。'+line+'。'+action);
