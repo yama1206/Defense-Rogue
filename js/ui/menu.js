@@ -583,7 +583,7 @@ function pull(limited=false,count=1){
   recruit={...best,results,refundTotal,limited,revealed:false,timer:null};
   renderMenu();openRecruit();
 }
-const GACHA_EXTRA_ART={"braid":"assets/images/gacha-extra-art/braid.webp","shizuku":"assets/images/gacha-extra-art/shizuku.webp","hinata":"assets/images/gacha-extra-art/hinata.webp","kanade":"assets/images/gacha-extra-art/kanade.webp","komugi":"assets/images/gacha-extra-art/komugi.webp","aoi":"assets/images/gacha-extra-art/aoi.webp","yukari":"assets/images/gacha-extra-art/yukari.webp","mahiru":"assets/images/gacha-extra-art/mahiru.webp"};
+const GACHA_EXTRA_ART={"braid":"assets/images/gacha-extra-art/braid.webp","shizuku":"assets/images/gacha-extra-art/shizuku.webp","hinata":"assets/images/gacha-extra-art/hinata.webp","kanade":"assets/images/gacha-extra-art/kanade.webp","komugi":"assets/images/gacha-extra-art/komugi.webp","aoi":"assets/images/gacha-extra-art/aoi.webp","yukari":"assets/images/gacha-extra-art/yukari.webp","mahiru":"assets/images/gacha-extra-art/mahiru.webp","luna":"assets/images/gacha-extra-art/luna.webp"};
 const SSR_REVEALS=new Set(['midori','iroha','yume','rei','tsubasa','koharu','braid']);
 const SSR_NEW_ART={midori:'assets/ssr/midori.webp',tsubasa:'assets/ssr/tsubasa.webp',braid:'assets/ssr/braid.webp'};
 // 限定ガチャ画面（バナー）だけで使うミニキャラ。結果画面の立ち絵には使わない。
