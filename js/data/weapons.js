@@ -43,7 +43,7 @@ function shotColor(element,fallback){return validElement(element)?ELEMENTS[eleme
 // 敵の絵：50種のモンスター（assets/monsters）から割り当てる。
 const ENEMY_ART={normal:monsterArtOf(7),fast:monsterArtOf(4),tank:monsterArtOf(2),
   rockTortoise:monsterArtOf(13),streamLizard:monsterArtOf(20),shellGuard:monsterArtOf(25),
-  gliderMoth:monsterArtOf(24),canalCatfish:monsterArtOf(31),stormOwl:monsterArtOf(41)};
+  gliderMoth:monsterArtOf(24),canalCatfish:monsterArtOf(31),stormOwl:monsterArtOf(41),redHound:'assets/bosses/red-hound.webp'};
 const EVENT_ENEMY_ART={'ember-shell':monsterArtOf(9),'paper-kite':monsterArtOf(23),'ember-lantern':monsterArtOf(47),
   'bell-shell':monsterArtOf(26),'folded-wyvern':monsterArtOf(16),'ember-beacon':monsterArtOf(40)};
 const enemyArtCache=new Map();

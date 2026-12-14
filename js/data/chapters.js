@@ -53,13 +53,14 @@ const CAMPAIGN=[
   {id:'3-5',title:'鋼鉄の脅威',mission:'大規模迎撃',place:'鋼鉄の脅威',facilities:['electric', 'barrier'],waves:[13, 16, 18],pace:1.15,hp:2.15,fast:0.30,tank:0.30,color:['#2a2c33', '#3f3026'],intro:'大型の硬殻変異生物。全設備を使う最終戦。',clear:'鋼鉄の脅威を退けた。',first:[120],repeat:[30]}
 ].map((stage,i)=>({...stage,dmg:i<5?1:i<10?1.2:1.4,waves:wavePlan(Math.round(stage.waves[0]*1.5)).slice(0,CAMPAIGN_PHASES)}));
 const CAMPAIGN_CHAPTERS=[
-  {id:'chapter-1',name:'第1章',title:'初めての実戦',caption:'教室の外で、最初の迎撃が始まります。',alt:'夕暮れの住宅街と学園の生徒たち',lastStage:'1-5',enemyElementRate:0,boss:'rockTortoise'},
+  {id:'chapter-1',name:'第1章',title:'初めての実戦',caption:'教室の外で、最初の迎撃が始まります。',alt:'夕暮れの住宅街と学園の生徒たち',lastStage:'1-5',enemyElementRate:0,boss:'redHound'},
   {id:'chapter-2',name:'第2章',title:'農村への道',caption:'畑と水路の広がる村へ。収穫を守り抜きます。',alt:'農村と畑、水路',lastStage:'2-5',enemyElementRate:.08,boss:'canalCatfish',field:'wind'},
   {id:'chapter-3',name:'第3章',title:'鉄の街',caption:'錆びた工場の街。部品を集め、最後の戦いへ。',alt:'工業地帯の鉄骨と工場',lastStage:'3-5',enemyElementRate:.10,boss:'stormOwl'}
 ];
 const CHAPTER_COVERS={"chapter-2":"assets/images/chapter-covers/chapter-2.webp","chapter-3":"assets/images/chapter-covers/chapter-3.webp"};
 const DEFAULT_ENEMY_ELEMENT_RATE=.10;
 const CAMPAIGN_BOSSES={
+  redHound:{name:'赤棘の大型犬',art:'redHound',hp:260,radius:32,speed:70,damage:7,interval:2.6},
   rockTortoise:{name:'カメ',art:'rockTortoise',hp:250,radius:29,speed:65,damage:6,interval:2.8},
   canalCatfish:{name:'エイ',art:'canalCatfish',hp:280,radius:30,speed:60,damage:5,interval:3,element:'water',pattern:'lanes',warning:'水しぶきの予兆'},
   stormOwl:{name:'コウモリ',art:'stormOwl',hp:310,radius:30,speed:72,damage:5,interval:2.6,element:'wood',pattern:'feathers',warning:'羽根弾の予兆'}
@@ -892,6 +893,7 @@ function renderCampaign(){
 const STORY_ACTORS={
   tsubasa:['橘つばさ','#ffc88d'],shizuku:['水瀬しずく','#a3e7e9'],hinata:['朝日ひなた','#ffcb8b'],
   kanade:['黒瀬カナデ','#c1d2fa'],luna:['白銀ルナ','#d9caff'],
+  miuraHinata:['三浦ひなた','#f2c6d6'],miuraYuto:['三浦悠斗','#bfe3ff'],
   teacher:['先生（あなた）','#ffe1a3'], narrator:['状況','#aec4dc']
 };
 const STORY_ART={"shizuku":"assets/images/story-art/shizuku.webp","hinata":"assets/images/story-art/hinata.webp","kanade":"assets/images/story-art/kanade.webp","luna":"assets/images/story-art/luna.webp"};
@@ -909,7 +911,18 @@ function setStoryPortrait(portrait,actor,kind){
   portrait.dataset.expression=kind;
   if(portrait.src!==src)portrait.src=src;
 }
-const STORY_SCENES={};
+const STORY_SCENES={
+  '1-1':{intro:{lines:[['teacher','救難信号です。みんな、準備はいい？'],['tsubasa','迎撃砲の準備は任せて！'],['shizuku','……敵が近づいてる。まずは周りの安全を確保しよう。'],['teacher','ここを守りきれば、取り残された人に手が届く。行こう。']]},
+    outro:{lines:[['shizuku','最初の波は退けられたね。'],['tsubasa','先生、指示が早くて助かったよ！'],['teacher','ありがとう。次は住宅街の奥に入るよ。']]}},
+  '1-2':{intro:{lines:[['shizuku','周りの敵が減ったね。今のうちに奥へ行こう。'],['tsubasa','救難信号の出どころ、絶対見つけよう。'],['teacher','気をつけて進もう、無理はしないで。']]},
+    outro:{lines:[['tsubasa','この辺の資材、研究所の人が必要だと言ってなかったかな？ これで電撃銃を作れるかも！'],['shizuku','……先生、何か気配がするよ、まだ終わりじゃない。']]}},
+  '1-3':{intro:{lines:[['teacher','電撃銃が使えるようになった。敵の動きが鈍くなるはず。'],['tsubasa','これで前より楽になるはず！'],['shizuku','ただ、敵は増えてる。落ち着いて、一体ずつ。']]},
+    outro:{lines:[['shizuku','電撃で足が止まったね。助かった。'],['tsubasa','発信源に近い住宅街が見えてきたね。'],['teacher','あと少しだ。学園で行けるのはここまでだ、救出は君たちだけで向かってもらう。']]}},
+  '1-4':{intro:{lines:[['teacher','ここから先は、君たちに任せるしかない、気をつけて。'],['shizuku','……私が前に出る。つばさは後ろを守って。'],['tsubasa','了解！ 絶対に倒れないでね。']]},
+    outro:{lines:[['miuraHinata','…………誰？ 弟には近づかないで。'],['miuraYuto','お姉ちゃん、この人たち、助けてくれたの？'],['miuraHinata','……ありがとう。でも、まだ信用はしないから。'],['shizuku','大丈夫だよ。学園で、ゆっくり話そう。']]}},
+  '1-5':{intro:{lines:[['teacher','一連の戦闘で集まってきたか、ここで迎撃をする。'],['tsubasa','大群が来るよ！ 負けないんだから！'],['shizuku','……守るものが増えた。絶対に、ここで止める。']]},
+    outro:{lines:[['miuraYuto','わぁ、学園って大きいんだね！ すごい！'],['miuraHinata','悠斗、勝手に走らないの。……皆さん、弟を助けてくれて、ありがとう。'],['teacher','どういたしまして。学園は、次の場所へ出発する。'],['shizuku','先生、姉弟のこと、学園でちゃんと守ろうね。']]}}
+};
 let storyUI=null;
 const storyLayers=['menuOv','campaignOv','questOv','eventOv','netOv','cardOv','overOv'];
 function openStory(stage,part,done=null,returnTo=null){
