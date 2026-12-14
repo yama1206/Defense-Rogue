@@ -45,7 +45,14 @@ function bladeSwing(R,a,angle,radius,damage,arc,markSeconds=0){
     if(e.hp<=0||e.y<-e.r||e.flying)continue;
     const dx=e.x-ox,dy=e.y-oy,d=Math.hypot(dx,dy);
     if(d>radius||arc<Math.PI&&d>1&&(cx*dx+cy*dy)/d<edge)continue;
-    if(damageEnemy(e,damage,a.c.element)>0){hits++;if(markSeconds&&e.hp>0)e.mark=Math.max(e.mark||0,markSeconds);}
+    const used=damageEnemy(e,damage,a.c.element);
+    if(used>0){
+      hits++;
+      // 刀のダメージ数字を、弾と同じように出す（属性倍率の表示つき）
+      const mult=elementMultiplier(a.c.element,e.element);
+      pop(e.x,e.y-e.r,String(Math.ceil(used))+hitMultiplierText(mult),mult>1?'#ffe19b':mult<1?'#a4c4e2':'#fff');
+      if(markSeconds&&e.hp>0)e.mark=Math.max(e.mark||0,markSeconds);
+    }
   }
   a.gunAngle=angle;a.flash=.16;
   (R.slashes??=[]).push({x:ox,y:oy,angle,radius,arc,t:.22,element:a.c.element});
