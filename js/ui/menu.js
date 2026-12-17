@@ -203,11 +203,19 @@ function renderStudentTraining(){
   $('breakMaterials').textContent=`突破素材：火の結晶 ${breakMaterials.fire}｜水の結晶 ${breakMaterials.water}｜木の結晶 ${breakMaterials.wood}`;
   for(const el of ['fire','water','wood']){
     const cap=el[0].toUpperCase()+el.slice(1),label=BREAK_LABELS[el];
-    const boss=$('breakQuest'+cap),skip=$('breakSkip'+cap);
-    if(boss)boss.disabled=short||!team.length;
-    // 突破スキップは、出撃する人が星3（その属性の突破クエストで）のときだけ
-    const ok=!!lead&&breakStars[lead]?.[el]?.stars===3&&!run&&!N.mode&&!short;
-    if(skip){skip.disabled=!ok;skip.textContent=ok?`${displayName(charOf(lead))}の${label}突破をスキップ`:`${label}の突破（星3で解放）`;}
+    const boss=$('breakQuest'+cap),skip=$('breakSkip'+cap),host=$('breakHost'+cap),picker=$('breakDifficulty'+cap),stage=selectedBreak(el);
+    renderOnce(picker,String(breakUnlocked[el]),()=>BREAK_TIERS[el].map(s=>{
+      const o=document.createElement('option');o.value=String(s.tier);o.disabled=s.tier>breakUnlocked[el];
+      o.textContent=DRILL_LABELS[s.tier]+'｜結晶 '+s.materials+'個'+(o.disabled?'（未解放）':'');return o;
+    }));
+    picker.value=String(stage.tier);
+    boss.disabled=host.disabled=short||!team.length;
+    boss.textContent=short?'スタミナ不足':label+'のボスに出撃（消費7）';
+    const ok=!!lead&&breakRecord(lead,stage)?.stars===3&&!run&&!N.mode&&!short;
+    const count=$('breakCount'+cap),max=Math.max(1,Math.min(10,Math.floor(amount/DRILL_GROWTH.cost)));
+    count.max=max;if(Number(count.value)>max)count.value=max;count.disabled=!ok;
+    const n=Math.max(1,Number(count.value)||1);
+    skip.disabled=!ok;skip.textContent=ok?`スキップ ${n}回（結晶＋${n*stage.materials}）`:`${label}の突破（星3で解放）`;
   }
   renderOnce($('breakMemberList'),JSON.stringify([stateKey(team),breakMaterials]),()=>team.map(id=>{
     const c=charOf(id),level=studentLevelOf(studentLevels[id]),cap=levelCapOf(id),breaks=breaksOf(id),atCap=level>=cap,maxed=level>=STUDENT_LEVEL_MAX;
