@@ -131,7 +131,7 @@ function studentStateText(id){
   return `Lv.${level} / ${cap} · ${xp} / ${levelXP(level)} XP`;
 }
 function stateKey(team){
-  return JSON.stringify(team.map(id=>[id,studentLevels[id],studentXP[id],studentBreaks[id]||0,drillStars[id]?.stars||0]));
+  return JSON.stringify([selectedDrill().id,team.map(id=>[id,studentLevels[id],studentXP[id],studentBreaks[id]||0,drillRecords(selectedDrill())[id]?.stars||0])]);
 }
 // 一度にスキップできる回数の上限（スタミナが足りる分まで）
 const DRILL_SKIP_MAX=10;
@@ -141,7 +141,7 @@ function renderStudentTraining(){
   $('trainingStamina').textContent=`${staminaLabel()}`;
   $('trainingStaminaBar').max=STAMINA_CAP;$('trainingStaminaBar').value=amount;
   $('trainingRecharge').textContent=nextIn?`次の回復まで約${Math.ceil(nextIn/60000)}分`:'満タン · 1分で1回復';
-  const team=netParty(party),short=amount<DRILL_GROWTH.cost,lead=team[0];
+  const team=netParty(party),short=amount<DRILL_GROWTH.cost,lead=team[0],stage=selectedDrill(),records=drillRecords(stage);
 
   // 上段：スタミナと編成
   renderOnce($('facilityRoster'),stateKey(team),()=>{
@@ -152,7 +152,7 @@ function renderStudentTraining(){
     return team.map(id=>{
       const c=charOf(id),cell=document.createElement('div'),name=document.createElement('strong'),info=document.createElement('small');
       cell.className='party-card';cell.dataset.element=c.element;
-      name.textContent=displayName(c)+(drillStars[id]?.stars?'　'+starsText(drillStars[id].stars):'');
+      name.textContent=displayName(c)+(records[id]?.stars?'　'+starsText(records[id].stars):'');
       info.textContent=studentStateText(id);
       cell.append(miniArt(c),(()=>{const t=document.createElement('div');t.className='party-body';t.append(name,info);return t;})());
       return cell;
@@ -161,7 +161,14 @@ function renderStudentTraining(){
 
   // 経験値クエスト：演習（スタミナ・編成条件）と、経験値の書
   $('drillCost').textContent=`消費スタミナ ${DRILL_GROWTH.cost}`;
-  $('drillXP').textContent=`クリアで経験値の書 ＋1 / 人`;
+  const picker=$('drillDifficulty');
+  renderOnce(picker,String(drillUnlocked),()=>DRILL_STAGES.map(s=>{
+    const o=document.createElement('option');o.value=String(s.tier);o.disabled=s.tier>drillUnlocked;
+    o.textContent=DRILL_LABELS[s.tier]+'｜経験値の書 '+s.books+'冊'+(o.disabled?'（未解放）':'');return o;
+  }));
+  picker.value=String(stage.tier);
+  $('drillXP').textContent=`クリアで経験値の書 ＋${stage.books}冊 / プレイヤー`;
+  $('drillDifficultyInfo').textContent=stage.tier===4?'最高難易度':`クリアで次の難易度を解放（敵HP：初級の${[1,1.5,2.5,4,6][stage.tier]}倍）`;
   $('facilitySolo').disabled=$('facilityHost').disabled=short||!team.length;
   $('facilitySolo').textContent=short?'スタミナ不足':'1人で演習';
   const skipper=drillSkipper();
@@ -172,7 +179,7 @@ function renderStudentTraining(){
   const n=Math.min(Number(slider.value)||1,maxN);
   $('drillSkipLabel').textContent=`スキップ回数 ${n}回（スタミナ ${n*DRILL_GROWTH.cost} 消費）`;
   $('facilitySkip').disabled=!skipOk;
-  $('facilitySkip').textContent=skipOk?`戦いをスキップ（経験値の書 ＋${n}）`:
+  $('facilitySkip').textContent=skipOk?`戦いをスキップ（経験値の書 ＋${n*stage.books}）`:
     (skipper?'スタミナ不足':'星3を取るとスキップできます');
   $('expBookInfo').textContent=`経験値の書：所持 ${expBooks}冊（使うと好きなキャラに経験値 ＋${EXP_BOOK_XP}）`;
   renderOnce($('expMemberList'),JSON.stringify([stateKey(team),expBooks]),()=>team.map(id=>{
