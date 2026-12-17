@@ -265,6 +265,10 @@ $('mpJoin').onclick=()=>{
 $('netMissionSelect').onchange=()=>{
   if(N.role!=='host'||N.mode!=='waiting'||!N.mission)return;
   const current=coopStage(N.mission),next=coopStage($('netMissionSelect').value);
+  if(drillStage(current?.id)){
+    if(!drillStage(next?.id)||next.tier>Math.min(drillUnlocked,...[...N.peers.values()].map(p=>p.drillUnlocked))){N.render();return;}
+    N.mission=next.id;N.broadcastRoster();return;
+  }
   if(!current||!next||next.training||!!next.event!==!!current.event||coopStageIndex(next)>N.available(next)){N.render();return;}
   N.mission=next.id;N.broadcastRoster();
 };
