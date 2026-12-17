@@ -384,7 +384,7 @@ function skipBreak(name,element,count=1){
   let done=0;
   for(;done<count;done++)if(!spendSortieStamina(stage))break;
   if(!done)return null;
-  const amount=Math.min(9999-(breakMaterials[element]||0),done*stage.materials);
+  const amount=Math.min(Math.max(0,9999-(breakMaterials[element]||0)),done*stage.materials);
   breakMaterials[element]=(breakMaterials[element]||0)+amount;
   const result=addStudentXP(name,DRILL_GROWTH.win*done);
   save();
