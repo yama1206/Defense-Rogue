@@ -166,7 +166,7 @@ function creditSortie(R){
   // 突破クエストの勝利で、その属性の突破素材が手に入る
   const breakthrough=breakStage(R.stage?.id);
   if(R.won&&breakthrough&&participants.length){
-    const el=breakthrough.element,amount=Math.min(9999-(breakMaterials[el]||0),breakthrough.materials);
+    const el=breakthrough.element,amount=Math.min(Math.max(0,9999-(breakMaterials[el]||0)),breakthrough.materials);
     breakMaterials[el]=(breakMaterials[el]||0)+amount;
     R.breakReward={element:el,amount};
   }
