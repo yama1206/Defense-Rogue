@@ -1050,8 +1050,19 @@ function renderRoomStage(n){
   const s=coopStage(n.mission),isHost=n.role==='host'&&n.mode==='waiting',selectable=s&&!s.training;
   const pick=$('netMissionSelect'),label=$('netMissionLabel');
   $('netStoryIntro').hidden=!selectable||!(n.mode==='lobby'||n.mode==='waiting');
-  pick.replaceChildren();pick.hidden=!selectable||!isHost;
+  pick.replaceChildren();pick.hidden=(!selectable&&!drillStage(n.mission))||!isHost;
   label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:drillStage(n.mission)?`訓練：${s.title}｜経験値の書 ${s.books}冊 / プレイヤー｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:s?(s.event?'期間限定クエスト：':'メインクエスト：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
+  if(drillStage(n.mission)&&isHost){
+    const common=Math.min(drillUnlocked,...[...n.peers.values()].map(p=>p.drillUnlocked));
+    for(const stage of DRILL_STAGES){
+      const o=document.createElement('option');o.value=stage.id;o.disabled=stage.tier>common;
+      o.textContent=DRILL_LABELS[stage.tier]+'｜経験値の書 '+stage.books+'冊'+(o.disabled?'（未解放の参加者あり）':'');
+      pick.appendChild(o);
+    }
+    pick.value=s.id;
+    if(s.tier>common)label.textContent+='｜全員が解放済みの難易度を選んでください。';
+    return;
+  }
   if(!selectable||!isHost)return;
   const common=n.available(s);
   for(const [i,m] of (s.event?EVENT_STAGES:CAMPAIGN).entries()){
