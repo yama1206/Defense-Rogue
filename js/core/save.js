@@ -47,7 +47,6 @@ const levelXP=lv=>{const i=lv-1,t=Math.min(XP_TIER_BASE.length-1,Math.floor(i/BR
 // レベル突破：20レベルごとに、キャラの属性の突破素材を使って上限を開放する（上限は100）
 const BREAK_STEPS=4;
 const BREAK_COSTS=[5,10,15,20];      // 1回目から順に必要な素材の数
-const BREAK_QUEST_REWARD=3;          // 突破クエストを勝利したときに得る素材の数
 const BREAK_MATERIAL_LABELS={fire:'火の結晶',water:'水の結晶',wood:'木の結晶'};
 const breakCapOf=breaks=>Math.min(STUDENT_LEVEL_MAX,BREAK_STEP_LEVELS*(Math.max(0,Math.min(BREAK_STEPS,breaks))+1));
 let studentBreaks=Object.create(null),breakMaterials={fire:0,water:0,wood:0},expBooks=0;
@@ -165,9 +164,11 @@ function creditSortie(R){
     expBooks=Math.min(9999,expBooks+R.drillBooks);
   }else R.growthReward=participants.map(id=>addStudentXP(id,R.won?rule.win:rule.loss));
   // 突破クエストの勝利で、その属性の突破素材が手に入る
-  if(R.won&&R.stage?.breakthrough&&BREAK_MATERIAL_LABELS[R.stage.element]){
-    breakMaterials[R.stage.element]=(breakMaterials[R.stage.element]||0)+BREAK_QUEST_REWARD;
-    R.breakReward={element:R.stage.element,amount:BREAK_QUEST_REWARD};
+  const breakthrough=breakStage(R.stage?.id);
+  if(R.won&&breakthrough&&participants.length){
+    const el=breakthrough.element,amount=Math.min(9999-(breakMaterials[el]||0),breakthrough.materials);
+    breakMaterials[el]=(breakMaterials[el]||0)+amount;
+    R.breakReward={element:el,amount};
   }
   save();
 }
