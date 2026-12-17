@@ -1,6 +1,6 @@
 // ---- 最大4人協力 / PeerJS ----
 const DD_NET='defense-rogue-v17-';
-const NET_WAVE_RULES=4,NET_BULLETS=120,NET_ENEMY_SHOTS=96;
+const NET_WAVE_RULES=5,NET_BULLETS=120,NET_ENEMY_SHOTS=96;
 const DD_CODE=/^[0-9]{8}$/;
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 function netStorage(k,value){
@@ -115,7 +115,7 @@ const N={
           this.send(c,{t:'reject',reason:'wave-version'});
           setTimeout(()=>c.close(),400);return;
         }
-        const p={slot,link:c,id,name:netName(d.name),party:team,gear:readCoopGear(d.gear,team),levels:loadLimitMap(d.levels,team),trained:loadStudentLevels(d.trained,team),promo:validPromotion(d.promo,team),progress:campaignProgress(d.progress),eventProgress:eventProgress(d.eventProgress),stamina:readStamina(d.stamina),lastSeen:Date.now(),lastPing:0,lastInput:0};
+        const p={slot,link:c,id,name:netName(d.name),party:team,gear:readCoopGear(d.gear,team),levels:loadLimitMap(d.levels,team),trained:loadStudentLevels(d.trained,team),promo:validPromotion(d.promo,team),progress:campaignProgress(d.progress),eventProgress:eventProgress(d.eventProgress),drillUnlocked:validDrillUnlock(d.drillUnlocked),stamina:readStamina(d.stamina),lastSeen:Date.now(),lastPing:0,lastInput:0};
         this.peers.set(slot,p);this.watch(c,p);
         this.send(c,{t:'joined',slot,waveRules:NET_WAVE_RULES});
         this.broadcastRoster();
@@ -215,7 +215,7 @@ const N={
       this.mode='joining';this.role='guest';this.status('部屋に接続中…');
       const c=this.peer.connect(DD_NET+(friend?'f-':'r-')+code,{serialization:'json',reliable:true});
       this.link=c;this.watch(c);
-      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,gear:loadoutGear(team),levels:loadLimitMap(limitLevels,team),trained:loadStudentLevels(studentLevels,team),promo:validPromotion(promotedStarter,team),progress:campaignSave.cleared,eventProgress:eventCleared,eventCoop:1,waveRules:NET_WAVE_RULES,teacherLevel:teacherProgress().level,stamina:trainingStamina,name:this.name()});}});
+      c.on('open',()=>{if(this.link===c){const team=netParty(party);this.send(c,{t:'join',party:team,gear:loadoutGear(team),levels:loadLimitMap(limitLevels,team),trained:loadStudentLevels(studentLevels,team),promo:validPromotion(promotedStarter,team),progress:campaignSave.cleared,eventProgress:eventCleared,drillUnlocked,eventCoop:1,waveRules:NET_WAVE_RULES,teacherLevel:teacherProgress().level,stamina:trainingStamina,name:this.name()});}});
       this.joinTimer=setTimeout(()=>{if(this.link===c&&this.mode==='joining')this.drop('部屋に入れません。相手が部屋を開いているか確認してください。');},6500);
       this.render();
     });
@@ -271,9 +271,9 @@ const N={
     const idle=!this.mode,busy=this.busy||!idle;
     $('hostBtn').disabled=busy;$('joinBtn').disabled=busy;
     $('netStart').hidden=!(this.role==='host'&&this.mode==='waiting'&&this.peers.size>0);
-    const stage=coopStage(this.mission),unavailable=stage&&!stage.training&&coopStageIndex(stage)>this.available(stage);
+    const stage=coopStage(this.mission),unavailable=stage&&(!stage.training&&coopStageIndex(stage)>this.available(stage)||drillStage(stage.id)&&stage.tier>Math.min(drillUnlocked,...[...this.peers.values()].map(p=>p.drillUnlocked)));
     $('netStart').disabled=!!unavailable||sortieCost(stage)>staminaStatus().amount;
-    $('netStart').textContent=this.challenge?'チャレンジに協力出撃！':this.mission===TRAINING_DRILL.id?'演習に協力出撃！':stage?.event?'期間限定クエストに協力出撃！':this.mission?'メインクエストに協力出撃！':'協力で出撃！';
+    $('netStart').textContent=this.challenge?'チャレンジに協力出撃！':drillStage(this.mission)?'演習に協力出撃！':stage?.event?'期間限定クエストに協力出撃！':this.mission?'メインクエストに協力出撃！':'協力で出撃！';
     renderRoomStage(this);
     $('roomDisplay').textContent=this.room&&this.mode!=='game'?'部屋コード：'+this.roomCode:'';
     $('netMembers').textContent=(this.mode==='lobby'||this.mode==='waiting')?
@@ -355,7 +355,7 @@ Object.assign(N,{
     if(stage?.event)eventSelected=eventStage(this.mission).index;
     for(const p of this.peers.values())this.send(p.link,{t:'lobbyBack',id:this.gameId});
     this.mode='waiting';this.waitBetweenMissions();
-    this.status(this.challenge?'同じ部屋でチャレンジに再挑戦できます。':this.mission===TRAINING_DRILL.id?'同じ部屋で演習に再挑戦できます。':'同じ部屋で次の作戦に進めます。');this.broadcastRoster();
+    this.status(this.challenge?'同じ部屋でチャレンジに再挑戦できます。':drillStage(this.mission)?'同じ部屋で演習に再挑戦できます。':'同じ部屋で次の作戦に進めます。');this.broadcastRoster();
   },
   launch(){
     if(this.role!=='host'||this.mode!=='waiting'||!this.peers.size)return;
@@ -366,6 +366,7 @@ Object.assign(N,{
     const stage=coopStage(this.mission);
     if(this.challenge&&teacherProgress().level<CHALLENGE_LEVEL){this.status('先生Lv.10で解放されます。');return;}
     if(stage&&!stage.training&&coopStageIndex(stage)>this.available(stage)){this.status('全員が解放済みの作戦を選んでください。');return;}
+    if(drillStage(stage?.id)&&stage.tier>Math.min(drillUnlocked,...[...this.peers.values()].map(p=>p.drillUnlocked))){this.status('参加者全員が解放済みの難易度を選んでください。');return;}
     const cost=sortieCost(stage);
     if(cost&&[...this.peers.values()].some(p=>staminaStatus(Date.now(),p.stamina).amount<cost)){
       this.status(`参加者全員にスタミナ ${cost} が必要です。`);return;
@@ -391,10 +392,10 @@ Object.assign(N,{
     hud.textContent='協力プレイを開始…';
   },
   receive(c,d,p){
-    if(d.t==='ping'){this.send(c,{t:'pong',stamina:trainingStamina});return;}
-    if(d.t==='pong'&&p&&this.mode==='waiting'){p.stamina=readStamina(d.stamina);return;}
+    if(d.t==='ping'){this.send(c,{t:'pong',stamina:trainingStamina,drillUnlocked});return;}
+    if(d.t==='pong'&&p&&this.mode==='waiting'){p.stamina=readStamina(d.stamina);p.drillUnlocked=validDrillUnlock(d.drillUnlocked);this.render();return;}
     if(d.t==='lobbyTraining'&&p&&this.mode==='waiting'){
-      p.trained=loadStudentLevels(d.trained,p.party);p.stamina=readStamina(d.stamina);return;
+      p.trained=loadStudentLevels(d.trained,p.party);p.stamina=readStamina(d.stamina);p.drillUnlocked=validDrillUnlock(d.drillUnlocked);this.render();return;
     }
     if(d.t==='leave'){p?this.loseGuest(p):this.drop('ホストが協力プレイを終了しました。');return;}
     if(this.role==='guest'){
@@ -415,7 +416,7 @@ Object.assign(N,{
         }
         this.challengeMonth=qMonth;
         const stage=d.mission==null?null:coopStage(d.mission);
-        if(d.mission!=null&&(!stage||!stage.training&&coopStageIndex(stage)>(stage.event?eventCleared:campaignSave.cleared))){
+        if(d.mission!=null&&(!stage||!stage.training&&coopStageIndex(stage)>(stage.event?eventCleared:campaignSave.cleared)||drillStage(stage.id)&&stage.tier>drillUnlocked)){
           this.send(this.link,{t:'leave'});this.drop('この作戦は未解放です。先の作戦から順に進めてください。');return;
         }
         if(!spendSortieStamina(stage)){
@@ -425,7 +426,7 @@ Object.assign(N,{
         this.mode='game';this.gameId=d.id;this.tick=-1;this.soundSeen=0;this.coins=0;this.card=null;resize();this.begin();
       }else if(this.mode==='game'&&d.t==='lobbyBack'&&d.id===this.gameId&&(run?.stage||run?.challenge)&&run.over){
         this.mode='lobby';this.waitBetweenMissions();
-        this.send(c,{t:'lobbyTraining',trained:studentLevels,stamina:trainingStamina});this.status(this.challenge?'ホストの再出撃を待っています。':'ホストが次の作戦を選んでいます。');this.render();
+        this.send(c,{t:'lobbyTraining',trained:studentLevels,stamina:trainingStamina,drillUnlocked});this.status(this.challenge?'ホストの再出撃を待っています。':'ホストが次の作戦を選んでいます。');this.render();
       }else if(this.mode==='game'&&d.t==='snap'&&d.id===this.gameId){
         const before=this.tick;
         this.applySnapshot(d);
@@ -523,8 +524,7 @@ Object.assign(N,{
       {markedX:eventBoss[0],attackCount:eventBoss[1]}:{};
     const won=s.over===true&&s.won===true&&(q?q.cleared===CHALLENGE_PHASES.length&&!q.expired:
       s.phase===waves.length);
-    const report=won&&row(s.campaignReport,3)?campaignRating(stage,s.campaignReport[0],s.campaignReport[1],s.campaignReport[2]):null;
-    if(won&&stage&&!this.missionAward)this.missionAward=creditStageWin(stage,report);
+    const report=won&&row(s.campaignReport,3)?(stage?.training?drillRating(...s.campaignReport):campaignRating(stage,...s.campaignReport)):null;
     const prevUnits=run?.online?{allies:run.allies||[],enemies:run.enemies||[]}:null;
     run={online:true,stage,won,reward:this.missionAward,growthReward:run?.growthReward,drillBooks:run?.drillBooks,phase:s.phase,need:s.need,phaseT:Math.max(0,Math.min(phaseSecondsOf(stage),Number(s.phaseT)||0)),kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
       weaponLevels:sanitizeWeapons(s.weapons),chestReport:sanitizeChest(s.chest),cardPending:Array.isArray(s.cardPending)&&s.cardPending.every(i=>Number.isInteger(i)&&i>=0&&i<COOP_SLOTS)?s.cardPending:[],cardPicks:sanitizePicks(s.cardPicks),level:Number.isInteger(s.level)?s.level:1,xp:Number.isInteger(s.xp)?s.xp:0,cardIdsBy:sanitizeCardIdsBy(s.cardIdsBy),
@@ -547,6 +547,7 @@ Object.assign(N,{
         s.zones.map(([x,y,r,life,element])=>({x,y,r,life,element,tick:0,dmg:0})):[],
       golems:arr(s.golems,GOLEM_MAX_PER_OWNER*COOP_SLOTS,r=>row(r,6)&&num(r[0])&&num(r[1])&&num(r[2])&&r[2]>0&&num(r[4])&&num(r[5])&&r[5]>0&&(r[3]===null||validElement(r[3])))?
         s.golems.map(([x,y,life,element,hp,maxHp])=>({x,y,life,element,hp,maxHp,golem:true,tick:0,dmg:0,owner:-1})):[]};
+    if(won&&stage&&!this.missionAward)run.reward=this.missionAward=creditStageWin(stage,report);
     if(q){
       run.challenge=priorQ??newChallenge(this.challengeMonth);
       run.challenge.cleared=q.cleared;run.challenge.expired=q.expired;
