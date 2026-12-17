@@ -93,6 +93,19 @@ const BREAK_BOSSES={
 };
 const BREAK_LABELS={fire:'火',water:'水',wood:'木'};
 const BREAK_QUESTS=Object.fromEntries(Object.keys(BREAK_BOSSES).map(el=>[el,{id:'break-'+el,training:true,breakthrough:true,element:el,title:BREAK_LABELS[el]+'属性の突破演習',place:'訓練施設',waves:wavePlan(9,.9),pace:1.2,hp:1.2,fast:.25,tank:.12,color:['#202e45','#26254a'],breakBoss:BREAK_BOSSES[el]}]));
+// 属性ごとに独立した難易度解放と星3記録を保持する。
+const BREAK_TIERS=Object.fromEntries(Object.entries(BREAK_QUESTS).map(([el,base])=>[el,DRILL_STAGES.map((d,i)=>{
+  const hp=[1,1.5,2.5,4,6][i],dmg=d.dmg??1;
+  return {...base,id:base.id+(i?'-'+i:''),tier:i,materials:i+1,title:BREAK_LABELS[el]+'属性の突破演習・'+DRILL_LABELS[i],
+    hp:base.hp*hp,dmg,pace:base.pace*d.pace/DRILL_STAGES[0].pace,tank:base.tank+d.tank-DRILL_STAGES[0].tank,fast:d.fast,
+    breakBoss:{...base.breakBoss,hp:Math.round(base.breakBoss.hp*hp),damage:base.breakBoss.damage*dmg}};
+})]));
+const breakStage=id=>Object.values(BREAK_TIERS).flat().find(s=>s.id===id);
+const readBreakUnlock=raw=>Object.fromEntries(Object.keys(BREAK_TIERS).map(el=>[el,validDrillUnlock(raw?.[el])]));
+let breakUnlocked=readBreakUnlock(null),breakSelected=readBreakUnlock(null),breakTierStars=Object.create(null);
+const selectedBreak=el=>BREAK_TIERS[el]?.[Math.min(breakSelected[el],breakUnlocked[el])];
+const breakRecord=(name,stage)=>stage.tier===0?breakStars[name]?.[stage.element]:breakTierStars[stage.id]?.[name];
+const commonBreakTier=(stage,n)=>Math.min(breakUnlocked[stage.element],...[...n.peers.values()].map(p=>p.breakUnlocked?.[stage.element]??0));
 const EVENT_NAME='灯りの帰り道';
 const EVENT_GROWTH={cost:2,win:12,loss:4};
 const EVENT_GUIDE='橘つばさ';
@@ -271,7 +284,7 @@ function afterEvent(){
 
 const eventProgress=n=>Number.isSafeInteger(n)?Math.max(0,Math.min(EVENT_STAGES.length,n)):0;
 const eventStage=id=>EVENT_STAGES.find(stage=>stage.id===id);
-const coopStage=id=>drillStage(id)??campaignStage(id)??eventStage(id);
+const coopStage=id=>drillStage(id)??breakStage(id)??campaignStage(id)??eventStage(id);
 const coopStageIndex=stage=>stage.event?stage.index:campaignIndex(stage.id);
 function creditStageWin(stage,rating=null){
   if(stage?.tutorial)return null;
@@ -280,15 +293,18 @@ function creditStageWin(stage,rating=null){
 // ---- 突破クエストの星（キャラ×属性ごとに保存。演習の星とは別）----
 let breakStars=Object.create(null);
 function creditBreak(stage,rating){
+  if(stage.tier<=breakUnlocked[stage.element])breakUnlocked[stage.element]=Math.max(breakUnlocked[stage.element],validDrillUnlock(stage.tier+1));
   const slot=run?.online?mySlot():0;
   const names=[...new Set((run?.allies??[]).filter(a=>a.owner===slot&&a.c?.name).map(a=>a.c.name))];
   let bestStars=0;
   for(const name of names){
-    const prior=breakStars[name]?.[stage.element];
+    const prior=breakRecord(name,stage);
     if(rating&&(!prior||rating.stars>prior.stars||rating.stars===prior.stars&&rating.seconds<prior.seconds)){
-      breakStars[name]={...breakStars[name],[stage.element]:{stars:rating.stars,seconds:rating.seconds,down:rating.down,breaches:rating.breaches}};
+      const record={stars:rating.stars,seconds:rating.seconds,down:rating.down,breaches:rating.breaches};
+      if(stage.tier===0)breakStars[name]={...breakStars[name],[stage.element]:record};
+      else (breakTierStars[stage.id]??=Object.create(null))[name]=record;
     }
-    bestStars=Math.max(bestStars,breakStars[name]?.[stage.element]?.stars??0);
+    bestStars=Math.max(bestStars,breakRecord(name,stage)?.stars??0);
   }
   save();
   return {training:true,rating,bestStars,perfectCoins:0};
@@ -361,14 +377,18 @@ function skipDrill(name,count=1){
   return {books,done};
 }
 // 突破クエストで星3を取ったキャラは、戦闘を省いて勝利時と同じ報酬（結晶・経験値）を受け取れる。スタミナは通常どおり使う。
-function skipBreak(name,element){
-  const stage=BREAK_QUESTS[element];
-  if(run||N.mode||!stage||!name||breakStars[name]?.[element]?.stars!==3)return null;
-  if(!spendSortieStamina(stage))return null;
-  breakMaterials[element]=Math.min(9999,(breakMaterials[element]||0)+BREAK_QUEST_REWARD);
-  const result=addStudentXP(name,DRILL_GROWTH.win);
+function skipBreak(name,element,count=1){
+  const stage=selectedBreak(element);
+  if(run||N.mode||!stage||!name||!owned.includes(name)||breakRecord(name,stage)?.stars!==3)return null;
+  count=Math.max(1,Math.min(10,Math.floor(Number(count)||1)));
+  let done=0;
+  for(;done<count;done++)if(!spendSortieStamina(stage))break;
+  if(!done)return null;
+  const amount=Math.min(9999-(breakMaterials[element]||0),done*stage.materials);
+  breakMaterials[element]=(breakMaterials[element]||0)+amount;
+  const result=addStudentXP(name,DRILL_GROWTH.win*done);
   save();
-  return {result,element};
+  return {result,element,amount,done};
 }
 function showFacility(){
   if(run||N.mode)return;
@@ -392,10 +412,10 @@ function startFacility(){
 }
 // 突破クエストを1人で出撃する（演習と同じ流れ）
 function startBreakQuest(element){
-  const stage=BREAK_QUESTS[element];
+  const stage=selectedBreak(element);
   const team=netParty(party);
   if(run||N.mode||!stage||!team.length||!spendSortieStamina(stage))return;
-  reseed('break-'+element);
+  reseed(stage.id);
   run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,stage);
   $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して育成クエストへ';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
@@ -1050,8 +1070,18 @@ function renderRoomStage(n){
   const s=coopStage(n.mission),isHost=n.role==='host'&&n.mode==='waiting',selectable=s&&!s.training;
   const pick=$('netMissionSelect'),label=$('netMissionLabel');
   $('netStoryIntro').hidden=!selectable||!(n.mode==='lobby'||n.mode==='waiting');
-  pick.replaceChildren();pick.hidden=(!selectable&&!drillStage(n.mission))||!isHost;
-  label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:drillStage(n.mission)?`訓練：${s.title}｜経験値の書 ${s.books}冊 / プレイヤー｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:s?(s.event?'期間限定クエスト：':'メインクエスト：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
+  pick.replaceChildren();pick.hidden=(!selectable&&!drillStage(n.mission)&&!breakStage(n.mission))||!isHost;
+  label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:drillStage(n.mission)?`訓練：${s.title}｜経験値の書 ${s.books}冊 / プレイヤー｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:breakStage(n.mission)?`訓練：${s.title}｜${BREAK_MATERIAL_LABELS[s.element]} ${s.materials}個 / プレイヤー`:s?(s.event?'期間限定クエスト：':'メインクエスト：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
+  if(breakStage(n.mission)&&isHost){
+    const common=commonBreakTier(s,n);
+    for(const stage of BREAK_TIERS[s.element]){
+      const o=document.createElement('option');o.value=stage.id;o.disabled=stage.tier>common;
+      o.textContent=DRILL_LABELS[stage.tier]+'｜'+BREAK_MATERIAL_LABELS[stage.element]+' '+stage.materials+'個'+(o.disabled?'（未解放の参加者あり）':'');pick.appendChild(o);
+    }
+    pick.value=s.id;
+    if(s.tier>common)label.textContent+='｜全員が解放済みの難易度を選んでください。';
+    return;
+  }
   if(drillStage(n.mission)&&isHost){
     const common=Math.min(drillUnlocked,...[...n.peers.values()].map(p=>p.drillUnlocked));
     for(const stage of DRILL_STAGES){
@@ -1339,6 +1369,11 @@ try{
     for(const stage of DRILL_STAGES.slice(1))drillTierStars[stage.id]=readDrillStars(s.drillTierStars?.[stage.id]);
     drillUnlocked=Math.max(validDrillUnlock(s.drillUnlocked),Object.keys(drillStars).length?1:0);
     breakStars=readBreakStars(s.breakStars);
+    breakUnlocked=readBreakUnlock(s.breakUnlocked);
+    for(const [el,stages] of Object.entries(BREAK_TIERS)){
+      if(Object.values(breakStars).some(r=>r[el]?.stars))breakUnlocked[el]=Math.max(1,breakUnlocked[el]);
+      for(const stage of stages.slice(1))breakTierStars[stage.id]=readDrillStars(s.breakTierStars?.[stage.id]);
+    }
     expBooks=Number.isSafeInteger(Number(s.expBooks))&&Number(s.expBooks)>0?Math.min(9999,Number(s.expBooks)):0;
     loginBonusDays=readLoginDays(s.loginBonusDays);
     const minimumTeacherXP=(campaignSave.cleared-campaignSave.pending.length)*TEACHER_CLEAR_XP;
@@ -1363,7 +1398,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,drillTierStars,drillUnlocked,teacherXP,teacherName,teacherIcon,teacherFrame,teacherIntro,teacherFav,playerCode,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,breakTierStars,breakUnlocked,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,drillTierStars,drillUnlocked,teacherXP,teacherName,teacherIcon,teacherFrame,teacherIntro,teacherFav,playerCode,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }
