@@ -71,6 +71,20 @@ const campaignStage=id=>CAMPAIGN.find(s=>s.id===id)||null;
 // はじめての実戦（チュートリアル）。2フェーズ・報酬とスタミナなし。終わるとホームに戻る（js/ui/tutorial.js）。
 const TUTORIAL_BATTLE={id:'tutorial-battle',tutorial:true,training:true,title:'はじめての迎撃',place:'学園の前',waves:wavePlan(4,.6),pace:.9,hp:.8,fast:0,tank:0,color:['#202e45','#26254a']};
 const TRAINING_DRILL={id:'basic-drill',training:true,title:'基礎迎撃演習',place:'訓練施設',waves:wavePlan(9,.82),pace:1.18,hp:1.03,fast:.25,tank:.16,color:['#202e45','#26254a']};
+// 経験値の書は出撃人数によらず各プレイヤーに固定数を付与する。
+const DRILL_STAGES=[
+  {...TRAINING_DRILL,tier:0,books:1,title:'経験値演習・初級'},
+  ...[['中級',1.5,1.12,1.09,.20],['上級',2.5,1.25,1.00,.24],['超級',4,1.4,.92,.29],['極級',6,1.6,.84,.34]].map(([label,hp,dmg,pace,tank],i)=>({
+    ...TRAINING_DRILL,id:'xp-drill-'+(i+1),tier:i+1,books:i+2,title:'経験値演習・'+label,
+    hp:TRAINING_DRILL.hp*hp,dmg,pace,tank,fast:.25+i*.025
+  }))
+];
+const drillStage=id=>DRILL_STAGES.find(s=>s.id===id);
+const DRILL_LABELS=['初級','中級','上級','超級','極級'];
+let drillSelected=0,drillUnlocked=0,drillTierStars=Object.create(null);
+const validDrillUnlock=n=>Number.isInteger(n)?Math.max(0,Math.min(DRILL_STAGES.length-1,n)):0;
+const selectedDrill=()=>DRILL_STAGES[Math.min(drillSelected,drillUnlocked)]??DRILL_STAGES[0];
+const drillRecords=stage=>stage.tier===0?drillStars:(drillTierStars[stage.id]??={});
 // レベル突破クエスト：属性ごとのボスを倒すと、その属性の突破素材が手に入る（訓練施設で演習として出撃）
 const BREAK_BOSSES={
   fire:{name:'火晶の番人',art:'ember-beacon',hp:520,radius:34,speed:60,damage:18,interval:2.8,element:'fire',pattern:'crossfire',warning:'十字火の予兆'},
@@ -257,11 +271,11 @@ function afterEvent(){
 
 const eventProgress=n=>Number.isSafeInteger(n)?Math.max(0,Math.min(EVENT_STAGES.length,n)):0;
 const eventStage=id=>EVENT_STAGES.find(stage=>stage.id===id);
-const coopStage=id=>id===TRAINING_DRILL.id?TRAINING_DRILL:campaignStage(id)??eventStage(id);
+const coopStage=id=>drillStage(id)??campaignStage(id)??eventStage(id);
 const coopStageIndex=stage=>stage.event?stage.index:campaignIndex(stage.id);
 function creditStageWin(stage,rating=null){
   if(stage?.tutorial)return null;
-  return stage?.breakthrough?creditBreak(stage,rating):stage?.event?creditEvent(stage):stage?.training?creditDrill(rating):creditMission(stage,rating);
+  return stage?.breakthrough?creditBreak(stage,rating):stage?.event?creditEvent(stage):stage?.training?creditDrill(stage,rating):creditMission(stage,rating);
 }
 // ---- 突破クエストの星（キャラ×属性ごとに保存。演習の星とは別）----
 let breakStars=Object.create(null);
@@ -302,15 +316,17 @@ function drillRating(seconds,down,breaches){
   return {stars:checks.filter(Boolean).length,seconds,down,breaches,target:0,checks};
 }
 // 訓練の勝利で、出撃したキャラの星を更新する（良くなったときだけ保存）。
-function creditDrill(rating){
+function creditDrill(stage,rating){
+  const records=drillRecords(stage);
+  if(stage.tier<=drillUnlocked)drillUnlocked=Math.max(drillUnlocked,validDrillUnlock(stage.tier+1));
   const slot=run?.online?mySlot():0;
   const names=[...new Set((run?.allies??[]).filter(a=>a.owner===slot&&a.c?.name).map(a=>a.c.name))];
   let bestStars=0;
   for(const name of names){
-    const prior=drillStars[name];
+    const prior=records[name];
     if(rating&&(!prior||rating.stars>prior.stars||rating.stars===prior.stars&&rating.seconds<prior.seconds))
-      drillStars[name]={stars:rating.stars,seconds:rating.seconds,down:rating.down,breaches:rating.breaches};
-    bestStars=Math.max(bestStars,drillStars[name]?.stars??0);
+      records[name]={stars:rating.stars,seconds:rating.seconds,down:rating.down,breaches:rating.breaches};
+    bestStars=Math.max(bestStars,records[name]?.stars??0);
   }
   save();
   return {training:true,rating,bestStars,perfectCoins:0};
@@ -328,18 +344,21 @@ function readDrillStars(raw){
 // 星3のキャラは、戦闘を省いて強化（経験値）だけ受け取れる。スタミナは通常どおり使う。
 // 星3のキャラは、戦闘を省いて経験値の書を選んだ回数ぶん受け取れる（1回ごとにスタミナを使う）
 // スキップに使うキャラ：持っているキャラのうち、演習で星3を取った最初の1人（どのキャラでもよい）
-const drillSkipper=()=>owned.find(id=>drillStars[id]?.stars===3)??null;
+const drillSkipper=(stage=selectedDrill())=>owned.find(id=>drillRecords(stage)[id]?.stars===3)??null;
 function skipDrill(name,count=1){
-  if(run||N.mode||drillStars[name]?.stars!==3)return null;
+  const stage=selectedDrill();
+  if(run||N.mode||drillRecords(stage)[name]?.stars!==3)return null;
+  count=Math.max(1,Math.min(10,Math.floor(Number(count)||1)));
   let done=0;
   for(let i=0;i<count;i++){
-    if(!spendSortieStamina(TRAINING_DRILL))break;
+    if(!spendSortieStamina(stage))break;
     done++;
   }
   if(!done)return null;
-  expBooks=Math.min(9999,expBooks+done);
+  const books=done*stage.books;
+  expBooks=Math.min(9999,expBooks+books);
   save();
-  return {books:done};
+  return {books,done};
 }
 // 突破クエストで星3を取ったキャラは、戦闘を省いて勝利時と同じ報酬（結晶・経験値）を受け取れる。スタミナは通常どおり使う。
 function skipBreak(name,element){
@@ -364,9 +383,10 @@ function afterFacility(){
 }
 function startFacility(){
   const team=netParty(party);
-  if(run||N.mode||!team.length||!spendSortieStamina(TRAINING_DRILL))return;
-  reseed('training-basic-drill');
-  run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,TRAINING_DRILL);
+  const stage=selectedDrill();
+  if(run||N.mode||!team.length||!spendSortieStamina(stage))return;
+  reseed('training-'+stage.id);
+  run=makeRun([{slot:0,team,levels:limitLevels,trained:studentLevels,promo:promotedStarter}],false,stage);
   $('facilityOv').classList.remove('show');$('campRetreat').textContent='撤退して育成クエストへ';$('campRetreat').hidden=false;
   fightUI(true);updateHUD();hud.style.display='block';AUDIO.arm();
 }
@@ -1031,7 +1051,7 @@ function renderRoomStage(n){
   const pick=$('netMissionSelect'),label=$('netMissionLabel');
   $('netStoryIntro').hidden=!selectable||!(n.mode==='lobby'||n.mode==='waiting');
   pick.replaceChildren();pick.hidden=!selectable||!isHost;
-  label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:n.mission===TRAINING_DRILL.id?`訓練：基礎迎撃演習｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:s?(s.event?'期間限定クエスト：':'メインクエスト：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
+  label.textContent=n.challenge?`月替わりチャレンジ｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）・先生Lv.10以上`:drillStage(n.mission)?`訓練：${s.title}｜経験値の書 ${s.books}冊 / プレイヤー｜全${RUN_PHASES}フェーズ（各${PHASE_SECONDS/60}分）`:s?(s.event?'期間限定クエスト：':'メインクエスト：')+s.title+(n.mode==='lobby'?'｜'+s.place:'')+(s.event?'｜スタミナ '+sortieCost(s)+'/人':'')+'｜全5フェーズ（各2分）':n.mode?'協力戦｜全5フェーズ（各2分）':'';
   if(!selectable||!isHost)return;
   const common=n.available(s);
   for(const [i,m] of (s.event?EVENT_STAGES:CAMPAIGN).entries()){
@@ -1305,6 +1325,8 @@ try{
     campaignSave=readCampaignSave(s.campaign);
     campaignRatings=readCampaignRatings(s.campaignRatings);
     drillStars=readDrillStars(s.drillStars);
+    for(const stage of DRILL_STAGES.slice(1))drillTierStars[stage.id]=readDrillStars(s.drillTierStars?.[stage.id]);
+    drillUnlocked=Math.max(validDrillUnlock(s.drillUnlocked),Object.keys(drillStars).length?1:0);
     breakStars=readBreakStars(s.breakStars);
     expBooks=Number.isSafeInteger(Number(s.expBooks))&&Number(s.expBooks)>0?Math.min(9999,Number(s.expBooks)):0;
     loginBonusDays=readLoginDays(s.loginBonusDays);
@@ -1330,7 +1352,7 @@ function save(newMailClaim){
     const priorClaims=readMailIds(stored?.schoolMail?.claimed);
     if(priorClaims.has(newMailClaim)||[...priorClaims].some(id=>!schoolMailClaimed.has(id)))return false;
     for(const id of readMailIds(stored?.schoolMail?.read))schoolMailRead.add(id);
-    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,teacherXP,teacherName,teacherIcon,teacherFrame,teacherIntro,teacherFav,playerCode,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
+    gameStorage.setItem('dd_save',JSON.stringify({coins,normalTickets,limitedTickets,owned,party,limitLevels,limitPieces,studentLevels,studentXP,studentBreaks,breakMaterials,breakStars,expBooks,loginBonusDays,gears:gearBag,equips:gearEquips,equipQuest,skipSortiePick,controlScheme,trainingStamina,campaign:campaignSave,eventCleared,campaignRatings,drillStars,drillTierStars,drillUnlocked,teacherXP,teacherName,teacherIcon,teacherFrame,teacherIntro,teacherFav,playerCode,claimedChapters:[...claimedChapters],claimedAchievements:[...claimedAchievements],challenge:challengeSave,promotedStarter,gachaPity,schoolMail:{read:[...schoolMailRead],claimed:[...schoolMailClaimed]}}));
     return true;
   }catch{return false;}
 }
