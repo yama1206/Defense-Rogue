@@ -265,6 +265,10 @@ $('mpJoin').onclick=()=>{
 $('netMissionSelect').onchange=()=>{
   if(N.role!=='host'||N.mode!=='waiting'||!N.mission)return;
   const current=coopStage(N.mission),next=coopStage($('netMissionSelect').value);
+  if(breakStage(current?.id)){
+    if(!breakStage(next?.id)||next.element!==current.element||next.tier>commonBreakTier(next,N)){N.render();return;}
+    N.mission=next.id;N.broadcastRoster();return;
+  }
   if(drillStage(current?.id)){
     if(!drillStage(next?.id)||next.tier>Math.min(drillUnlocked,...[...N.peers.values()].map(p=>p.drillUnlocked))){N.render();return;}
     N.mission=next.id;N.broadcastRoster();return;
@@ -306,14 +310,19 @@ $('facilityBack').onclick=()=>{$('facilityOv').classList.remove('show');$('menuO
 $('drillDifficulty').onchange=()=>{drillSelected=Math.min(validDrillUnlock(Number($('drillDifficulty').value)),drillUnlocked);$('drillSkipResult').textContent='';renderStudentTraining();};
 $('facilitySolo').onclick=()=>askSortieMember(startFacility);
 // 突破スキップ（星3のキャラだけ。スタミナは通常どおり使う）
-for(const el of ['fire','water','wood'])$('breakSkip'+el[0].toUpperCase()+el.slice(1)).onclick=()=>{
-  const name=netParty(party)[0],r=skipBreak(name,el);
-  if(!r){$('breakSkipResult').textContent='スキップできませんでした。';return;}
-  $('breakSkipResult').textContent=`${displayName(charOf(name))}：戦闘をスキップして${BREAK_MATERIAL_LABELS[el]} ＋${BREAK_QUEST_REWARD}、強化経験値 ＋${DRILL_GROWTH.win}`;
-  renderStudentTraining();
-};
-// 突破クエスト（属性ごと）
-for(const el of ['fire','water','wood'])$('breakQuest'+el[0].toUpperCase()+el.slice(1)).onclick=()=>askSortieMember(()=>startBreakQuest(el));
+for(const el of ['fire','water','wood']){
+  const cap=el[0].toUpperCase()+el.slice(1);
+  $('breakDifficulty'+cap).onchange=()=>{breakSelected[el]=Math.min(validDrillUnlock(Number($('breakDifficulty'+cap).value)),breakUnlocked[el]);$('breakSkipResult').textContent='';renderStudentTraining();};
+  $('breakCount'+cap).oninput=renderStudentTraining;
+  $('breakSkip'+cap).onclick=()=>{
+    const name=netParty(party)[0],n=Number($('breakCount'+cap).value)||1,r=skipBreak(name,el,n);
+    if(!r){$('breakSkipResult').textContent='スキップできませんでした。';return;}
+    $('breakSkipResult').textContent=`${displayName(charOf(name))}：${r.done}回スキップ、${BREAK_MATERIAL_LABELS[el]} ＋${r.amount}、強化経験値 ＋${r.result.gain}`;
+    renderStudentTraining();
+  };
+  $('breakQuest'+cap).onclick=()=>askSortieMember(()=>startBreakQuest(el));
+  $('breakHost'+cap).onclick=()=>{if(run||N.mode||staminaStatus().amount<DRILL_GROWTH.cost)return;askSortieMember(()=>{N.origin='facility';N.challenge=false;N.mission=selectedBreak(el).id;N.show();N.createRoom();});};
+}
 $('facilitySkip').onclick=()=>{
   const name=drillSkipper(),n=Math.max(1,Number($('drillSkipCount').value)||1),r=skipDrill(name,n);
   if(!r){$('drillSkipResult').textContent='スキップできませんでした。';return;}
