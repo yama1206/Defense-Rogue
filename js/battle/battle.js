@@ -91,9 +91,10 @@ function damageEnemy(e,dmg,element){
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function walkTo(a,x,y,dt){
   x=clamp(x,18,WW()-18);y=clamp(y,18,WH()-13);
+  const waypoint=streetWaypoint(a,x,y);x=waypoint.x;y=waypoint.y;
   const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy)||1;
   const m=Math.min(1,MOVE_SPEED*trait(a,'speed')*dt/len);
-  a.x+=dx*m;a.y+=dy*m;
+  streetMove(a,a.x+dx*m,a.y+dy*m);
 }
 function manualUnit(R,owner){
   if(owner<0)return null;
@@ -162,7 +163,7 @@ function triggerSkill(R,a,point){
     const angle=d>1?Math.atan2(dy,dx):(a.gunAngle??-Math.PI/2);
     if(kind==='bladeStep'){
       const dash=Math.max(0,Math.min(p1,d-(near===pos?26:0)));
-      a.x=clamp(a.x+Math.cos(angle)*dash,18,WW()-18);a.y=clamp(a.y+Math.sin(angle)*dash,18,WH()-13);
+      streetMove(a,clamp(a.x+Math.cos(angle)*dash,18,WW()-18),clamp(a.y+Math.sin(angle)*dash,18,WH()-13));
       if(a.owner>=0&&manualUnit(R,a.owner)===a)R.moves[a.owner]=null;
       a.guard=Math.max(a.guard,3);a.guardMul=Math.min(a.guardMul,.7);
       bladeSwing(R,a,angle,63,p2,1.08);
@@ -217,7 +218,8 @@ function advanceEnemyBullets(R,dt){
     b.life-=dt;
     if(b.homing){const t=nearest(R.allies.filter(a=>a.hp>0),b.x,b.y);if(t)b.vx=clamp(b.vx+Math.sign(t.x-b.x)*150*dt,-200,200);}
     const dx=b.vx*dt,dy=b.vy*dt;
-    let t=Infinity,wall=null,ally=null,hitG=null;
+    const building=streetSegment(b.x,b.y,dx,dy);
+    let t=building.t,wall=null,ally=null,hitG=null;
     for(const c of R.cover)if(c.hp>0){const k=coverHit(b.x,b.y,dx,dy,c);if(k<t){t=k;wall=c;}}
     for(const a of R.allies)if(a.hp>0){
       const k=circleHit(b.x,b.y,dx,dy,a.x,a.y-5,12);
@@ -230,6 +232,7 @@ function advanceEnemyBullets(R,dt){
     if(wall){damageCover(R,wall,b.dmg);return false;}
     if(hitG){damageGolem(hitG,b.dmg);soundEvent(R,'hit');return false;}
     if(ally){damageUnit(ally,b.dmg,b.element);soundEvent(R,'hit',ally.owner);return false;}
+    if(building.t!==Infinity)return false;
     b.x+=dx;b.y+=dy;
     return b.life>0&&b.y<=WH()+12&&b.x>=-12&&b.x<=WW()+12;
   });
@@ -272,9 +275,10 @@ function advancePlayerBullets(R,dt){
       b.vx=dx/len*700;b.vy=dy/len*700;
     }
     const dx=b.vx*step,dy=b.vy*step;
+    const building=streetSegment(b.x,b.y,dx,dy,b.radius||3);
     const hits=[];
     for(const e of R.enemies)if(e.hp>0&&!b.hit.has(e)){
-      const t=circleHit(b.x,b.y,dx,dy,e.x,e.y,e.r+(b.radius||3));if(t!==Infinity)hits.push([t,e]);
+      const t=circleHit(b.x,b.y,dx,dy,e.x,e.y,e.r+(b.radius||3));if(t!==Infinity&&t<building.t)hits.push([t,e]);
     }
     hits.sort((a,b)=>a[0]-b[0]);
     for(const [impact,e] of hits){
@@ -284,6 +288,7 @@ function advancePlayerBullets(R,dt){
       if(b.blast)blastAt(R,b,e);
       if(!b.pierce)return false;
     }
+    if(building.t!==Infinity)return false;
     b.x+=dx;b.y+=dy;
     return b.life>0&&b.y>-40&&b.y<WH()+30&&b.x>-40&&b.x<WW()+40;
   });
@@ -316,7 +321,8 @@ function updateChapterBoss(R,e,alive,dt){
   if(toD>stand+.5){
     // まだ遠い：学園へ向かって進む（止まる距離を越えないように詰める）
     const step=Math.min(BOSS_SPEED_MUL*e.vy*dt*(e.slow>0?.4:1),toD-stand);
-    e.x+=toX/toD*step;e.y+=toY/toD*step;
+    const waypoint=streetWaypoint(e,c.x,c.y,e.r),distance=Math.hypot(waypoint.x-e.x,waypoint.y-e.y)||1;
+    streetMove(e,e.x+(waypoint.x-e.x)/distance*step,e.y+(waypoint.y-e.y)/distance*step,e.r);
     e.engaged=false;
     e.orbit=null;
     return;
@@ -443,13 +449,15 @@ function updateGolems(R,dt){
   if(!R.golems?.length)return;
   for(const g of R.golems){
     if(g.hp<=0)continue;
+    streetUnstick(g);
     g.life-=dt;g.tick-=dt;
     const target=nearest(R.enemies.filter(e=>e.hp>0&&e.y>=-e.r),g.x,g.y);
     if(!target)continue;
     const d=Math.hypot(target.x-g.x,target.y-g.y);
     if(d>GOLEM_REACH){
       const step=Math.min(d-GOLEM_REACH,GOLEM_SPEED*dt);
-      g.x+=(target.x-g.x)/d*step;g.y+=(target.y-g.y)/d*step;
+      const p=streetWaypoint(g,target.x,target.y),distance=Math.hypot(p.x-g.x,p.y-g.y)||1;
+      streetMove(g,g.x+(p.x-g.x)/distance*step,g.y+(p.y-g.y)/distance*step);
     }else if(g.tick<=0){
       g.tick=GOLEM_TICK;
       const used=damageEnemy(target,g.dmg,g.element);
@@ -689,13 +697,22 @@ function roamSpawnCenter(R){
   return{x:a.reduce((s,x)=>s+x.x,0)/a.length,y:a.reduce((s,x)=>s+x.y,0)/a.length};
 }
 function missionTarget(m){const c=BASE_CENTER();return m.at?{x:c.x+m.at[0],y:c.y+m.at[1]}:null;}
+function rescueTargets(m){const p=missionTarget(m);return p?(m.rescueOffsets??[]).map(([x,y])=>({x:p.x+x,y:p.y+y})):[];}
+function rescueExit(m){const p=missionTarget(m);return {x:p.x+m.exitOffset[0],y:p.y+m.exitOffset[1]};}
+function rescueCount(R){const m=missionObjective(R.stage);return (m?.rescueOffsets??[]).filter((_,i)=>(R.rescueMask??0)&(1<<i)).length;}
+function missionGuide(R,a){
+  const m=missionObjective(R.stage);if(!m)return null;
+  if(m.kind!=='rescue')return missionTarget(m);
+  const left=rescueTargets(m).filter((_,i)=>!((R.rescueMask??0)&(1<<i)));
+  return left.length?(nearest(left,a?.x??BASE_CENTER().x,a?.y??BASE_CENTER().y)):rescueExit(m);
+}
 function missionText(R,m){
   const left=Math.max(0,Math.ceil(m.limit-(R.missionT||0)));
   const name={rescue:'救出',explore:'探索',defend:'防衛'}[m.kind];
   if(m.kind==='defend')return `${name} 残り${left}秒｜侵入 ${R.breachCount}/${m.maxBreach}`;
-  const goal=missionTarget(m),me=manualUnit(R,mySlot());
+  const me=manualUnit(R,mySlot()),goal=missionGuide(R,me);
   const dist=goal&&me?`｜あと${Math.max(0,Math.round(Math.hypot(goal.x-me.x,goal.y-me.y)/10))}m`:'';
-  return `${name} 残り${left}秒｜${m.kind==='rescue'?'救出地点へ':'目的地へ'}${dist}`;
+  return `${name} 残り${left}秒｜${m.kind==='rescue'?'救助 '+rescueCount(R)+'/'+m.rescueOffsets.length+'人（1人以上で撤収可）':'目的地へ・星目標'+m.starLimit+'秒'}${dist}`;
 }
 function failMission(R,reason){
   if(R.over)return;
@@ -709,15 +726,23 @@ function checkMission(R,dt){
   // 任務の経過時間（フェーズはカード選びのたびにリセットされるので、別に数える）
   if(!R.paused)R.missionT=(R.missionT||0)+dt;
   if(R.paused)return;
-  if(m.kind==='rescue'&&R.allies.some(a=>a.hp<=0)){failMission(R,'生徒が倒れた');return;}
+  if((R.missionT||0)>=m.limit){
+    if(m.kind==='defend'&&R.breachCount<=m.maxBreach)finishMission();else failMission(R,'時間切れ');
+    return;
+  }
+  if(m.kind==='rescue'){
+    for(const [i,p] of rescueTargets(m).entries())if(R.allies.some(a=>a.hp>0&&Math.hypot(a.x-p.x,a.y-p.y)<=MISSION_REACH)){
+      if(!((R.rescueMask??0)&(1<<i)))pop(p.x,p.y-35,'救助完了','#9fe8a0');
+      R.rescueMask=(R.rescueMask??0)|(1<<i);
+    }
+    const exit=rescueExit(m);
+    if(rescueCount(R)>0&&R.allies.some(a=>a.hp>0&&Math.hypot(a.x-exit.x,a.y-exit.y)<=MISSION_REACH))finishMission();
+    return;
+  }
   if(m.kind==='defend'&&R.breachCount>m.maxBreach){failMission(R,'防衛線を越えられた');return;}
   const target=missionTarget(m);
   if(target&&m.kind!=='defend'&&R.allies.some(a=>a.hp>0&&Math.hypot(a.x-target.x,a.y-target.y)<=MISSION_REACH)){
     finishMission();return;
-  }
-  if((R.missionT||0)>=m.limit){
-    if(m.kind==='defend'&&R.breachCount<=m.maxBreach)finishMission();
-    else failMission(R,'時間切れ');
   }
 }
 
@@ -766,6 +791,7 @@ function update(dt){
     a.skillCd=a.skillCd-dt>1e-7?a.skillCd-dt:0;
     a.guard=Math.max(0,a.guard-dt);if(a.guard===0)a.guardMul=1;
     a.boost=Math.max(0,a.boost-dt);if(a.boost===0)a.boostMul=1;
+    streetUnstick(a);
     const x0=a.x,y0=a.y;
     if(manual[a.owner]===a){
       const p=R.moves[a.owner];
@@ -776,6 +802,7 @@ function update(dt){
       }
     }
     else moveAlly(a,dt,alive,R);
+    const desiredX=a.x,desiredY=a.y;a.x=x0;a.y=y0;streetMove(a,desiredX,desiredY);
     const dx=a.x-x0,dy=a.y-y0;
     // 動いた向きを覚えておく（訓練刀は、動いている方向へ斬る）
     if(Math.hypot(dx,dy)>.05)a.moveAng=Math.atan2(dy,dx);
@@ -788,7 +815,8 @@ function update(dt){
     if(e.hp<=0)continue;
     // 探索・救出：味方から遠く離れた敵は消える（倒した扱いにはしない）
     if(roamNow&&!e.boss&&!e.breached&&alive.length&&Math.min(...alive.map(a=>Math.hypot(a.x-e.x,a.y-e.y)))>ROAM_DESPAWN_R){e.vanish=true;continue;}
-    if(e.boss){updateChapterBoss(R,e,alive,dt);continue;}
+    if(!e.flying)streetUnstick(e,e.r);
+    if(e.boss){const x=e.x,y=e.y;updateChapterBoss(R,e,alive,dt);const nx=e.x,ny=e.y;e.x=x;e.y=y;streetMove(e,nx,ny,e.r);continue;}
     const gliding=chapter?.skins?.[e.type]==='gliderMoth'||R.stage?.enemyArt==='paper-kite'&&e.type==='fast';
     const beh=monsterBehavior(e.mon);
     const mv=movePatternOf(e.mon);
@@ -801,7 +829,7 @@ function update(dt){
     const golemEng=nearest(R.golems.filter(g=>g.hp>0&&Math.hypot(g.x-e.x,g.y-e.y)<=GOLEM_SIGHT),e.x,e.y);
     const eng=golemEng??nearest(alive.filter(a=>a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<ENGAGE),e.x,e.y);
     const dashing=e.dash>0;e.dash=Math.max(0,(e.dash||0)-dt);
-    // 通常は学園へ向かう。探索・救出では近くの味方へ向かう（学園は突破判定だけに使う）
+    // 通常は学園へ向かう。探索・救出では近くの味方へ向かう（学園の突破判定は行わない）
     const c=BASE_CENTER(),goal=roamNow?(nearest(alive.filter(a=>a.hp>0),e.x,e.y)??c):c,toX=goal.x-e.x,toY=goal.y-e.y,toD=Math.hypot(toX,toY)||1;
     const step=e.vy*dt*(eng?.45:1)*(e.slow>0?.4:1)*(dashing?(beh?.dash??1):1)*(mv.speed??1)*leapMul;
     e.engaged=!!eng;
@@ -826,8 +854,11 @@ function update(dt){
       soundEvent(R,'enemy');
     }
     // 学園へ向かって進む。ぶつかっている間や、学園の縁に着いた後はその場に留まる。
-    if(!e.breached&&toD>(roamNow?e.r+12:BASE_R)&&!holding){e.x+=toX/toD*step;e.y+=toY/toD*step;}
-    if(!e.breached&&Math.hypot(c.x-e.x,c.y-e.y)<=BASE_R){
+    if(!e.breached&&toD>(roamNow?e.r+12:BASE_R)&&!holding){
+      if(e.flying){e.x+=toX/toD*step;e.y+=toY/toD*step;}
+      else {const p=streetWaypoint(e,goal.x,goal.y,e.r),d=Math.hypot(p.x-e.x,p.y-e.y)||1,k=Math.min(1,step/d);streetMove(e,e.x+(p.x-e.x)*k,e.y+(p.y-e.y)*k,e.r);}
+    }
+    if(!roamNow&&!e.breached&&Math.hypot(c.x-e.x,c.y-e.y)<=BASE_R){
       // 学園の縁に着いた＝突破。突破ダメージは一度だけ。
       e.breached=true;R.breachCount++;
       // 遮蔽物をなくしたので突破は増える。1回あたりのダメージは5→3に下げた
@@ -878,7 +909,7 @@ function update(dt){
     R.kills++;R.total++;R.xp+=1;tutorialHint(R,'kill');
     return false;
   });
-  for(const a of R.allies)if(a.hp<=0&&!a.dead){a.dead=true;pop(a.x,a.y-42,'戦闘不能','#ff8080');}
+  for(const a of R.allies)if(a.hp<=0&&!a.dead){a.dead=true;a.wasDown=true;pop(a.x,a.y-42,'戦闘不能','#ff8080');}
   updateRevive(R,dt);
   updateFacilities(R,dt);
   if(R.allies.every(a=>a.hp<=0)){gameOver();return;}
@@ -889,6 +920,7 @@ function update(dt){
     if(R.challenge)challengePhaseClear(R);
     else if(R.stage&&R.phase>=phaseCountOf(R.stage)){
       const boss=stageBoss(R.stage);
+      if(missionObjective(R.stage))return;
       if(!boss||R.bossDefeated)finishMission();
       else if(!R.bossStarted)beginChapterBoss(R,boss);
     }else if(!R.stage&&R.phase>=RUN_PHASES){R.won=true;gameOver();}
@@ -896,4 +928,5 @@ function update(dt){
   }
   if(!R.paused&&!R.over&&R.xp>=xpNeed(R.level))levelUp(R);
 }
+
 

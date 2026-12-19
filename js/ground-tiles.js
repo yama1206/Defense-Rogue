@@ -36,7 +36,7 @@ const GROUND_TILES={
 // 章ごとの配置は GROUND_LAYOUTS に書く。ステージ側で stage.ground を書けば、そのステージだけ別の配置にできる。
 const GROUND_LAYOUTS={
   'chapter-1':{ // 住宅街
-    base:'grass',
+    residential:true,base:'grass',
     rules:[
       {tile:'asphalt',col:.5},
       {tile:'asphalt',row:.5},
@@ -121,7 +121,9 @@ function groundPlaceholder(id,v){
   const def=GROUND_TILES[id],P=GROUND_SRC_PX;
   const cv=document.createElement('canvas');cv.width=cv.height=P;
   const g=cv.getContext('2d'),rnd=seededRnd(hashStr(id)+v*7919);
-  if(def.decor)drawDecorPlaceholder(g,id,rnd);
+  if(def.boundary){
+    g.fillStyle='#a6a79c';g.fillRect(0,0,P,12);g.fillStyle='#454c49';g.fillRect(0,12,P,4);
+  }else if(def.decor)drawDecorPlaceholder(g,id,rnd);
   else{
     g.fillStyle=def.tone;g.fillRect(0,0,P,P);
     g.fillStyle=`rgba(255,255,255,${v*.025})`;g.fillRect(0,0,P,P);
@@ -172,6 +174,7 @@ function groundGrid(layout,cols,rows,gh){
   for(let r=0;r<rows;r++){
     const line=[];
     for(let c=0;c<cols;c++){
+      if(layout.residential){line.push(groundCellId(layout,c,r,cols,rows,gh));continue;}
       const fx=(c*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/WW(),fy=(r*GROUND_DRAW_PX+GROUND_DRAW_PX/2)/gh;
       let id=layout.base;
       for(const rule of layout.rules){
@@ -190,6 +193,11 @@ function groundGrid(layout,cols,rows,gh){
 // 1マスの地面の種類（groundGrid と同じ規則を、1マスずつ計算する）
 function groundCellId(layout,c,r,cols,rows,gh,roam=false){
   const size=GROUND_DRAW_PX;
+  if(layout.residential){
+    const mod=n=>((n%12)+12)%12,dist=n=>Math.min(mod(n),12-mod(n));
+    const d=Math.min(dist(c-Math.floor(cols/2)),dist(r-Math.floor(rows/2)));
+    return d<=1?'asphalt':d===2?'concrete':'grass';
+  }
   for(const rule of layout.rules){
     if(rule.col!==undefined){if(c===Math.floor(rule.col*cols))return rule.tile;continue;}
     if(rule.row!==undefined){if(r===Math.floor(rule.row*rows))return rule.tile;continue;}
@@ -307,3 +315,4 @@ function drawGround(stage){
     else ctx.drawImage(atlas.canvas,s.x,s.y,P,P,o.x,o.y,o.size,o.size);
   }
 }
+

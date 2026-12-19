@@ -59,27 +59,35 @@ function drawSchoolBase(){
 }
 // 特殊任務の目的地（救出地点・目的地）。防衛任務は学園そのものが目標なので描かない
 function drawMissionTarget(){
-  const m=run&&missionObjective(run.stage),p=m&&missionTarget(m);
-  if(!p)return;
-  ctx.save();ctx.strokeStyle='#ffe27a';ctx.lineWidth=3;ctx.setLineDash([8,6]);
-  ctx.beginPath();ctx.arc(p.x,p.y,MISSION_REACH,0,Math.PI*2);ctx.stroke();
-  ctx.setLineDash([]);ctx.fillStyle='#ffe27a';ctx.font='bold 14px system-ui';ctx.textAlign='center';
-  ctx.fillText(m.kind==='rescue'?'救出地点':'目的地',p.x,p.y-MISSION_REACH-8);
-  ctx.restore();
+  const m=run&&missionObjective(run.stage);if(!m||m.kind==='defend')return;
+  const points=m.kind==='rescue'?[...rescueTargets(m).map((p,i)=>({...p,label:((run.rescueMask??0)&(1<<i))?'救助済み':'生存者 '+(i+1),done:!!((run.rescueMask??0)&(1<<i))})),{...rescueExit(m),label:'撤収地点（1人以上でクリア）',exit:true}]:[{...missionTarget(m),label:'探索目標'}];
+  for(const p of points){
+    if(p.x+120<camera.x||p.x-120>camera.x+W||p.y+80<camera.y||p.y-80>camera.y+H)continue;
+    ctx.save();ctx.strokeStyle=p.exit||p.done?'#9fe8a0':'#ffe27a';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+    ctx.beginPath();ctx.arc(p.x,p.y,MISSION_REACH,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=ctx.strokeStyle;ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(p.label,p.x,p.y-MISSION_REACH-8);
+    if(m.kind==='rescue'&&!p.exit&&!p.done){ctx.beginPath();ctx.arc(p.x,p.y-9,7,0,Math.PI*2);ctx.fill();ctx.fillRect(p.x-6,p.y,12,17);}
+    ctx.restore();
+  }
 }
 // 目的地が画面の外にあるとき、操作キャラの少し先に目的地の方向を矢印で示す
 function drawMissionArrow(){
-  const m=run&&missionObjective(run.stage),p=m&&missionTarget(m),a=run&&manualUnit(run,mySlot());
+  const a=run&&manualUnit(run,mySlot()),p=run&&missionGuide(run,a),m=run&&missionObjective(run.stage);
   if(!p||!a)return;
-  if(p.x>camera.x+8&&p.x<camera.x+W-8&&p.y>camera.y+8&&p.y<camera.y+H-8)return;
-  const dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy);
-  if(d<=0)return;
-  const ux=dx/d,uy=dy/d;
-  ctx.save();ctx.translate(a.x+ux*120,a.y+uy*120);ctx.rotate(Math.atan2(uy,ux));
-  ctx.fillStyle='#ffe27a';ctx.strokeStyle='#141c2b';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.closePath();
-  ctx.fill();ctx.stroke();
-  ctx.restore();
+  const targets=[{...p,color:'#ffe27a',label:m.kind==='rescue'&&rescueCount(run)<m.rescueOffsets.length?'救助':'目的地'}];
+  if(m.kind==='rescue'&&rescueCount(run)>0){
+    if(rescueCount(run)===m.rescueOffsets.length)targets.length=0;
+    targets.push({...rescueExit(m),color:'#9fe8a0',label:'撤収'});
+  }
+  for(const target of targets){
+    if(target.x>camera.x+8&&target.x<camera.x+W-8&&target.y>camera.y+8&&target.y<camera.y+H-8)continue;
+    const dx=target.x-a.x,dy=target.y-a.y,d=Math.hypot(dx,dy);if(d<=0)continue;
+    const ux=dx/d,uy=dy/d,x=a.x+ux*120,y=a.y+uy*120;
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));
+    ctx.fillStyle=target.color;ctx.strokeStyle='#141c2b';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    ctx.save();ctx.fillStyle=target.color;ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(target.label,x,y+27);ctx.restore();
+  }
 }
 // 左を向くか：撃っている間は撃つ向き、動いている間は移動する向き、止まっているときは最後の向きのまま
 function facingLeft(a){
@@ -114,6 +122,7 @@ function draw(){
 
   // 地面（タイルマップ。地面は見た目だけで、当たり判定は障害物側で行う）
   drawGround(run.stage);
+  drawResidential();
   // 救出・探索では学園を描かない（目的地へ向かうのが主役）
   if(!roamMission())drawSchoolBase();
   drawMissionTarget();
@@ -345,4 +354,5 @@ function drawEnemy(e){
     ctx.fillText(e.engaged?(boss.warning??'溜め攻撃'):boss.name,e.x,e.y-e.r-10);
   }
 }
+
 

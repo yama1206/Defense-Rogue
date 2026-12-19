@@ -19,16 +19,16 @@ const phaseCountOf=stage=>{
 // 1フェーズは全モード共通で1分（キャンペーンは3フェーズ、ほかも3フェーズ）
 const phaseSecondsOf=stage=>phaseCountOf(stage)===CAMPAIGN_PHASES?CAMPAIGN_PHASE_SECONDS:PHASE_SECONDS;
 // 特殊任務の目標（学園の中心からのずれ at:[x,y]、制限時間 limit は秒）。
-// rescue＝生徒が目的地へたどり着く（倒れたら失敗）／explore＝目的地へ行く（時間内）／defend＝制限時間まで防ぐ（侵入は maxBreach まで）
+// rescue＝生存者を1人以上救助して撤収（全員救出で追加の星）／explore＝目的地へ行く（時間内）／defend＝制限時間まで防ぐ（侵入は maxBreach まで）
 // 探索・救出は実質無限の世界（battle.js の ROAM_SCALE）。目的地は中心から約2万5千px先（前の半分）。
 // 救出の目的地は、さらに半分（約6300px先）。標準速度（170px/秒）でまっすぐ歩いて約37秒。制限時間は8分。
 const MISSION_OBJECTIVES={
-  '1-2':{kind:'explore',at:[-9000,-9000],limit:480},
-  '1-4':{kind:'rescue',at:[5100,-3825],limit:480},
-  '2-2':{kind:'explore',at:[-7650,10200],limit:480},
+  '1-2':{kind:'explore',starLimit:180,at:[-9000,-9000],limit:480},
+  '1-4':{kind:'rescue',rescueOffsets:[[0,0],[-240,200],[240,-200]],exitOffset:[0,420],at:[5100,-3825],limit:480},
+  '2-2':{kind:'explore',starLimit:180,at:[-7650,10200],limit:480},
   '2-4':{kind:'defend',limit:150,maxBreach:6},
-  '3-2':{kind:'explore',at:[5000,11500],limit:480},
-  '3-4':{kind:'rescue',at:[-5750,-2500],limit:480},
+  '3-2':{kind:'explore',starLimit:180,at:[5000,11500],limit:480},
+  '3-4':{kind:'rescue',rescueOffsets:[[0,0],[-240,200],[240,-200]],exitOffset:[0,420],at:[-5750,-2500],limit:480},
 };
 const missionObjective=stage=>stage&&!stage.event&&!stage.training?(MISSION_OBJECTIVES[stage.id]??null):null;
 const waveBurst=phase=>phase>=9?4:phase>=7?3:phase>=4?2:1;
@@ -39,7 +39,7 @@ const CAMPAIGN=[
   {id:'1-1',title:'初めての実戦',mission:'迎撃',place:'初めての実戦',facilities:[],waves:[8, 11],pace:1.30,hp:1.00,fast:0.15,tank:0.06,color:['#1f2a44', '#2b3a4f'],intro:'地上の敵だけ。迎撃砲と迎撃銃で操作を覚える。',clear:'最初の迎撃を終えた。',first:[40],repeat:[10]},
   {id:'1-2',title:'廃墟の住宅街',mission:'探索',place:'廃墟の住宅街',facilities:[],waves:[9, 12],pace:1.30,hp:1.05,fast:0.20,tank:0.08,color:['#23304a', '#2f3a3f'],intro:'敵は少なめ。ここで集めた資材で電撃銃を解放する。',clear:'資材を集めた。電撃銃が使えるようになる。',first:[45],repeat:[12]},
   {id:'1-3',title:'集まる脅威',mission:'迎撃',place:'集まる脅威',facilities:['electric'],waves:[10, 13],pace:1.32,hp:1.10,fast:0.25,tank:0.10,color:['#252a44', '#33394a'],intro:'電撃銃が使える。地上の敵が増える。',clear:'電撃銃で敵の足を止められた。',first:[50],repeat:[13]},
-  {id:'1-4',title:'小さな生存者',mission:'救出',place:'小さな生存者',facilities:[],waves:[10, 13],pace:1.20,hp:1.15,fast:0.25,tank:0.12,color:['#2a3350', '#2f3a3f'],intro:'設備なし。生徒だけで戦う。倒れたら失敗。',clear:'生存者を救出した。',first:[55],repeat:[14]},
+  {id:'1-4',title:'小さな生存者',mission:'救出',place:'小さな生存者',facilities:[],waves:[10, 13],pace:1.20,hp:1.15,fast:0.25,tank:0.12,color:['#2a3350', '#2f3a3f'],intro:'生存者を1人以上救助し、緑の撤収地点へ。3人全員の救出で追加の星。全滅・8分経過で失敗。',clear:'生存者を救出した。',first:[55],repeat:[14]},
   {id:'1-5',title:'明日への出発',mission:'大規模迎撃',place:'明日への出発',facilities:['electric'],waves:[11, 14, 16],pace:1.25,hp:1.25,fast:0.30,tank:0.15,color:['#2a2b44', '#3a2f44'],intro:'章の最初の大規模戦。電撃銃で大群を減速させる。',clear:'大群を退けた。第1章の終わり。',first:[60],repeat:[15]},
   {id:'2-1',title:'農村への道',mission:'迎撃',place:'農村への道',facilities:['electric'],waves:[11, 14],pace:1.20,hp:1.40,fast:0.20,tank:0.12,color:['#2f3a2a', '#3a3f2a'],intro:'地上の敵が中心。経路を確保する。',clear:'農村への道が開いた。',first:[65],repeat:[16]},
   {id:'2-2',title:'残された収穫',mission:'探索',place:'残された収穫',facilities:['electric'],waves:[10, 13],pace:1.25,hp:1.42,fast:0.25,tank:0.10,color:['#2d3d2c', '#3d3a2a'],intro:'敵は少なめ。ここで集めた資材でバリアを解放する。',clear:'収穫を持ち帰った。バリアが使えるようになる。',first:[70],repeat:[17]},
@@ -49,7 +49,7 @@ const CAMPAIGN=[
   {id:'3-1',title:'鉄の街',mission:'迎撃',place:'鉄の街',facilities:['electric', 'barrier'],waves:[12, 16],pace:1.20,hp:1.80,fast:0.25,tank:0.14,color:['#2c2f38', '#3a3832'],intro:'地上の敵。進入経路を確保する。',clear:'進入経路を確保した。',first:[90],repeat:[21]},
   {id:'3-2',title:'部品調達',mission:'探索',place:'部品調達',facilities:['electric', 'barrier'],waves:[11, 14],pace:1.22,hp:1.82,fast:0.28,tank:0.14,color:['#2e3138', '#3c3a33'],intro:'敵は少なめ。機械部品を回収する。',clear:'機械部品を回収した。',first:[95],repeat:[22]},
   {id:'3-3',title:'硬殻の群れ',mission:'迎撃',place:'硬殻の群れ',facilities:['electric', 'barrier'],waves:[13, 16],pace:1.18,hp:1.95,fast:0.20,tank:0.30,color:['#2a2e36', '#3a3530'],intro:'硬い敵が中心。迎撃砲の出番で、電撃銃の減速が補助になる。',clear:'硬殻の群れを抑えた。',first:[100],repeat:[23]},
-  {id:'3-4',title:'閉ざされた作業場',mission:'救出',place:'閉ざされた作業場',facilities:[],waves:[12, 15],pace:1.18,hp:2.00,fast:0.25,tank:0.15,color:['#2b2f38', '#3a3832'],intro:'設備なし。生徒だけで戦う。倒れたら失敗。',clear:'作業場の人を救出した。',first:[105],repeat:[24]},
+  {id:'3-4',title:'閉ざされた作業場',mission:'救出',place:'閉ざされた作業場',facilities:[],waves:[12, 15],pace:1.18,hp:2.00,fast:0.25,tank:0.15,color:['#2b2f38', '#3a3832'],intro:'生存者を1人以上救助し、緑の撤収地点へ。3人全員の救出で追加の星。全滅・8分経過で失敗。',clear:'作業場の人を救出した。',first:[105],repeat:[24]},
   {id:'3-5',title:'鋼鉄の脅威',mission:'大規模迎撃',place:'鋼鉄の脅威',facilities:['electric', 'barrier'],waves:[13, 16, 18],pace:1.15,hp:2.15,fast:0.30,tank:0.30,color:['#2a2c33', '#3f3026'],intro:'大型の硬殻変異生物。全設備を使う最終戦。',clear:'鋼鉄の脅威を退けた。',first:[120],repeat:[30]}
 ].map((stage,i)=>({...stage,dmg:i<5?1:i<10?1.2:1.4,waves:wavePlan(Math.round(stage.waves[0]*1.5)).slice(0,CAMPAIGN_PHASES)}));
 const CAMPAIGN_CHAPTERS=[
@@ -698,23 +698,25 @@ function ratingTimeLimit(stage){
   const spawnTime=stage.waves.reduce((sum,n,i)=>sum+Math.max(0,Math.ceil(n/waveBurst(i+1))-1)*waveInterval(stage,i+1),0);
   return Math.ceil((spawnTime+stage.waves.length*16+(stageBoss(stage)?45:0))/5)*5;
 }
-function campaignRating(stage,seconds,down,breaches){
+function campaignRating(stage,seconds,down,breaches,rescued=0){
   if(campaignIndex(stage?.id)<0||!Number.isSafeInteger(seconds)||seconds<0||seconds>86400||
     !Number.isSafeInteger(down)||down<0||down>COOP_SLOTS*MAX_PARTY||
     !Number.isSafeInteger(breaches)||breaches<0||breaches>stage.waves.reduce((sum,n)=>sum+n,0))return null;
-  // ★1はステージクリア、戦闘不能0人で★＋1、防衛線の突破0体で★＋1
-  const checks=[true,down===0,breaches===0];
-  return {stars:checks.filter(Boolean).length,seconds,down,breaches,target:0,checks};
+  const m=missionObjective(stage),total=m?.rescueOffsets?.length??0;
+  if(!Number.isSafeInteger(rescued)||rescued<0||rescued>total)return null;
+  const checks=m?.kind==='explore'?[true,seconds<=m.starLimit,down===0]:
+    m?.kind==='rescue'?[true,rescued===total,down===0]:[true,down===0,breaches===0];
+  return {stars:checks.filter(Boolean).length,seconds,down,breaches,rescued,target:m?.starLimit??0,checks};
 }
 function readCampaignRatings(raw){
   const out=Object.create(null);
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
   for(const stage of CAMPAIGN){
     const r=raw[stage.id],idx=campaignIndex(stage.id);
-    const valid=missionCleared(stage,idx)&&campaignRating(stage,r?.seconds,r?.down,r?.breaches);
+    const valid=missionCleared(stage,idx)&&campaignRating(stage,r?.seconds,r?.down,r?.breaches,r?.rescued??0);
     // A past 3-star award stays claimed if the target is retuned.
     if(valid&&Number.isSafeInteger(r.stars)&&r.stars>=1&&r.stars<=3)
-      out[stage.id]={stars:r.stars,seconds:r.seconds,down:r.down,breaches:r.breaches};
+      out[stage.id]={stars:r.stars,seconds:r.seconds,down:r.down,breaches:r.breaches,rescued:r.rescued??0};
   }
   return out;
 }
@@ -726,7 +728,10 @@ function renderCampaignReport(stage,loot){
   $('reportStars').textContent=starsText(r.stars);
   $('reportStars').setAttribute('aria-label','星'+r.stars+'つ（3つ満点）');
   const checks=$('reportChecks');checks.replaceChildren();
-  const items=[['ステージクリア','達成'],['戦闘不能',r.down+'人 / 目標0人'],['防衛線の突破',r.breaches+'体 / 目標0体']];
+  const m=missionObjective(stage);
+  const items=m?.kind==='explore'?[['探索目標を達成','達成'],['目標時間内',ratingTimeLabel(r.seconds)+' / '+ratingTimeLabel(m.starLimit)+'以内'],['戦闘不能者なし',r.down+'人 / 目標0人']]:
+    m?.kind==='rescue'?[['救出目標を達成','撤収完了'],['救助対象を全員救出',r.rescued+'人 / 全'+m.rescueOffsets.length+'人'],['戦闘不能者なし',r.down+'人 / 目標0人']]:
+    [['ステージクリア','達成'],['戦闘不能',r.down+'人 / 目標0人'],['防衛線の突破',r.breaches+'体 / 目標0体']];
   for(const [i,[label,score]] of items.entries()){
     const row=document.createElement('li'),info=document.createElement('span'),state=document.createElement('strong');
     info.textContent=label+'：'+score;state.textContent=r.checks[i]?'達成':'未達成';state.className=r.checks[i]?'report-pass':'report-fail';
@@ -753,7 +758,7 @@ function creditMission(stage,rating=null){
   const prior=campaignRatings[stage.id];
   const perfectCoins=rating?.stars===3&&prior?.stars!==3?PERFECT_CLEAR_COINS:0;
   if(rating&&(!prior||rating.stars>prior.stars||rating.stars===prior.stars&&rating.seconds<prior.seconds)){
-    const {stars,seconds,down,breaches}=rating;campaignRatings[stage.id]={stars,seconds,down,breaches};
+    const {stars,seconds,down,breaches,rescued=0}=rating;campaignRatings[stage.id]={stars,seconds,down,breaches,rescued};
   }
   const bestStars=campaignRatings[stage.id]?.stars??0;
   coins+=earnedCoins+perfectCoins;
@@ -921,10 +926,13 @@ function renderCampaign(){
     list.appendChild(b);
   }
   const best=campaignRatings[stage.id];
-  $('missionRatingInfo').textContent='星：ステージクリアで★1、戦闘不能0人で★＋1、防衛線の突破0体で★＋1\n'+
+  const m=missionObjective(stage);
+  const criteria=m?.kind==='explore'?`探索目標を達成・${ratingTimeLabel(m.starLimit)}以内・戦闘不能者なし（復帰しても記録）`:
+    m?.kind==='rescue'?'救出目標を達成・救助対象を全員救出・戦闘不能者なし（復帰しても記録）':'ステージクリア・戦闘不能0人・防衛線の突破0体';
+  $('missionRatingInfo').textContent='星：各条件の達成で★1｜'+criteria+'\n'+
     '最高評価：'+(best?starsText(best.stars):'未評価')+' ｜ 初めて★3で追加'+PERFECT_CLEAR_COINS+'コイン';
   $('missionTitle').textContent=stage.title;
-  $('missionBrief').textContent=stage.intro;
+  $('missionBrief').textContent=stage.intro+(m?.kind==='explore'?' 目標時間3分以内で追加の星。任務の制限時間は8分です。':'');
   const [p]=stage.first,[rp]=stage.repeat;
   const joinReward=stage.id===CAMPAIGN[0].id&&!owned.includes(BLADE_STUDENT)?`\n初回加入：${BLADE_STUDENT}（近接）`:``;
   $('missionReward').textContent=`${stage.place}｜全${phaseCountOf(stage)}フェーズ（各${phaseSecondsOf(stage)/60}分）｜通常敵 ${waveTotal(stage.waves)}体\n出撃スタミナ ${CAMPAIGN_GROWTH.cost}｜参加キャラ経験値 ＋${CAMPAIGN_GROWTH.win}（敗北 ＋${CAMPAIGN_GROWTH.loss}）\nクリア：先生経験値 ＋${TEACHER_CLEAR_XP}｜学園ポイント ${p}（初回）／${rp}（再戦）\n初回クリア：${CAMPAIGN_CLEAR_COINS}コイン${joinReward}`;
@@ -1056,8 +1064,9 @@ function finishMission(){
   if(!run?.stage||run.over)return;
   run.won=true;run.over=true;
   if(run.stage.tutorial){finishTutorialBattle(true);return;}
-  const seconds=Math.max(0,Math.ceil(run.t-1e-8)),down=run.allies.filter(a=>a.dead||a.hp<=0).length;
-  const r=run.stage?.training?drillRating(seconds,down,run.breachCount):campaignRating(run.stage,seconds,down,run.breachCount);
+  const m=missionObjective(run.stage);
+  const seconds=Math.max(0,Math.ceil((m?run.missionT??0:run.t)-1e-8)),down=run.allies.filter(a=>a.dead||a.hp<=0||(m?.kind==='explore'||m?.kind==='rescue')&&a.wasDown).length;
+  const r=run.stage?.training?drillRating(seconds,down,run.breachCount):campaignRating(run.stage,seconds,down,run.breachCount,rescueCount(run));
   run.reward=creditStageWin(run.stage,r);
   if(run.online&&!run.stage.training){
     const key=run.stage.event?'eventProgress':'progress',i=coopStageIndex(run.stage);
@@ -1462,3 +1471,4 @@ function closeEventBrief(){document.querySelector('#eventOv .event-brief')?.clas
 $('eventBriefClose').onclick=()=>{closeEventBrief();$('eventMissions').children[eventSelected%5]?.focus?.({preventScroll:true});};
 for(const id of ['eventSortie','eventHost','eventReplayIntro','eventReplayOutro'])$(id).addEventListener('click',closeEventBrief);
 $('eventBack').addEventListener('click',closeEventBrief);
+

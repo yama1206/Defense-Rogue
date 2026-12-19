@@ -407,9 +407,10 @@ addEventListener('resize',()=>{
   if(run&&!run.online){
     run.moves.fill(null);run.aim.fill(null);run.lastPoint.fill(null);
     if(W===beforeW&&H===beforeH)return;
-    const sx=W/beforeW,sy=H/beforeH;
-    for(const a of run.allies){a.x*=sx;a.y=clamp(a.y*sy,45,WALL()-13);}
-    for(const e of run.enemies){e.x*=sx;e.y*=sy;}
+    const scaleX=roamMission()?ROAM_SCALE_X:WORLD_SCALE_X,scaleY=roamMission()?ROAM_SCALE_Y:WORLD_SCALE_Y;
+    const shiftX=(W-beforeW)*scaleX/2,shiftY=(H-beforeH)*scaleY/2;
+    for(const a of run.allies){a.x=clamp(a.x+shiftX,18,WW()-18);a.y=clamp(a.y+shiftY,18,WH()-18);streetUnstick(a);}
+    for(const e of run.enemies){e.x+=shiftX;e.y+=shiftY;if(!e.flying)streetUnstick(e,e.r);}
     const next=makeCover();next.forEach((w,i)=>w.hp=run.cover[i]?.hp??w.hp);run.cover=next;
     run.bullets=[];run.enemyShots=[];run.blastImpacts=[];
   }
@@ -452,3 +453,4 @@ if(GACHA_PREVIEW){
   $('gachaBack').onclick=()=>location.replace(location.pathname);
 }
 requestAnimationFrame(frame);
+

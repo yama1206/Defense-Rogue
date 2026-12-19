@@ -53,8 +53,12 @@ function moveAlly(a,dt,alive,R){
   // 探索・救出でAUTO（移動と射撃）がオンのときは、目的地へ向かって歩く（射撃はそのまま自動）
   const mission=R.autoMove?.[a.owner]?missionObjective(R.stage):null;
   if(mission&&mission.kind!=='defend'){
-    const goal=missionTarget(mission);
+    const goal=missionGuide(R,a);
     if(goal){walkTo(a,goal.x,goal.y,dt);return;}
+  }
+  if(roamMission()&&a.owner===CPU_OWNER){
+    const lead=nearest(alive.filter(v=>v.owner>=0),a.x,a.y);
+    if(lead&&Math.hypot(lead.x-a.x,lead.y-a.y)>65){walkTo(a,lead.x,lead.y,dt);return;}
   }
   const w=weaponOf(a.c);
   const enemies=R.enemies;
@@ -90,4 +94,5 @@ function moveAlly(a,dt,alive,R){
   const step=spd*trait(a,'speed')*dt;
   a.x=clamp(a.x+clamp(tx-a.x,-step,step),18,WW()-18);
 }
+
 

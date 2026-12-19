@@ -1,6 +1,6 @@
 // ---- 最大4人協力 / PeerJS ----
 const DD_NET='defense-rogue-v17-';
-const NET_WAVE_RULES=6,NET_BULLETS=120,NET_ENEMY_SHOTS=96;
+const NET_WAVE_RULES=7,NET_BULLETS=120,NET_ENEMY_SHOTS=96;
 const DD_CODE=/^[0-9]{8}$/;
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 function netStorage(k,value){
@@ -243,7 +243,7 @@ const N={
     if(this.mode==='waiting'){
       this.broadcastRoster();this.status('参加者が退出しました。引き続き参加できます。');
     }else if(this.mode==='game'&&run&&!run.over){
-      for(const a of run.allies)if(a.owner===p.slot){a.hp=0;a.dead=true;}
+      for(const a of run.allies)if(a.owner===p.slot){a.hp=0;a.dead=true;a.wasDown=true;}
       run.moves[p.slot]=run.aim[p.slot]=null;run.controlled[p.slot]=-1;
       if(run.paused&&run.cardPending?.includes(p.slot))dropCardSlot(p.slot);
       this.snapshot();
@@ -458,8 +458,8 @@ Object.assign(N,{
     const R=run;
     const data={
       t:'snap',id:this.gameId,seq:++this.tick,phase:R.phase,need:R.need,phaseT:R.phaseT,kills:R.kills,total:R.total,coins:R.coins,
-      waveRules:NET_WAVE_RULES,
-      campaignReport:R.reward?.rating?[R.reward.rating.seconds,R.reward.rating.down,R.reward.rating.breaches]:undefined,
+      waveRules:NET_WAVE_RULES,missionT:R.missionT??0,rescueMask:R.rescueMask??0,
+      campaignReport:R.reward?.rating?[R.reward.rating.seconds,R.reward.rating.down,R.reward.rating.breaches,R.reward.rating.rescued??0]:undefined,
       over:R.over,won:R.won===true,paused:R.paused,chest:R.chestReport??null,cardPending:R.cardPending,cardPicks:R.cardPicks,weapons:R.weaponLevels,cardIdsBy:R.cardIdsBy,stBy:R.stBy,charLv:R.charLv,upgrades:R.upgradeLevels,cards:R.cardLevelsBy,level:R.level,xp:R.xp,
       allies:row(R.allies,COOP_SLOTS*MAX_PARTY,a=>[a.c.name,a.owner,n(a.x),n(a.hp),n(a.maxHp),a.dead,a.skin,n(a.y),a.idx,Math.min(SKILL_COOLDOWN,Math.ceil(a.skillCd*10)/10),a.promoted===true]),
       enemies:row(R.enemies,96,e=>[e.type,n(e.x),n(e.y),n(e.hp),n(e.max),e.r,e.engaged,e.element??null,e.mon??0]),
@@ -491,7 +491,8 @@ Object.assign(N,{
     const stage=coopStage(this.mission),configuredBoss=stageBoss(stage);
     const arr=(a,n,fn)=>Array.isArray(a)&&a.length<=n&&a.every(fn);
     const row=(r,n)=>Array.isArray(r)&&r.length===n;
-    if(!Number.isSafeInteger(s.seq)||s.seq<=this.tick||
+    if(!num(s.missionT)||s.missionT<0||s.missionT>86400||!Number.isSafeInteger(s.rescueMask)||s.rescueMask<0||s.rescueMask>=(1<<(missionObjective(stage)?.rescueOffsets?.length??0))||
+      !Number.isSafeInteger(s.seq)||s.seq<=this.tick||
       ![s.phase,s.need,s.kills,s.total,s.coins].every(num)||
       !arr(s.allies,COOP_SLOTS*MAX_PARTY,r=>row(r,11)&&r.slice(7,9).every(num)&&typeof r[10]==='boolean'&&(!r[10]||!!validPromotion(r[0]))&&r[9]>=0&&r[9]<=SKILL_COOLDOWN&&typeof r[0]==='string'&&charOf(r[0])&&r.slice(1,5).every(num)&&r[4]>0&&validSkin(r[6]))||
       !arr(s.enemies,96,r=>row(r,9)&&(r[7]===null||validElement(r[7]))&&Number.isInteger(r[8])&&r[8]>=0&&r[8]<=MONSTERS.length&&['tank','normal','fast'].includes(r[0])&&r.slice(1,6).every(num)&&r[4]>0&&r[5]>0&&(r[5]<=30||configuredBoss&&r[0]==='tank'&&r[5]===configuredBoss.radius))||
@@ -524,10 +525,10 @@ Object.assign(N,{
     const bossCue=stage?.event&&bossIndex>=0&&row(eventBoss,2)&&(eventBoss[0]===null||num(eventBoss[0])&&eventBoss[0]>=0&&eventBoss[0]<=W)&&Number.isSafeInteger(eventBoss[1])&&eventBoss[1]>=0?
       {markedX:eventBoss[0],attackCount:eventBoss[1]}:{};
     const won=s.over===true&&s.won===true&&(q?q.cleared===CHALLENGE_PHASES.length&&!q.expired:
-      s.phase===waves.length);
-    const report=won&&row(s.campaignReport,3)?(stage?.training?drillRating(...s.campaignReport):campaignRating(stage,...s.campaignReport)):null;
+      (missionObjective(stage)?s.missionT<=missionObjective(stage).limit:s.phase===waves.length));
+    const report=won&&row(s.campaignReport,4)?(stage?.training?drillRating(...s.campaignReport.slice(0,3)):campaignRating(stage,...s.campaignReport)):null;
     const prevUnits=run?.online?{allies:run.allies||[],enemies:run.enemies||[]}:null;
-    run={online:true,stage,won,reward:this.missionAward,growthReward:run?.growthReward,drillBooks:run?.drillBooks,breakReward:run?.breakReward,phase:s.phase,need:s.need,phaseT:Math.max(0,Math.min(phaseSecondsOf(stage),Number(s.phaseT)||0)),kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
+    run={online:true,stage,won,missionT:s.missionT,rescueMask:s.rescueMask,reward:this.missionAward,growthReward:run?.growthReward,drillBooks:run?.drillBooks,breakReward:run?.breakReward,phase:s.phase,need:s.need,phaseT:Math.max(0,Math.min(phaseSecondsOf(stage),Number(s.phaseT)||0)),kills:s.kills,total:s.total,coins:q?priorCoins:0,over:s.over===true,paused:s.paused===true,
       weaponLevels:sanitizeWeapons(s.weapons),chestReport:sanitizeChest(s.chest),cardPending:Array.isArray(s.cardPending)&&s.cardPending.every(i=>Number.isInteger(i)&&i>=0&&i<COOP_SLOTS)?s.cardPending:[],cardPicks:sanitizePicks(s.cardPicks),level:Number.isInteger(s.level)?s.level:1,xp:Number.isInteger(s.xp)?s.xp:0,cardIdsBy:sanitizeCardIdsBy(s.cardIdsBy),
       upgradeLevels:sanitizeUpgrades(s.upgrades),
       cardLevelsBy:sanitizeCardLevelsBy(s.cards),
@@ -599,4 +600,5 @@ Object.assign(N,{
     this.drop('',toMenu);
   }
 });
+
 
