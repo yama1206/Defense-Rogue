@@ -38,11 +38,12 @@ CC0のため表記は必須ではありませんが、出どころを残して�
 
 | 場面 | 曲名 | 公開日 | 元ページ | ライセンス |
 |---|---|---|---|---|
-| メニュー・学園 | Michikusa3 | 2019/11/05 | https://peritune.com/blog/2019/11/05/michikusa3/ | CC BY 4.0 |
-| 戦闘 | Ancient Gust（loop版） | 2026/02/06 | https://peritune.com/blog/2026/02/06/ancient_gust/ | CC BY 4.0（2026年3月以前の曲） |
-| ボス戦 | Kengeki | 2021/08/17 | https://peritune.com/blog/2021/08/17/kengeki/ | CC BY 4.0（2026年3月以前の曲） |
+| メニュー・学園 | Odyssey | 2015/09/19 | https://peritune.com/blog/2015/09/19/odyssey/ | CC BY 4.0（2026年3月以前の曲） |
+| 戦闘 | Magic Skirmish（loop版） | 2024/09/27 | https://peritune.com/blog/2024/09/27/magic_skirmish/ | CC BY 4.0（2026年3月以前の曲） |
+| ボス戦 | Sacred Rite | 2024/11/07 | https://peritune.com/blog/2024/11/07/sacred_rite/ | CC BY 4.0（2026年3月以前の曲） |
 
 - 2026年3月以降の曲は、利用規約が独自規約に変わったため使っていません。
-- 参照元：https://yama1206.github.io/dokadon/snd/SOURCES.md / 規約変更のお知らせ https://peritune.com/blog/2026/03/01/terms-update/
+- 和風の曲（Michikusa3・Ancient Gust・Kengeki）から、学園ものファンタジーに合う曲へ差し替えた（v0.7.292）。
+- 参照元：規約変更のお知らせ https://peritune.com/blog/2026/03/01/terms-update/
 - CC BY 4.0 の曲は、クレジット「音楽：PeriTune」を表示しています。
 - 音源ファイルは `assets/audio/bgm/` に mp3 で入っています（menu.mp3 / battle.mp3 / boss.mp3）。
