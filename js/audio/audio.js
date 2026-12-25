@@ -10,9 +10,12 @@ const BGM_PATTERNS={
   }
 };
 const FX_TYPES=new Set(['ZONE','SUMMON','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR','loginChime','loginPen']);
+// 効果音・BGMの音源ファイル（出どころは docs/sound-sources.md）。読めない音は合成音に戻す。
+const SE_FILES=Object.fromEntries(['ZONE','SUMMON','AR','SR','blade','enemy','hit','cover','reload','skill','card','over','coin','recruitScan','recruitVerify','recruitLock','recruitPickupLock','recruitR','recruitSR','recruitSSR','loginChime','loginPen'].map(k=>[k,`assets/audio/se/${k}.mp3`]));
+const BGM_FILES={menu:'assets/audio/bgm/menu.mp3',battle:'assets/audio/bgm/battle.mp3',boss:'assets/audio/bgm/boss.mp3'};
 const AUDIO={
   ctx:null,music:null,effects:null,out:null,noise:null,step:0,next:0,mode:null,level:{bgm:.55,se:.7},last:new Map(),
-  titleBuf:null,titleSrc:null,titleFailed:false,titleLoading:false,
+  sampleBuf:new Map(),bgmBuf:new Map(),bgm:null,loading:new Set(),
   load(){
     let old=null;try{old=JSON.parse(gameStorage.getItem('dd_audio')||'null');}catch{}
     for(const k of ['bgm','se'])if(typeof old?.[k]==='number'&&Number.isFinite(old[k]))this.level[k]=clamp(old[k],0,1);
@@ -47,7 +50,7 @@ const AUDIO={
         // 音専用の乱数。ゲームのルームコードのシードには影響させない。
         for(let i=0;i<raw.length;i++)raw[i]=Math.random()*2-1;
         this.mix();
-        this.loadTitle();
+        this.loadSamples();
       }
       if(this.ctx.state==='suspended'||this.ctx.state==='interrupted')return this.ctx.resume().catch(()=>{});
       return Promise.resolve();
@@ -90,6 +93,8 @@ const AUDIO={
     const t=this.ctx.currentTime+.008, stamp=kind+(own?'1':'0');
     if(t-(this.last.get(stamp)??-1)<(kind==='hit'||kind==='cover'?.075:own?.039:.105))return;
     this.last.set(stamp,t);
+    const sample=this.sampleBuf.get(kind);
+    if(sample){this.playSample(sample,(own?.9:.34)*(kind==='hit'||kind==='cover'?.8:1));return;}
     const bus=this.effects,v=own?1:.38;
     const hit=(d,h,g)=>this.noiseHit(bus,t,d,h,g*v);
     const note=(from,to,d,g,type='triangle',start=t)=>this.tone(bus,start,from,to,d,g*v,type);
@@ -119,38 +124,47 @@ const AUDIO={
       case 'recruitSSR':for(const [i,f] of [392,523,659,784,1047,1319].entries())note(f,f,.33,.135,'triangle',t+i*.070);break;
     }
   },
-  // タイトル・メニューのBGMは音源ファイルをループ再生する。読めなかったときだけ合成BGMに戻す。
-  loadTitle(){
-    if(this.titleBuf||this.titleLoading||this.titleFailed||!this.ctx)return;
-    this.titleLoading=true;
-    fetch('assets/audio/title-bgm.mp3')
-      .then(r=>{if(!r.ok)throw new Error('bgm '+r.status);return r.arrayBuffer();})
-      .then(b=>this.ctx.decodeAudioData(b))
-      .then(buf=>{this.titleBuf=buf;})
-      .catch(()=>{this.titleFailed=true;})
-      .finally(()=>{this.titleLoading=false;});
+  // BGM・効果音の音源を読み込む。読めなかった音は従来の合成音のまま。
+  loadSamples(){
+    if(!this.ctx)return;
+    const load=(url,store,key)=>{
+      if(store.has(key)||this.loading.has(url))return;
+      this.loading.add(url);
+      fetch(url).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.arrayBuffer();})
+        .then(b=>this.ctx.decodeAudioData(b))
+        .then(buf=>{store.set(key,buf);})
+        .catch(()=>{})
+        .finally(()=>this.loading.delete(url));
+    };
+    for(const k of Object.keys(SE_FILES))load(SE_FILES[k],this.sampleBuf,k);
+    for(const k of Object.keys(BGM_FILES))load(BGM_FILES[k],this.bgmBuf,k);
   },
-  playTitle(){
-    if(this.titleSrc||!this.ctx||!this.titleBuf||!this.music)return;
+  playSample(buf,gain){
+    const c=this.ctx,s=c.createBufferSource(),g=c.createGain();
+    s.buffer=buf;g.gain.value=gain;s.connect(g);g.connect(this.effects);
+    s.onended=()=>{s.disconnect();g.disconnect();};
+    s.start(c.currentTime+.005);
+  },
+  playBgm(name){
+    if(this.bgm?.name===name)return;
+    this.stopBgm();
     const c=this.ctx,src=c.createBufferSource(),g=c.createGain();
-    src.buffer=this.titleBuf;src.loop=true;g.gain.value=.62;
+    src.buffer=this.bgmBuf.get(name);src.loop=true;g.gain.value=.9;
     src.connect(g);g.connect(this.music);
     src.onended=()=>{src.disconnect();g.disconnect();};
     src.start(c.currentTime+.02);
-    this.titleSrc=src;
+    this.bgm={name,src,g};
   },
-  stopTitle(){
-    const src=this.titleSrc;if(!src)return;
-    this.titleSrc=null;
-    try{src.stop();}catch{}
+  stopBgm(){
+    const cur=this.bgm;if(!cur)return;this.bgm=null;
+    try{cur.g.gain.setTargetAtTime(0,this.ctx.currentTime,.05);cur.src.stop(this.ctx.currentTime+.25);}catch{}
   },
   tick(mode){
     if(this.ctx?.state!=='running')return;
-    if(mode==='menu'&&!this.titleFailed){
-      if(this.titleBuf)this.playTitle();
-      return;
-    }
-    this.stopTitle();
+    const name=mode==='boss'?'boss':mode==='battle'?'battle':'menu';
+    if(this.bgmBuf.has(name)){this.playBgm(name);this.mode=null;return;}
+    this.stopBgm();
+    mode=mode==='boss'?'battle':mode;
     const c=this.ctx,now=c.currentTime;
     if(mode!==this.mode||this.next<now-.1){this.mode=mode;this.next=now+.025;this.step=0;}
     if(this.level.bgm<=0){this.next=now+.03;return;}
