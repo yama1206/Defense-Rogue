@@ -1087,3 +1087,6 @@ canvas{touch-action:none}
 .monster-card img{width:72px;height:72px;object-fit:contain}
 .monster-card strong{font-size:14px}
 .monster-card small{font-size:11px;line-height:1.4;opacity:.8}
+
+/* 音楽のクレジット表示（PeriTune） */
+.music-credit{margin:.4em 0 0;font-size:.85em;opacity:.8;}
